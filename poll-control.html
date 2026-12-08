@@ -117,7 +117,11 @@ html:not(.open):not(.window) #pdot,html:not(.open):not(.window) #sum{display:non
 .rl .due{font-size:11.5px;color:var(--mute)}.rl .due.late{color:var(--bad)}
 .set{display:flex;flex-direction:column}
 .sin{background:var(--card2);border:0;border-radius:8px;min-height:28px;padding:5px 9px;color:var(--ink);user-select:text;font:inherit;font-size:12.5px;width:240px;outline:none;resize:vertical}
-.srow.col{flex-direction:column;align-items:stretch;gap:8px}.srow.col .sin{width:auto;font-family:ui-monospace,Menlo,monospace}
+.srow.col{flex-direction:column;align-items:stretch;gap:8px}
+.sline{display:flex;gap:6px;align-items:center}.sline .sin{flex:1}
+.rcs{display:flex;flex-direction:column;max-height:168px;overflow:auto;background:var(--card2);border-radius:9px;padding:3px}
+.rc{display:flex;align-items:center;gap:9px;padding:5px 8px;border-radius:7px;cursor:pointer;font-size:12.5px}.rc:hover{background:var(--card)}
+.rc input{width:15px;height:15px;margin:0;accent-color:var(--on);flex:none}.rc .ow{color:var(--mute)}.rc .tag{margin-left:auto;font-size:11px;color:var(--dim)}
 .srow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.srow:first-child{border-top:0}
 .seg{display:flex;gap:4px}
 .tab:hover{background:var(--card);color:var(--ink)}
@@ -267,9 +271,10 @@ input[type=range]{width:100%;margin:0;accent-color:var(--on);height:4px}
     <section class="view" data-view="settings" id="settings">
       <div class="card set">
         <div class="srow"><div><div class="name">Open at login</div><div class="meta">Start Dev Notch when you log in to this Mac.</div></div><button class="sw" role="switch" aria-checked="false" id="set-login" aria-label="Open at login"></button></div>
-        <div class="srow"><div><div class="name">Projects folder</div><div class="meta">Where Servers, Cleanup and Claude sessions look for your repos.</div></div><input id="set-proj" class="sin" spellcheck="false" autocomplete="off" aria-label="Projects folder"></div>
-        <div class="srow col"><div><div class="name">CI repos</div><div class="meta">GitHub repos for the CI tab, one owner/name per line. Needs the GitHub CLI (gh), signed in.</div></div><textarea id="set-repos" class="sin" rows="3" spellcheck="false" aria-label="CI repos"></textarea></div>
-        <div class="srow"><span class="meta" id="set-note"></span><button class="go" id="set-save">Save</button></div>
+        <div class="srow"><div><div class="name">Projects folder</div><div class="meta">Where Servers, Cleanup and Claude sessions look for your repos.</div></div><span class="sline"><input id="set-proj" class="sin" spellcheck="false" autocomplete="off" aria-label="Projects folder"><button class="sm" id="set-save">Save</button></span></div>
+        <div class="srow col"><div><div class="name">CI repos</div><div class="meta">Tick the GitHub repos the CI tab follows. The list comes from the repos in your projects folder. Needs the GitHub CLI (gh), signed in.</div></div>
+          <div class="rcs" id="set-repos" role="group" aria-label="CI repos"><p class="msg">Loading…</p></div>
+          <form class="sline" id="set-addf"><input id="set-add" class="sin" spellcheck="false" autocomplete="off" placeholder="Another repo: owner/name" aria-label="Add a repo"><button class="sm">Add</button></form></div>
         <div class="srow"><div><div class="name">Layout</div><div class="meta">Over the notch, or as an ordinary window.</div></div><span class="seg" role="group" aria-label="Layout"><button class="chip" data-mode="notch">Notch</button><button class="chip" data-mode="window">Window</button></span></div>
       </div>
     </section>
@@ -1188,21 +1193,49 @@ async function loadSettings() {
   $("set-login").setAttribute("aria-checked", r.code === 0 && r.out.trim() === "true");
   $("set-login").disabled = r.code !== 0;
   for (const c of document.querySelectorAll("#settings [data-mode]")) c.setAttribute("aria-pressed", c.dataset.mode === mode);
-  if (document.activeElement?.closest?.("#settings .sin")) return; // don't overwrite what is being typed
-  $("set-proj").value = (CFG.projects || "").replace(home, "~");
-  $("set-repos").value = REPOS.map((r) => r.repo).join("\n");
+  if (document.activeElement !== $("set-proj")) $("set-proj").value = (CFG.projects || "").replace(home, "~"); // don't overwrite what is being typed
+  loadRepoChoices();
 }
+// CI repos: the GitHub remotes of the repos in the projects folder, plus any already followed; ticking one saves at once
+let repoChoices = [];
+// any GitHub remote, including SSH host aliases such as git@github-work:owner/repo.git
+const ghName = (u) => (String(u).trim().match(/github[\w.-]*[:/]([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/) || [])[1];
+async function loadRepoChoices() {
+  const r = await sh(`for g in ${q(PROJ)}/*/.git ${q(PROJ)}/*/*/.git; do [ -e "$g" ] && git -C "\${g%/.git}" remote get-url origin 2>/dev/null; done`);
+  const local = r.out.split("\n").map(ghName).filter(Boolean);
+  const seen = new Set(), list = [];
+  for (const n of [...REPOS.map((x) => x.repo), ...repoChoices, ...local]) if (!seen.has(n.toLowerCase())) { seen.add(n.toLowerCase()); list.push(n); }
+  repoChoices = list;
+  const on = new Set(REPOS.map((x) => x.repo.toLowerCase())), here = new Set(local.map((n) => n.toLowerCase()));
+  const sorted = [...list].sort((a, b) => (on.has(b.toLowerCase()) - on.has(a.toLowerCase())) || a.localeCompare(b, undefined, { sensitivity: "base" }));
+  $("set-repos").html = sorted.length ? sorted.map((n) => { const [o, name] = n.split("/");
+    return `<label class="rc"><input type="checkbox" data-repo="${esc(n)}" ${on.has(n.toLowerCase()) ? "checked" : ""}><span><span class="ow">${esc(o)}/</span>${esc(name)}</span>${here.has(n.toLowerCase()) ? "" : `<span class="tag">not in projects folder</span>`}</label>`; }).join("")
+    : `<p class="msg">No GitHub repos in ${esc((CFG.projects || "").replace(home, "~"))}. Add one below.</p>`;
+}
+async function saveRepos(names) {
+  CFG.repos = names.map((n) => REPOS.find((r) => r.repo.toLowerCase() === n.toLowerCase() && r.npm) || n); // keeps an npm badge already set for a repo
+  const r = await saveConfig();
+  if (r.code !== 0) return say("Couldn't save the CI repos", true);
+  await loadConfig(); loadCi().catch(() => {});
+}
+$("set-repos").addEventListener("change", async () => {
+  await saveRepos([...$("set-repos").querySelectorAll("input:checked")].map((i) => i.dataset.repo));
+  say(`CI follows ${REPOS.length} repo${REPOS.length === 1 ? "" : "s"}`);
+});
+$("set-addf").addEventListener("submit", async (e) => {
+  e.preventDefault(); if (!desktop?.fs) return;
+  const v = $("set-add").value.trim(), n = ghName(v.includes("github.com") ? v : `github.com/${v}`);
+  if (!n) return say("Type a repo as owner/name", true);
+  if (!REPOS.some((r) => r.repo.toLowerCase() === n.toLowerCase())) await saveRepos([...REPOS.map((r) => r.repo), n]);
+  $("set-add").value = ""; say(`CI follows ${n}`); loadRepoChoices();
+});
 $("set-save").onclick = () => desktop?.fs && busyBtn($("set-save"), async () => {
   const proj = $("set-proj").value.trim().replace(/\/+$/, "") || "~/Developer";
-  const names = [...new Set($("set-repos").value.split(/[\s,]+/).map((x) => x.trim().replace(/^https:\/\/github\.com\//, "").replace(/\.git$/, "")).filter(Boolean))];
-  const bad = names.filter((n) => !/^[\w.-]+\/[\w.-]+$/.test(n));
-  if (bad.length) return say(`Not a GitHub repo: ${bad.join(", ")}`, true);
   if (!(await desktop.fs.exists(exHome(proj)).catch(() => false))) return say(`No folder at ${proj}`, true);
   CFG.projects = proj;
-  CFG.repos = names.map((n) => REPOS.find((r) => r.repo === n && r.npm) || n); // keeps an npm badge already set for a repo
   const r = await saveConfig();
-  if (r.code !== 0) return say("Couldn't save the settings", true);
-  await loadConfig(); repos = []; say("Settings saved"); loadProjects(); loadCi().catch(() => {});
+  if (r.code !== 0) return say("Couldn't save the projects folder", true);
+  await loadConfig(); repos = []; say("Projects folder saved"); loadProjects(); loadRepoChoices();
 });
 $("set-login").onclick = () => desktop?.fs && busyBtn($("set-login"), async () => {
   const on = $("set-login").getAttribute("aria-checked") !== "true";

@@ -18,7 +18,7 @@ Works on macOS 13 or later. On a Mac without a notch it sits at the top centre o
 1. Download `Dev-Notch-<version>.zip` from [Releases](../../releases) and unzip it.
 2. Move **Dev Notch.app** to your Applications folder.
 3. The first time, **right-click the app > Open**, then **Open** again. The app isn't notarized by Apple, so a plain double-click is blocked once. (Or allow it in System Settings > Privacy & Security.)
-4. Open Settings (the gear at the bottom of the rail) and set your projects folder and the GitHub repos for CI.
+4. Open Settings (the gear at the bottom of the rail), set your projects folder, and tick the repos the CI tab should follow.
 
 Dev Notch opens at login from then on; switch that off in Settings. macOS asks once for permission when Dev Notch first controls Spotify, Reminders or Terminal.
 

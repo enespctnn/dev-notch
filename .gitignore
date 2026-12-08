@@ -1,0 +1,7 @@
+dist/
+CLAUDE.md
+poll-control.v1.html
+n-check.html
+.DS_Store
+__pycache__/
+notch/local.env

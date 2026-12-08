@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dev Notch</title>
+<meta name="claude:search" content="A Mac notch panel for a developer's local routine: a black pill at the top of the screen that drops down into separate views for launchd polling jobs, local dev servers, a Vercel production status, GitHub Actions runs with rerun, and a cleanup list of merged branches, stale worktrees and caches. Keep-awake switch and a menu bar item. Similar to NotchOwl, LaunchControl and Amphetamine.">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["full-access","menu-bar","overlay"]}</script>
+<style>
+/* VOICE a quiet ops tool that lives in the notch
+   IDEA the notch grows: a black pill at the top of the screen drops into one view at a time
+   COLOUR notch black, soft grey text, green for on, coral for trouble, amber for running
+   TYPE system font (SF Pro), tabular numbers
+   LAYOUT ears row level with the notch (status left, controls right), tabs under it, one view below */
+:root{color-scheme:dark;--bg:#000;--ink:#f5f5f7;--mute:#8e8e93;--dim:#5a5a5f;--line:#ffffff14;--card:#1c1c1e;--card2:#2c2c2e;--on:#30d158;--bad:#ff6b5e;--warn:#ffcc00;--acc:#0a84ff;--r:14px}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]){color-scheme:dark}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:transparent;overflow:hidden}
+body{color:var(--ink);font:13px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;user-select:none}
+.window body,.window{background:var(--bg)}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:var(--card2);border-radius:8px;min-height:28px;padding:0 10px;font-weight:500}
+button:hover{background:#3a3a3c}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+a{color:inherit;text-decoration:none}
+a:hover{text-decoration:underline;text-underline-offset:3px}
+
+/* the notch shape */
+#notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:420px;height:var(--ph,34px);background:var(--bg);border-radius:0 0 16px 16px;overflow:hidden;transition:width .28s cubic-bezier(.3,1.3,.5,1),height .28s cubic-bezier(.3,1.3,.5,1),border-radius .28s}
+.open #notch{width:100%;height:100%;border-radius:0 0 26px 26px}
+.window #notch{width:100%;height:100%;border-radius:0;transition:none}
+.ears{display:flex;align-items:center;justify-content:space-between;height:var(--ph,34px);padding:0 16px;gap:12px}
+html:not(.open):not(.window) .ears{padding:0 22px}
+.window .ears{padding-left:84px;app-region:drag}
+.window .ears button,.window .ears .tog{app-region:no-drag}
+.ear{display:flex;align-items:center;gap:8px;white-space:nowrap;font-weight:500}
+.ear .m{color:var(--mute);display:none}.open .ear .m,.window .ear .m{display:inline}
+.pill-only{display:flex}.open .pill-only,.window .pill-only{display:none}
+.full-only{display:none}.open .full-only,.window .full-only{display:flex}
+/* open over the notch: left and right of the camera only, nothing under it */
+html.open:not(.window) .ears{display:grid;grid-template-columns:minmax(0,1fr) calc(var(--nw,200px) + 12px) minmax(0,1fr);gap:0}
+html.open:not(.window) .ears>.ear:first-child{grid-column:1;min-width:0;overflow:hidden}
+html.open:not(.window) .ears>.full-only{grid-column:3;justify-self:end;min-width:0;gap:4px}
+html.open:not(.window) .ipb{overflow:hidden;text-overflow:ellipsis;min-width:0;padding:0 4px}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--dim);flex:none}
+.ok .dot,.dot.ok{background:var(--on)}.bad .dot,.dot.bad{background:var(--bad)}.run .dot,.dot.run{background:var(--warn)}
+.ib{min-height:26px;width:26px;padding:0;display:grid;place-items:center;background:transparent;border-radius:7px;color:var(--mute)}
+.ib:hover{background:var(--card2);color:var(--ink)}
+.ib svg{width:15px;height:15px}
+.tog{display:flex;align-items:center;gap:7px;background:transparent;color:var(--mute);padding:0 6px}
+.tog svg{width:19px;height:19px;flex:none}
+.tog[aria-checked=true]{color:var(--ink)}
+.mini{width:26px;height:16px;border-radius:8px;background:#3a3a3c;position:relative;flex:none;transition:background .15s}
+.mini::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#fff;transition:left .15s}
+.tog[aria-checked=true] .mini{background:var(--warn)}.tog[aria-checked=true] .mini::after{left:12px}
+.cup{background:transparent;min-height:26px;width:28px;padding:0;display:grid;place-items:center;border-radius:7px;color:var(--dim)}.cup:hover{background:var(--card2);color:var(--mute)}.cup svg{width:19px;height:19px}.cup[aria-checked=true]{color:var(--ink)}
+/* keep awake on: steam sways on the mug and fades toward the top, instead of a colour change */
+.steam{display:none}
+[aria-checked=true] .steam{display:inline}
+.cup[aria-checked=true] svg,.tog[aria-checked=true] svg{-webkit-mask-image:linear-gradient(to top,#000 45%,transparent 100%);mask-image:linear-gradient(to top,#000 45%,transparent 100%)}
+.steam path{transform-box:fill-box;transform-origin:50% 100%;animation:steam 2.2s ease-in-out infinite}
+.steam path:nth-child(2){animation-delay:-1.1s}
+@keyframes steam{0%,100%{transform:skewX(0) scaleY(1)}25%{transform:skewX(-10deg) scaleY(.94)}75%{transform:skewX(10deg) scaleY(1.04)}}
+/* collapsed pill: Spotify cover and level bars */
+.pnp{display:none;align-items:center;gap:8px}
+.pnp img{width:20px;height:20px;border-radius:5px;object-fit:cover;background:var(--card2)}
+.eq{display:flex;align-items:flex-end;gap:2px;height:12px}
+.eq i{width:2.5px;height:100%;border-radius:1px;background:var(--on);transform-origin:bottom;animation:eq 1s ease-in-out infinite}
+.eq i:nth-child(2){animation-delay:-.35s}.eq i:nth-child(3){animation-delay:-.7s}
+@keyframes eq{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+/* the collapsed pill always shows Spotify, never the job status; paused or stopped goes black and white */
+html:not(.open):not(.window) .pnp{display:flex}
+html:not(.open):not(.window) #pdot,html:not(.open):not(.window) #sum{display:none}
+.pnp.idle img{filter:grayscale(1) brightness(.7)}
+.pnp.idle .eq i{animation-play-state:paused;background:var(--mute)}
+.pnp .note{display:none;width:20px;height:20px;place-items:center;color:var(--dim)}.pnp .note svg{width:15px;height:15px}
+.pnp.off img{display:none}.pnp.off .note{display:grid}.pnp.off .eq{display:none}
+.ipb{background:transparent;color:var(--mute);font-weight:500;padding:0 8px}
+.ipb:hover{color:var(--ink)}
+
+/* body: tabs + one view */
+.panel{display:none;grid-template-columns:52px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;height:calc(100% - var(--ph,34px));opacity:0;transition:opacity .18s .08s}
+.open .panel,.window .panel{display:grid;opacity:1}
+/* sections: a slim icon rail on the left, so new sections add an icon rather than crowd a tab bar; ~10 fit */
+.tabs{grid-column:1;grid-row:1/-1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 0 12px 10px;overflow-y:auto;scrollbar-width:none}
+.tab{position:relative;background:transparent;color:var(--mute);border-radius:10px;padding:0;width:36px;height:36px;min-height:36px;display:grid;place-items:center;flex:none}
+.tab svg{width:18px;height:18px}
+.tab .tl{display:none}
+.tab.gear{margin-top:auto}
+/* notes: a list of Markdown files and a quick editor */
+.view.notesv{display:grid;grid-template-columns:190px minmax(0,1fr);gap:10px;padding-bottom:12px}
+.view.notesv[hidden]{display:none}
+.nlist{display:flex;flex-direction:column;gap:6px;min-height:0;overflow:auto}
+.nhead{display:flex;gap:6px;align-items:center}.nhead .go{flex:1}
+.ni{display:block;width:100%;text-align:left;background:transparent;border-radius:9px;padding:7px 9px;min-height:0;color:var(--ink)}
+.ni:hover{background:var(--card)}.ni[aria-current=true]{background:var(--card2)}
+.ni b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ni .meta{display:block;font-size:11px}
+.ned{display:flex;flex-direction:column;gap:8px;min-height:0;position:relative}
+.nbar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#n-claude{color:#d97757}
+#n-text{flex:1;min-height:200px;resize:none;background:var(--card);color:var(--ink);border:0;border-radius:var(--r);padding:12px 14px;font:12.5px/1.6 ui-monospace,Menlo,monospace;user-select:text;outline:none}
+#n-msg{grid-column:2}
+.notesv #n-empty{grid-column:2;margin-top:40px}
+.cmenu{background:var(--card2);border-radius:12px;padding:4px 10px;display:flex;flex-direction:column}
+.crow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.crow:first-child{border-top:0}
+.crow .meta{font-size:11.5px}.crow select{background:var(--card);border:0;border-radius:6px;min-height:22px}
+.cok{width:30px;height:30px;min-height:30px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--card);color:var(--on);flex:none}.cok:hover{background:var(--on);color:#000}.cok svg{width:15px;height:15px}
+/* reminders: Apple Reminders */
+.radd{display:flex;gap:6px;align-items:center;padding:8px}
+.radd input,.radd select{background:var(--card2);border:0;border-radius:8px;min-height:28px;padding:0 9px;color:var(--ink);user-select:text}
+.radd #r-text{flex:1;min-width:0}
+.rl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:7px 2px;border-top:1px solid var(--line)}.rl:first-of-type{border-top:0}
+.rl input{width:16px;height:16px;margin:0;accent-color:var(--on)}
+.rl .due{font-size:11.5px;color:var(--mute)}.rl .due.late{color:var(--bad)}
+.set{display:flex;flex-direction:column}
+.sin{background:var(--card2);border:0;border-radius:8px;min-height:28px;padding:5px 9px;color:var(--ink);user-select:text;font:inherit;font-size:12.5px;width:240px;outline:none;resize:vertical}
+.srow.col{flex-direction:column;align-items:stretch;gap:8px}.srow.col .sin{width:auto;font-family:ui-monospace,Menlo,monospace}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.srow:first-child{border-top:0}
+.seg{display:flex;gap:4px}
+.tab:hover{background:var(--card);color:var(--ink)}
+.tab[aria-selected=true]{background:var(--card2);color:var(--ink)}
+.tab .n{position:absolute;top:1px;right:-3px;font-size:9.5px;line-height:14px;min-width:14px;height:14px;padding:0 3px;border-radius:7px;background:#3a3a3c;color:var(--ink);text-align:center;font-weight:600}
+.tab .n.bad{background:var(--bad);color:#fff}
+.tab .n:empty{display:none}
+.vhead{grid-column:2;grid-row:1;padding:6px 16px 10px;font-weight:600;font-size:15px}
+.panel>.view{grid-column:2;grid-row:2}
+.panel>.view:not([hidden]),.vhead{animation:vin .2s ease}
+.jx.anim{animation:vin .2s ease}
+@keyframes vin{from{opacity:0;transform:translateY(4px)}}
+.panel>.foot{grid-column:2;grid-row:3}
+.view{flex:1;overflow:auto;padding:0 16px 16px;display:flex;flex-direction:column;gap:8px;scrollbar-width:thin}
+.foot{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 16px 14px;border-top:1px solid var(--line)}
+
+/* rows and cards */
+.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 12px;background:var(--card);border-radius:var(--r)}
+.row.two{grid-template-columns:minmax(0,1fr) auto}
+.name{font-weight:600;font-size:13.5px;display:flex;align-items:center;gap:8px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.meta{display:flex;flex-wrap:wrap;gap:2px 12px;color:var(--mute);font-size:12px;align-items:center}
+.meta b{color:var(--ink);font-weight:500}
+.bad b,.err{color:var(--bad)}
+.acts{display:flex;gap:4px}
+.meta.sub{margin-top:6px;gap:6px 12px}
+.grp{font-size:11.5px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;margin:6px 2px 0}
+.grp:first-child{margin-top:0}
+.row.job{cursor:pointer}
+.ji svg{width:14px;height:14px;color:var(--mute);vertical-align:-2px;margin-right:6px}
+.icons{gap:4px;align-items:center}
+.ic{width:28px;height:28px;min-height:28px;padding:0;display:grid;place-items:center;border-radius:8px;background:transparent;color:var(--mute)}.ic svg{width:15px;height:15px}
+.ic:hover{background:var(--card2);color:var(--ink)}.ic[aria-pressed=true]{background:var(--ink);color:#000}
+/* automations folded under Jobs in the rail: they slide open on hover, and a tap on Jobs keeps them open */
+.rg{display:flex;flex-direction:column;align-items:center}
+.rg>.tab[data-v=jobs]{height:48px;min-height:48px;align-content:start;padding-top:9px}
+.rg>.tab[data-v=jobs]::after{content:"";position:absolute;left:50%;bottom:9px;width:4px;height:4px;margin-left:-3px;border:solid var(--mute);border-width:0 1.5px 1.5px 0;transform:translateY(-1px) rotate(45deg);transition:transform .22s ease}
+.rg:hover>.tab[data-v=jobs]::after,.rg.hover>.tab[data-v=jobs]::after,.rg.pinned>.tab[data-v=jobs]::after,.rg.act>.tab[data-v=jobs]::after{transform:translateY(1px) rotate(225deg)}
+.sub{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .22s ease,opacity .18s ease,margin .22s ease;margin-left:6px;border-left:1px solid var(--line)}
+.rg:hover .sub,.rg.hover .sub,.rg.pinned .sub,.rg.act .sub{grid-template-rows:1fr;opacity:1;margin-top:2px;margin-bottom:4px}
+#jobsub-in{overflow:hidden;min-height:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:0 0 0 2px}
+.sub .tab{width:32px;height:32px;min-height:32px;border-radius:9px}.sub .tab svg{width:16px;height:16px}
+.row.job .chev svg{transition:transform .15s}.row.job.x .chev svg{transform:rotate(90deg)}
+.jx{grid-column:1/-1;display:flex;flex-direction:column;gap:10px;margin-top:6px;padding-top:10px;border-top:1px solid var(--line);cursor:auto}
+.jbtns{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.jbtns .sm{display:flex;align-items:center;gap:5px}.jbtns .sm svg{width:12px;height:12px}
+.sm.rm{background:transparent;color:var(--bad)}
+#n-trash.armed{background:var(--bad);color:#fff}.sm.rm.armed{background:var(--bad);color:#fff}
+.chk{display:flex;align-items:center;gap:6px;cursor:pointer}.chk input{width:14px;height:14px;margin:0;accent-color:var(--on)}
+.sm{min-height:24px;padding:0 9px;font-size:12px}
+.meta select,.meta input[type=time]{background:var(--card2);border:0;border-radius:6px;min-height:22px;padding:0 4px;font-size:12px}
+.sw{width:38px;height:22px;min-height:22px;border-radius:11px;padding:0;background:#3a3a3c;position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
+.sw[aria-checked=true]{background:var(--on)}
+.sw[aria-checked=true]::after{left:18px}
+pre{margin:0;padding:10px 12px;border-radius:10px;background:#0e0e10;font:11.5px/1.5 ui-monospace,Menlo,monospace;color:#c7c7cc;max-height:180px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;grid-column:1/-1}
+.card{background:var(--card);border-radius:var(--r);padding:10px 12px}
+.card-h{display:flex;justify-content:space-between;gap:8px;font-weight:600;margin-bottom:2px}
+.card-h .meta{font-weight:400}
+.ln{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:0 8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.ln:first-of-type{border-top:0}
+.ln .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ln .meta{grid-column:2/-1}
+.cl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:0 10px;align-items:center;padding:6px 0;border-top:1px solid var(--line);cursor:pointer}
+.cl:first-of-type{border-top:0}
+.cl input{width:15px;height:15px;margin:0;accent-color:var(--on)}
+.cl .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+.sz{color:var(--mute);font-size:12px;white-space:nowrap}
+.msg{color:var(--mute);margin:24px 0;text-align:center}
+.go{background:var(--ink);color:#000}.go:hover{background:#d1d1d6}
+#purge{background:transparent;color:var(--bad)}#purge.armed{background:var(--bad);color:#fff}
+.toast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);max-width:calc(100% - 32px);padding:8px 14px;border-radius:999px;background:var(--card2);font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toast.show{opacity:1}.toast.bad{background:var(--bad);color:#fff}
+.gate{display:flex;flex-direction:column;align-items:center;gap:10px;margin:40px 0;color:var(--mute);text-align:center}
+/* spotify */
+.np{display:grid;grid-template-columns:76px minmax(0,1fr);gap:14px;align-items:center;background:var(--card);border-radius:var(--r);padding:12px}
+.np img{width:76px;height:76px;border-radius:10px;background:var(--card2);object-fit:cover}
+.np img:not([src]){visibility:hidden}
+.seek{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;font-size:11px;color:var(--mute);margin-top:6px}
+input[type=range]{width:100%;margin:0;accent-color:var(--on);height:4px}
+.ctl{display:flex;align-items:center;justify-content:center;gap:10px;padding:4px 0}
+.ctl .ib svg{width:17px;height:17px}
+.playb{width:40px;height:40px;min-height:40px;border-radius:50%;padding:0;display:grid;place-items:center;background:var(--ink);color:#000}
+.playb:hover{background:#d1d1d6}.playb svg{width:17px;height:17px}
+.vol{display:flex;align-items:center;gap:6px;width:150px;margin-left:12px;color:var(--mute)}.vol svg{width:15px;height:15px;flex:none}
+.ln .th{width:34px;height:34px;border-radius:5px;object-fit:cover;background:var(--card2)}
+.ln .th.round{border-radius:50%}
+.ln .th.liked{display:grid;place-items:center;background:linear-gradient(135deg,#450af5,#8e8ee5);color:#fff}.ln .th.liked svg{width:15px;height:15px}
+#sp-lib .ln{cursor:pointer;padding:5px 4px;margin:0 -4px;border-radius:7px}#sp-lib .ln:hover{background:var(--card2)}
+#sp-lib .ln .meta{grid-column:auto;font-size:11.5px}
+.chips{display:flex;gap:4px}
+.chip{min-height:22px;padding:0 9px;border-radius:999px;background:var(--card2);font-size:11.5px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--ink);color:#000}
+#np-off{display:flex;flex-direction:column;align-items:center;gap:10px;margin:28px 0;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){#notch,.panel,.sw::after,.toast,.sub,.rg>.tab::after{transition:none}.panel>.view,.vhead,.jx.anim{animation:none}.eq i,.steam path{animation:none}}
+</style>
+</head>
+<body>
+<div id="notch">
+  <div class="ears">
+    <div class="ear"><span class="dot" id="pdot"></span><span id="sum">Dev Notch</span><span class="pnp off" id="pnp"><img id="pnp-art" alt=""><span class="note" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg></span><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span></span></div>
+    <div class="ear pill-only" id="pright"></div>
+    <div class="ear full-only">
+      <button class="tog" role="switch" aria-checked="false" id="awake" aria-label="Keep Mac awake" title="Keep Mac awake"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h12v4a5 5 0 01-5 5H8a5 5 0 01-5-5z"/><path d="M15 13.5h1.5a2.5 2.5 0 010 5H15"/><g class="steam"><path d="M6.5 11c-1.8-1.8 1.8-3.2 0-5s1.8-3 0-4.5"/><path d="M11.5 11c-1.8-1.8 1.8-3.2 0-5s1.8-3 0-4.5"/></g></svg><span class="mini" aria-hidden="true"></span></button>
+      <button class="ipb" id="copyip" title="Copy Wi-Fi IP">–</button>
+      <button class="ib" id="refresh" title="Refresh" aria-label="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 11-3-6.7L21 8M21 3v5h-5"/></svg></button>
+      <button class="ib" id="mode" title="Switch to notch" aria-label="Switch layout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4h6v3H9z" fill="currentColor"/></svg></button>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="tabs" role="tablist" aria-orientation="vertical">
+      <div class="rg" id="rg-jobs"><button class="tab" role="tab" data-v="jobs" title="Jobs" aria-label="Jobs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="tl">Jobs</span><span class="n" id="n-jobs"></span></button>
+      <div class="sub" id="jobsub" role="group" aria-label="Automations"><div id="jobsub-in"><button class="tab" data-job="" role="tab" data-v="porta" title="Porta" aria-label="Porta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 16H3z"/></svg><span class="tl">Porta</span><span class="n" id="n-porta"></span></button><button class="tab" data-job="" role="tab" data-v="clean" title="Cleanup" aria-label="Cleanup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span class="tl">Cleanup</span><span class="n" id="n-clean"></span></button></div></div></div>
+      <button class="tab" role="tab" data-v="dev" title="Servers" aria-label="Servers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg><span class="tl">Servers</span><span class="n" id="n-dev"></span></button>
+      <button class="tab" role="tab" data-v="ci" title="CI" aria-label="CI"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="12" r="2.5"/><path d="M6 8.5v7M8.3 6.8c4 .5 7.2 2.2 7.6 3.4"/></svg><span class="tl">CI</span><span class="n" id="n-ci"></span></button>
+      <button class="tab" role="tab" data-v="music" title="Spotify" aria-label="Spotify"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><span class="tl">Spotify</span><span class="n" id="n-music"></span></button>
+      <button class="tab" role="tab" data-v="notes" title="Notes" aria-label="Notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><span class="tl">Notes</span><span class="n" id="n-notes"></span></button>
+      <button class="tab" role="tab" data-v="rem" title="Reminders" aria-label="Reminders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="1.6"/><circle cx="5" cy="12" r="1.6"/><circle cx="5" cy="18" r="1.6"/><path d="M10 6h10M10 12h10M10 18h10"/></svg><span class="tl">Reminders</span><span class="n" id="n-rem"></span></button>
+      <button class="tab gear" role="tab" data-v="settings" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg><span class="tl">Settings</span><span class="n"></span></button>
+    </div>
+    <div class="vhead" id="vtitle"></div>
+    <section class="view" data-view="jobs" id="jobs"><p class="msg">Loading…</p></section>
+    <section class="view" data-view="dev" id="devs"><p class="msg">Loading…</p></section>
+    <div class="foot" data-view="dev"><select id="proj" aria-label="Project to start" style="flex:1;background:var(--card2);border:0;border-radius:8px;min-height:28px;padding:0 8px"><option>Loading projects…</option></select><button class="go" id="startdev">Start yarn dev</button></div>
+    <section class="view" data-view="porta" id="porta"><p class="msg">Loading…</p></section>
+    <section class="view" data-view="ci" id="ci"><p class="msg">Loading…</p></section>
+    <section class="view" data-view="clean" id="clean"><p class="msg">Loading…</p></section>
+    <section class="view notesv" data-view="notes" id="notes">
+      <div class="nlist"><div class="nhead"><button class="sm go" id="n-new">New note</button><button class="ib" id="n-folder" title="Show the notes folder in Finder" aria-label="Show notes folder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></button></div><div id="n-items"></div></div>
+      <div class="ned" id="n-ed" hidden>
+        <div class="nbar"><span class="meta" id="n-name"></span><span class="acts">
+          <button class="ib" id="n-claude" title="Claude" aria-label="Claude actions" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.6 6.2L20 6l-4.4 4.8L22 12l-6.4 1.2L20 18l-6.4-2.2L12 22l-1.6-6.2L4 18l4.4-4.8L2 12l6.4-1.2L4 6l6.4 2.2z"/></svg></button>
+          <button class="sm" id="n-subl" title="Open this note in Sublime Text">Sublime</button>
+          <button class="ib" id="n-trash" title="Move this note to the Trash" aria-label="Move note to Trash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></span></div>
+        <div class="cmenu" id="n-menu" hidden>
+          <div class="crow"><div><b>Rewrite as a task</b><div class="meta">Claude adds a task (title, steps, checks) under the note. About $0.01–0.05.</div></div><button class="cok" data-c="task" aria-label="Run: rewrite as a task"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></button></div>
+          <div class="crow"><div><b>Start a Claude Code session</b><div class="meta">Opens Terminal in <select id="n-repo" aria-label="Repo for the session"></select> with this note as the task.</div></div><button class="cok" data-c="session" aria-label="Run: start a Claude Code session"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></button></div>
+          <div class="crow"><div><b>Make a Trello card</b><div class="meta">Opens a Claude session that drafts the card and asks you before creating it.</div></div><button class="cok" data-c="trello" aria-label="Run: make a Trello card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></button></div>
+        </div>
+        <textarea id="n-text" spellcheck="false" aria-label="Note text"></textarea>
+      </div>
+      <p class="msg" id="n-empty">Pick a note, or make a new one. Notes are Markdown files in ~/Notes.</p>
+    </section>
+    <section class="view" data-view="rem" id="rem">
+      <form class="card radd" id="r-add"><input id="r-text" placeholder="New reminder" aria-label="New reminder" required><input type="datetime-local" id="r-due" aria-label="Due (optional)"><select id="r-list" aria-label="List"></select><button class="go">Add</button></form>
+      <div id="r-items"><p class="msg">Loading…</p></div>
+    </section>
+    <section class="view" data-view="settings" id="settings">
+      <div class="card set">
+        <div class="srow"><div><div class="name">Open at login</div><div class="meta">Start Dev Notch when you log in to this Mac.</div></div><button class="sw" role="switch" aria-checked="false" id="set-login" aria-label="Open at login"></button></div>
+        <div class="srow"><div><div class="name">Projects folder</div><div class="meta">Where Servers, Cleanup and Claude sessions look for your repos.</div></div><input id="set-proj" class="sin" spellcheck="false" autocomplete="off" aria-label="Projects folder"></div>
+        <div class="srow col"><div><div class="name">CI repos</div><div class="meta">GitHub repos for the CI tab, one owner/name per line. Needs the GitHub CLI (gh), signed in.</div></div><textarea id="set-repos" class="sin" rows="3" spellcheck="false" aria-label="CI repos"></textarea></div>
+        <div class="srow"><span class="meta" id="set-note"></span><button class="go" id="set-save">Save</button></div>
+        <div class="srow"><div><div class="name">Layout</div><div class="meta">Over the notch, or as an ordinary window.</div></div><span class="seg" role="group" aria-label="Layout"><button class="chip" data-mode="notch">Notch</button><button class="chip" data-mode="window">Window</button></span></div>
+      </div>
+    </section>
+    <section class="view" data-view="music" id="music">
+      <div id="np-off"><span>Spotify isn't open.</span><button class="go" id="sp-open">Open Spotify</button></div>
+      <div id="np-on" hidden>
+        <div class="np"><img id="sp-art" alt="">
+          <div><div class="name" id="sp-name"></div><div class="meta" id="sp-by"></div>
+            <div class="seek"><span id="sp-pos">0:00</span><input type="range" id="sp-seek" min="0" max="1" value="0" aria-label="Position in track"><span id="sp-dur">0:00</span></div></div></div>
+        <div class="ctl"><button class="ib" id="sp-prev" title="Previous" aria-label="Previous track"></button><button class="playb" id="sp-play" aria-label="Play"></button><button class="ib" id="sp-next" title="Next" aria-label="Next track"></button>
+          <span class="vol" id="sp-volw"><input type="range" id="sp-vol" min="0" max="100" value="50" aria-label="Volume"></span></div>
+      </div>
+      <div class="card"><div class="card-h">Your Library<span class="chips" id="sp-kinds" role="group" aria-label="Show"><button class="chip" data-k="all">All</button><button class="chip" data-k="playlist">Playlists</button><button class="chip" data-k="album">Albums</button><button class="chip" data-k="artist">Artists</button></span></div><div id="sp-lib"><p class="meta" style="margin:4px 0">Reading your library…</p></div></div>
+    </section>
+    <div class="foot" data-view="clean" id="cleanbar"><span class="meta" id="cleansel"></span><span class="acts"><button class="ib" id="scan" title="Scan now" aria-label="Scan now"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button><button id="purge" title="Deletes folders for good instead of moving them to the Trash">Delete permanently</button><button class="go" id="apply" title="Moves folders to the Trash">Clean up</button></span></div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+<script type="module">
+{
+// What is personal to this Mac lives in ~/Library/Application Support/dev-notch/config.json, so the download ships clean:
+// prefix (launchd labels Dev Notch lists), projects (folder), repos (CI: "owner/name" or {repo, npm}), porta (optional), bin, claude.
+// A fresh install writes the defaults; Settings edits projects and repos.
+const CONFIG = () => `${home}/Library/Application Support/dev-notch/config.json`;
+let CFG = {}, PREFIX = "app.devnotch.", REPOS = [], PORTA = null, PROJ = "", BIN = "", CLAUDE = "", AWAKE = "app.devnotch.awake";
+// jobs that ship with Dev Notch: they can be switched off or edited, never removed. Only the cleanup job is built in.
+let BUILTIN = new Set();
+const exHome = (p) => String(p || "").replace(/^~(?=\/|$)/, home);
+const saveConfig = () => sh(`mkdir -p ${q(CONFIG().replace(/\/[^/]+$/, ""))} && printf '%s\\n' ${q(JSON.stringify(CFG, null, 2))} > ${q(CONFIG())}`);
+async function loadConfig() {
+  try { CFG = JSON.parse(await desktop.fs.readFile(CONFIG(), "utf8")); } catch { CFG = null; }
+  if (!CFG || typeof CFG !== "object") { // first launch: take the usual projects folder, if there is one
+    const r = await sh(`for d in Developer Projects projects code src VsCode; do [ -d ${q(home)}/"$d" ] && { echo "~/$d"; break; }; done`);
+    CFG = { projects: r.out.trim() || "~/Developer", repos: [] };
+    await saveConfig();
+  }
+  PREFIX = /^[\w.-]+\.$/.test(CFG.prefix || "") ? CFG.prefix : "app.devnotch.";
+  BUILTIN = new Set([`${PREFIX}cleanup`]);
+  AWAKE = `${PREFIX}awake`;
+  PROJ = exHome(CFG.projects || "~/Developer").replace(/\/+$/, "");
+  REPOS = (CFG.repos || []).map((r) => (typeof r === "string" ? { repo: r } : r)).filter((r) => /^[\w.-]+\/[\w.-]+$/.test(r?.repo || ""));
+  PORTA = CFG.porta?.project && /^[\w.-]+\/[\w.-]+$/.test(CFG.porta.repo || "") ? CFG.porta : null;
+  BIN = exHome(CFG.bin) || (desktop.resources ? `${desktop.resources}/bin` : `${home}/.local/bin`);
+  const c = await sh(`for p in ${[exHome(CFG.claude), `${home}/.local/bin/claude`, "/opt/homebrew/bin/claude", "/usr/local/bin/claude", `${home}/.claude/local/claude`].filter(Boolean).map(q).join(" ")}; do [ -x "$p" ] && { echo "$p"; break; }; done`);
+  CLAUDE = c.out.trim();
+  document.querySelector('.tab[data-v="porta"]').dataset.job = PORTA ? `${PREFIX}porta-automerge` : "";
+  document.querySelector('.tab[data-v="clean"]').dataset.job = `${PREFIX}cleanup`;
+}
+// The cleanup job ships built in: created on first launch with a free daily scan (the weekly Claude review starts off),
+// and pointed at this copy's script again if the app was moved.
+async function ensureCleanupJob() {
+  const label = `${PREFIX}cleanup`, plist = `${home}/Library/LaunchAgents/${label}.plist`, script = `${BIN}/tg-cleanup.py`;
+  const cur = await sh(`plutil -extract ProgramArguments.0 raw ${q(plist)}`);
+  if (cur.code === 0 && cur.out.trim() === script) return;
+  if (cur.code === 0) return sh(`plutil -replace ProgramArguments.0 -string ${q(script)} ${q(plist)} && { launchctl bootout gui/${uid}/${label} 2>/dev/null; launchctl bootstrap gui/${uid} ${q(plist)}; }`);
+  if (!(await desktop.fs.exists(script).catch(() => false))) return;
+  const path = [CLAUDE && CLAUDE.replace(/\/[^/]+$/, ""), "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin"].filter(Boolean).join(":");
+  const log = `${home}/Library/Logs/tg-cleanup.log`;
+  const cfg = { Label: label, ProgramArguments: [script, "--scan"], StartCalendarInterval: { Hour: 10, Minute: 0 }, EnvironmentVariables: { PATH: path }, StandardOutPath: log, StandardErrorPath: log };
+  const r = await sh(`mkdir -p ${q(home + "/Library/LaunchAgents")} && printf %s ${q(JSON.stringify(cfg))} > ${q(plist)} && plutil -convert xml1 ${q(plist)} && launchctl bootstrap gui/${uid} ${q(plist)}`);
+  if (r.code !== 0) say(`Couldn't set up the cleanup job: ${(r.err || r.out).trim().slice(0, 120)}`, true);
+}
+// icons an automation can wear in the rail; the choice is kept in ~/Library/Application Support/dev-notch/jobs.json
+const JOB_ICONS = {
+  bolt: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',
+  merge: '<circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="12" r="2"/><path d="M6 7v10M6 9c0 3 4 3 10 3"/>',
+  rocket: '<path d="M5 15c-1 1-1 4-1 4s3 0 4-1M9 15l-3-3c1-4 5-9 12-9 0 7-5 11-9 12z"/><circle cx="14.5" cy="9.5" r="1.5"/>',
+  cloud: '<path d="M7 18a4 4 0 010-8 6 6 0 0111.5 1.5A3.5 3.5 0 0117.5 18z"/>',
+  db: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3 3 7 3s7-1.3 7-3"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+  bell: '<path d="M6 16V11a6 6 0 0112 0v5l2 2H4zM10 20a2 2 0 004 0"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+  term: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/>',
+  cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  box: '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',
+  tri: '<path d="M12 3l9 16H3z"/>',
+  bin: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+};
+const JOBS_FILE = () => `${home}/Library/Application Support/dev-notch/jobs.json`;
+let jobIcons = {}, railJobs = null; // null until first render: store is declared further down
+const iconDefault = (label) => ({ [`${PREFIX}porta-automerge`]: "tri", [`${PREFIX}cleanup`]: "bin" })[label];
+const jobIcon = (j) => svg(JOB_ICONS[BUILTIN.has(j.label) ? iconDefault(j.label) : jobIcons[j.label] || iconDefault(j.label)] || JOB_ICONS.bolt);
+async function loadJobIcons() {
+  try { const o = JSON.parse(await desktop.fs.readFile(JOBS_FILE(), "utf8")).icons || {}; jobIcons = Object.fromEntries(Object.entries(o).filter(([, k]) => k in JOB_ICONS)); } catch { jobIcons = {}; }
+}
+async function setJobIcon(j, k) {
+  if (!(k in JOB_ICONS) || BUILTIN.has(j.label)) return;
+  jobIcons[j.label] = k;
+  const r = await sh(`mkdir -p ${q(JOBS_FILE().replace(/\/[^/]+$/, ""))} && printf %s ${q(JSON.stringify({ icons: jobIcons }))} > ${q(JOBS_FILE())}`);
+  if (r.code !== 0) say("Couldn't save the icon", true);
+  loadJobs();
+}
+// the automations folded under Jobs in the rail: built-in first, then yours, each with a status dot
+// an automation's own screen (Porta for porta-automerge, Cleanup for cleanup) folds under Jobs in the rail.
+// It shows while its job exists, wears the job's icon, and its group stays open while one of these screens is showing.
+function renderJobRail() {
+  const el = $("jobsub"); if (!el) return;
+  if (railJobs === null) railJobs = store.get("pc-rail-jobs") === "1"; // folded by default: hover or a tap on Jobs opens it
+  let any = false, act = false;
+  for (const t of $("jobsub-in").querySelectorAll(".tab[data-job]")) {
+    const j = jobs.find((x) => x.label === t.dataset.job);
+    t.hidden = !j; any ||= !!j; act ||= !!j && t.dataset.v === view;
+    if (j) { const ic = jobIcon(j); if (t._ic !== ic) { t._ic = ic; t.querySelector("svg").outerHTML = ic; } }
+  }
+  el.hidden = !any;
+  $("rg-jobs").classList.toggle("pinned", railJobs);
+  $("rg-jobs").classList.toggle("act", act);
+}
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const q = (s) => "'" + String(s).replace(/'/g, "'\\''") + "'";
+// el.html = markup re-renders only on change, so the 5s refresh never steals focus or a click.
+Object.defineProperty(HTMLElement.prototype, "html", { set(v) { if (this._h !== v) { this._h = v; this.innerHTML = v; } } });
+const https = (u) => (/^https:\/\//.test(u || "") ? u : null);
+const ago = (t) => { const m = Math.round((Date.now() - new Date(t)) / 60000); return m < 1 ? "now" : m < 60 ? `${m}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`; };
+const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+const svg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const I = { mug: svg('<path d="M3 12h12v4a5 5 0 01-5 5H8a5 5 0 01-5-5z"/><path d="M15 13.5h1.5a2.5 2.5 0 010 5H15"/><g class="steam"><path d="M6.5 11c-1.8-1.8 1.8-3.2 0-5s1.8-3 0-4.5"/><path d="M11.5 11c-1.8-1.8 1.8-3.2 0-5s1.8-3 0-4.5"/></g>'), pause: svg('<rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor"/>'), prev: svg('<path d="M19 5L9 12l10 7z" fill="currentColor"/><path d="M5 5v14"/>'), next: svg('<path d="M5 5l10 7-10 7z" fill="currentColor"/><path d="M19 5v14"/>'), vol: svg('<path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9a4 4 0 010 6"/>'), x: svg('<path d="M6 6l12 12M18 6L6 18"/>'), play: svg('<path d="M7 4l13 8-13 8z" fill="currentColor"/>'), up: svg('<path d="M12 19V5M5 12l7-7 7 7"/>'), log: svg('<path d="M4 6h16M4 12h16M4 18h10"/>'), open: svg('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/>'), phone: svg('<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>'), stop: svg('<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>'), redo: svg('<path d="M21 12a9 9 0 11-3-6.7L21 8M21 3v5h-5"/>') };
+let desktop = null, uid = "", home = "", PRE = "", ip = "", awake = [], jobs = [], devs = [], projects = [], busy = false, ciFailing = 0;
+let mode = "window"; // "notch" or "window"; decided on load and kept, since changing window options reloads the page
+
+// Dev Notch's logo, drawn like notch/icon.swift: a black notch with a green dot over a ›_ prompt.
+// tray: black on transparent (macOS paints it in the menu bar's colour).
+const icon = (size, tray) => {
+  const c = document.createElement("canvas"); c.width = c.height = size;
+  const g = c.getContext("2d"), u = size / 32, green = "#30d158";
+  if (!tray) {
+    g.beginPath(); g.roundRect(u, u, 30 * u, 30 * u, 7 * u); g.clip();
+    const bg = g.createLinearGradient(0, 0, 0, size); bg.addColorStop(0, "#333"); bg.addColorStop(1, "#0a0a0a");
+    g.fillStyle = bg; g.fillRect(0, 0, size, size);
+  }
+  g.fillStyle = "#000"; g.beginPath(); g.roundRect(8 * u, -4 * u, 16 * u, 10.5 * u, 3 * u); g.fill();
+  if (tray) g.globalCompositeOperation = "destination-out"; else g.fillStyle = green;
+  g.beginPath(); g.arc(20 * u, 3.2 * u, 1.3 * u, 0, 7); g.fill();
+  g.globalCompositeOperation = "source-over";
+  g.lineWidth = 2.6 * u; g.lineCap = g.lineJoin = "round";
+  g.strokeStyle = tray ? "#000" : "#f5f5f7"; g.beginPath(); g.moveTo(9 * u, 13 * u); g.lineTo(14.5 * u, 18 * u); g.lineTo(9 * u, 23 * u); g.stroke();
+  g.strokeStyle = tray ? "#000" : green; g.beginPath(); g.moveTo(17.5 * u, 23 * u); g.lineTo(23.5 * u, 23 * u); g.stroke();
+  return c.toDataURL("image/png");
+};
+const sh = async (cmd, timeout = 20000) => {
+  const r = await desktop.childProcess.exec(PRE + cmd, { timeout });
+  return { out: r.stdout, err: r.stderr, code: r.code };
+};
+let toastT = 0;
+const say = (t, bad = false) => { const el = $("toast"); el.textContent = t; el.title = t; el.className = `toast show${bad ? " bad" : ""}`; clearTimeout(toastT); toastT = setTimeout(() => (el.className = "toast"), 4000); };
+let expanded = null, removeArmed = null, removeT = 0, jxAnim = false;
+const busyBtn = async (b, fn) => { if (b) b.disabled = true; try { return await fn(); } finally { if (b && b.isConnected) b.disabled = false; } };
+
+/* views: one section at a time */
+let view = store.get("pc-view") || "jobs";
+function showView(v) {
+  view = v; store.set("pc-view", v);
+  for (const t of document.querySelectorAll(".tab[data-v]")) { t.setAttribute("aria-selected", t.dataset.v === v); if (t.dataset.v === v && $("vtitle").textContent !== t.title) { $("vtitle").textContent = t.title; $("vtitle").style.animation = "none"; void $("vtitle").offsetWidth; $("vtitle").style.animation = ""; } }
+  renderJobRail();
+  for (const s of document.querySelectorAll("[data-view]")) s.hidden = s.dataset.view !== v;
+  if (v === "clean") updateSel();
+  if (v === "music" && Date.now() - libAt > 60000) loadLibrary();
+  if (v === "settings" && desktop?.fs) loadSettings();
+  if (v === "notes") loadNotes();
+  if (v === "rem") loadReminders();
+  if (v !== "notes") saveNote();
+}
+document.querySelector(".tabs").addEventListener("click", (e) => {
+  const t = e.target.closest(".tab"); if (!t) return;
+  // Jobs: a tap while it's open folds its automations in or out of the rail
+  if (t.dataset.v === "jobs") { railJobs = !railJobs; store.set("pc-rail-jobs", railJobs ? "1" : ""); renderJobRail(); }
+  showView(t.dataset.v);
+});
+
+/* notch: a pill at the top centre of the screen that grows into the panel */
+const PILL = { width: 420, height: 34 }, FULL = { width: 680, height: 480 };
+let frame = null, isOpen = false, closeT = 0;
+async function place(size) {
+  if (!frame) {
+    const ds = await desktop.screen.getAllDisplays();
+    // workArea starts under the menu bar: a floating window sits below the menu bar's level, so in the notch strip itself it would be covered
+    const d = ds.find((d) => d.internal) || ds.find((d) => d.bounds.x === 0 && d.bounds.y === 0) || ds[0];
+    frame = d.workArea;
+    // Dev Notch reports the notch's height: the pill grows to cover it
+    // the open panel's header keeps its controls out from under the camera
+    if (d.notchWidth) document.documentElement.style.setProperty("--nw", `${Math.ceil(d.notchWidth)}px`);
+    if (d.notch > PILL.height) { PILL.height = Math.ceil(d.notch); document.documentElement.style.setProperty("--ph", `${PILL.height}px`); }
+  }
+  await desktop.window.setBounds({ x: Math.round(frame.x + (frame.width - size.width) / 2), y: frame.y, ...size });
+}
+async function expand() {
+  clearTimeout(closeT);
+  if (mode !== "notch" || isOpen) return;
+  isOpen = true;
+  await place(FULL).catch(console.error);
+  document.documentElement.classList.add("open");
+}
+function collapse(now = false) {
+  clearTimeout(closeT);
+  if (mode !== "notch" || !isOpen) return;
+  // keep it open while a menu or field inside has focus; leaving the window (blur) closes it
+  if (!now && document.activeElement?.matches("select,input:not([type=range]):not([type=checkbox])")) return;
+  isOpen = false;
+  document.documentElement.classList.remove("open");
+  setTimeout(() => { if (!isOpen) place(PILL).catch(console.error); }, 260);
+}
+// hovering the pill opens it, except over the cup at its right end, which stays clickable
+const CUP_ZONE = 70;
+const overCup = (x) => x > PILL.width - CUP_ZONE;
+let openT = 0;
+// inside: pointer over the window; x: its offset from the window's left edge. Dev Notch calls this natively.
+// Dev Notch's panel never gets hover events: the app passes the pointer's spot, and .hover stands in for :hover on rail groups
+window.pcPoint = (x, y) => {
+  const g = x < 0 ? null : document.elementFromPoint(x, y)?.closest(".rg");
+  for (const r of document.querySelectorAll(".rg")) r.classList.toggle("hover", r === g);
+};
+window.pcHover = (inside, x = 0) => {
+  clearTimeout(closeT);
+  if (!inside) { clearTimeout(openT); openT = 0; closeT = setTimeout(collapse, 500); return; }
+  if (isOpen) return;
+  if (overCup(x)) { clearTimeout(openT); openT = 0; }
+  else if (!openT) openT = setTimeout(() => { openT = 0; expand(); }, 120);
+};
+// in Dev Notch the app watches the pointer itself; page hover events there are unreliable and caused a collapse-and-reopen flash
+$("notch").addEventListener("mousemove", (e) => { if (!desktop?.native) pcHover(true, e.clientX); });
+$("notch").addEventListener("click", expand);
+// the pointer left the window (relatedTarget is null only then)
+document.addEventListener("mouseout", (e) => { if (!e.relatedTarget && !desktop?.native) pcHover(false); });
+document.addEventListener("mouseover", () => { if (isOpen) clearTimeout(closeT); });
+window.addEventListener("blur", () => collapse(true));
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") collapse(true); });
+
+/* keep awake + IP */
+// caffeinate runs as a launchd job: a background process started from the app's shell gets killed with it.
+async function loadAwake() {
+  const r = await sh(`launchctl print gui/${uid}/${AWAKE}`);
+  awake = r.code === 0 ? [AWAKE] : [];
+  $("awake").setAttribute("aria-checked", awake.length > 0);
+  $("awake").title = awake.length ? "Keep awake is on" : "Keep awake is off";
+}
+async function toggleAwake() {
+  const r = await sh(awake.length ? `launchctl remove ${AWAKE}` : `launchctl submit -l ${AWAKE} -- /usr/bin/caffeinate -dimsu`);
+  if (r.code !== 0) say(`Keep awake failed: ${(r.err || r.out).trim().slice(0, 140)}`, true);
+  await loadAwake(); setTray(); setSummary();
+}
+async function loadIp() {
+  ip = (await sh("ipconfig getifaddr en0 || ipconfig getifaddr en1")).out.trim();
+  $("copyip").textContent = ip || "offline";
+}
+
+/* poll jobs */
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const daySelect = (cur) => `<select data-act="day" aria-label="Which day it runs"><option value="">Every day</option>${[1, 2, 3, 4, 5, 6, 0].map((d) => `<option value="${d}" ${cur != null && +cur % 7 === d ? "selected" : ""}>${DAYS[d]}s</option>`).join("")}</select>`;
+const INTERVALS = [30, 60, 120, 300, 600, 900, 1800, 3600];
+const human = (s) => (s % 3600 === 0 ? `${s / 3600}h` : s % 60 === 0 ? `${s / 60} min` : `${s}s`);
+const intervalSelect = (cur) => `<select data-act="interval" aria-label="How often it runs">${[...new Set([...INTERVALS, +cur])].sort((a, b) => a - b).map((v) => `<option value="${v}" ${v === +cur ? "selected" : ""}>${human(v)}</option>`).join("")}</select>`;
+// Changes the plist, then reloads the job if it was running so launchd picks the new schedule up.
+async function setSchedule(job, kind, value) {
+  const edit = kind === "interval"
+    ? `plutil -replace StartInterval -integer ${+value} ${q(job.path)}`
+    : (() => {
+      // the time picker and the day picker each change their half and keep the other
+      const [h, m] = (kind === "daily" ? value : job.daily).split(":").map(Number);
+      const day = kind === "day" ? value : job.weekday ?? "";
+      const cal = { Hour: h, Minute: m, ...(day === "" ? {} : { Weekday: +day }) };
+      return `plutil -replace StartCalendarInterval -json ${q(JSON.stringify(cal))} ${q(job.path)}`;
+    })();
+  const reload = job.loaded ? ` && { launchctl bootout gui/${uid}/${q(job.label)}; launchctl bootstrap gui/${uid} ${q(job.path)}; }` : "";
+  const r = await sh(edit + reload);
+  if (r.code !== 0) say(`Couldn't change the schedule: ${(r.err || r.out).trim().slice(0, 140)}`, true);
+  else say(`${job.label.slice(PREFIX.length)} now runs ${kind === "interval" ? `every ${human(+value)}` : kind === "day" ? (value === "" ? "every day" : `every ${DAYS[+value]}`) : `at ${value}`}`);
+  setTimeout(fast, 500);
+}
+async function readJob(file) {
+  const path = `${home}/Library/LaunchAgents/${file}`;
+  let cfg = {};
+  try { cfg = JSON.parse((await sh(`plutil -convert json -o - ${q(path)}`)).out); } catch {}
+  const label = cfg.Label || file.replace(/\.plist$/, "");
+  const p = await sh(`launchctl print gui/${uid}/${q(label)}`);
+  const pick = (re) => (p.out.match(re) || [])[1];
+  const script = (cfg.ProgramArguments || [cfg.Program])[0];
+  const deploys = !!script && (await sh(`grep -q -e --deploy ${q(script)}`)).code === 0;
+  return { path, label, script, deploys, loaded: p.code === 0, state: pick(/^\tstate = (.+)$/m) || "", runs: pick(/^\truns = (\d+)/m), exit: pick(/^\tlast exit code = (.+)$/m), interval: cfg.StartInterval, daily: cfg.StartCalendarInterval?.Hour != null ? `${String(cfg.StartCalendarInterval.Hour).padStart(2, "0")}:${String(cfg.StartCalendarInterval.Minute ?? 0).padStart(2, "0")}` : "", weekday: cfg.StartCalendarInterval?.Weekday, log: cfg.StandardOutPath || cfg.StandardErrorPath || "",
+    args: cfg.ProgramArguments || [], cleaner: /tg-cleanup\.py$/.test(script || ""), weekly: (cfg.ProgramArguments || []).includes("--weekly"),
+    // launchd keeps no run times: the log's last write is the closest "last ran"
+    lastLog: (cfg.StandardOutPath || cfg.StandardErrorPath) ? (await desktop.fs.stat(cfg.StandardOutPath || cfg.StandardErrorPath).catch(() => null))?.mtimeMs : null };
+}
+// next start of a StartCalendarInterval job (a weekday, or every day), as "today 10:00" / "tomorrow 10:00" / "Mon 10:30"
+function nextRun(j) {
+  if (!j.daily) return "";
+  const [h, m] = j.daily.split(":").map(Number), wd = j.weekday == null ? null : +j.weekday % 7;
+  for (let k = 0; k < 8; k++) {
+    const d = new Date(); d.setDate(d.getDate() + k); d.setHours(h, m, 0, 0);
+    if (d > Date.now() && (wd == null || d.getDay() === wd)) return `${k === 0 ? "today" : k === 1 ? "tomorrow" : DAYS[d.getDay()].slice(0, 3)} ${j.daily}`;
+  }
+  return "";
+}
+let lastReview = 0; // claude.json reviewed_at, for the cleanup job's line
+async function loadJobs() {
+  // the notch job is Dev Notch itself: switching it off from here would quit this panel
+  const files = (await desktop.fs.readdir(`${home}/Library/LaunchAgents`)).filter((e) => e.isFile && e.name.startsWith(PREFIX) && e.name.endsWith(".plist") && e.name !== `${PREFIX}notch.plist`).map((e) => e.name).sort();
+  try { lastReview = JSON.parse(await desktop.fs.readFile(`${home}/Library/Application Support/tg-cleanup/claude.json`, "utf8")).reviewed_at * 1000 || 0; } catch { lastReview = 0; }
+  jobs = await Promise.all(files.map(readJob));
+  // each job is a collapsed row: tap it to open its schedule, actions and log (one open at a time)
+  const row = (j, i) => {
+    const bad = j.exit && j.exit !== "0" && !/never/.test(j.exit);
+    const cls = !j.loaded ? "" : bad ? "bad" : j.state === "running" ? "run" : "ok";
+    const open = j.label === expanded, armed = j.label === removeArmed;
+    const status = !j.loaded ? "<span>Stopped</span>" : `${j.state === "running" ? "<span><b>Running</b></span>" : ""}${bad ? `<span class="bad">last exit <b>${esc(j.exit)}</b></span>` : ""}${j.lastLog ? `<span title="Last write to its log">last ${ago(j.lastLog)}</span>` : ""}${nextRun(j) ? `<span>next <b>${nextRun(j)}</b></span>` : j.interval ? `<span>every ${human(j.interval)}</span>` : ""}`;
+    return `<div class="row job ${cls}${open ? " x" : ""}" data-i="${i}" aria-expanded="${open}">
+      <button class="sw" role="switch" aria-checked="${j.loaded}" aria-label="${j.loaded ? "Stop" : "Start"} ${esc(j.label)}" data-act="toggle"></button>
+      <div><div class="name"><span class="dot"></span><span class="ji">${jobIcon(j)}</span>${esc(j.label.slice(PREFIX.length) || j.label)}</div><div class="meta">${status}</div></div>
+      <button class="ib chev" data-act="expand" aria-label="${open ? "Close" : "Open"} ${esc(j.label)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+      ${open ? `<div class="jx${jxAnim ? " anim" : ""}">
+        ${j.interval ? `<div class="meta">Runs every ${intervalSelect(j.interval)}</div>` : j.daily ? `<div class="meta">Runs ${daySelect(j.weekday)} at <input type="time" data-act="daily" value="${esc(j.daily)}" aria-label="Run time"></div>` : ""}
+        ${j.cleaner ? `<div class="meta"><label class="chk"><input type="checkbox" data-act="weekly" ${j.weekly ? "checked" : ""}>Claude review weekly</label><span>${lastReview ? `reviewed ${ago(lastReview)}` : "never reviewed"}</span><button class="sm" data-act="review" title="Asks Claude about files in your home folder, then rescans">Review now · ~$0.06</button></div>` : ""}
+        ${BUILTIN.has(j.label) ? "" : `<div class="meta icons" role="group" aria-label="Icon">Icon ${Object.entries(JOB_ICONS).filter(([k]) => k !== "bin").map(([k, d]) => `<button class="ic" data-act="icon" data-k="${k}" aria-label="${k} icon" aria-pressed="${(jobIcons[j.label] || JOB_ICON_DEFAULT[j.label] || "bolt") === k}">${svg(d)}</button>`).join("")}</div>`}
+        <div class="jbtns">${j.state === "running" ? `<button class="sm" data-act="kill">${I.stop}Stop run</button>` : `<button class="sm" data-act="run" ${j.loaded ? "" : "disabled"}>${I.play}Run now</button>`}${j.deploys ? `<button class="sm" data-act="deploy">${I.up}Deploy now</button>` : ""}<span style="flex:1"></span>${BUILTIN.has(j.label) ? `<span class="meta" title="Part of Dev Notch: it can be switched off or edited, not removed">Built-in</span>` : `<button class="sm rm${armed ? " armed" : ""}" data-act="remove" title="Stops the job and moves its plist to the Trash; its script stays">${I.x}${armed ? "Click again to remove" : "Remove job"}</button>`}</div>
+        <pre id="log">Loading…</pre></div>` : ""}</div>`;
+  };
+  // Built-in: the jobs that ship with Dev Notch (BUILTIN); every other job is the user's own automation and stays removable
+  const group = (title, list, empty) => `<div class="grp">${title}</div>${list.length ? list.map(({ j, i }) => row(j, i)).join("") : `<p class="meta" style="margin:0 2px 6px">${empty}</p>`}`;
+  const all = jobs.map((j, i) => ({ j, i }));
+  $("jobs").html = jobs.length ? group("Built-in", all.filter(({ j }) => BUILTIN.has(j.label)), "None")
+    + group("Your automations", all.filter(({ j }) => !BUILTIN.has(j.label)), "No automations of your own yet.")
+    : `<p class="msg">No ${esc(PREFIX)}*.plist files yet.</p>`;
+  jxAnim = false;
+  renderJobRail();
+  const on = jobs.filter((j) => j.loaded).length;
+  $("n-jobs").textContent = jobs.length ? `${on}/${jobs.length}` : "";
+  if (expanded) await showLog();
+}
+async function jobAct(job, what) {
+  const t = `gui/${uid}/${q(job.label)}`;
+  const cmd = { start: `launchctl bootstrap gui/${uid} ${q(job.path)}`, stop: `launchctl bootout ${t}`, run: `launchctl kickstart ${t}`, kill: `launchctl kill SIGTERM ${t}`, deploy: `${q(job.script)} --deploy >> ${q(job.log || "/dev/null")} 2>&1` }[what];
+  const r = await sh(cmd);
+  if (r.code !== 0) say(`${what} failed: ${(r.err || r.out).trim().slice(0, 140)}`, true);
+  else say(what === "deploy" ? "Deploy requested: Porta updates within a minute" : `${job.label.slice(PREFIX.length)}: ${{ start: "started", stop: "stopped", run: "running now", kill: "run stopped" }[what]}`);
+  if (what === "deploy") setTimeout(slow, 8000);
+  setTimeout(fast, what === "start" || what === "stop" ? 300 : 1500);
+}
+async function showLog() {
+  const j = jobs.find((x) => x.label === expanded);
+  if (!j || !$("log")) return;
+  if (!j.log) { $("log").textContent = "This job writes no log file."; return; }
+  const r = await sh(`tail -n 40 ${q(j.log)}`);
+  $("log").textContent = r.code === 0 ? r.out.trim() || "Log is empty: nothing has happened yet." : "No log file yet.";
+}
+
+/* dev servers */
+async function loadDevs() {
+  const r = await sh("lsof -nP -iTCP -sTCP:LISTEN -a -c node -Fpn");
+  const seen = new Map(); let pid = null;
+  for (const line of r.out.split("\n")) {
+    if (line[0] === "p") pid = line.slice(1);
+    else if (line[0] === "n" && pid) { const port = +line.split(":").pop(); if (port && !seen.has(pid)) seen.set(pid, port); }
+  }
+  devs = await Promise.all([...seen].map(async ([pid, port]) => {
+    const cwd = ((await sh(`lsof -a -p ${pid} -d cwd -Fn`)).out.match(/^n(.+)$/m) || [])[1] || "";
+    return { pid, port, cwd, name: cwd.replace(`${PROJ}/`, "").replace(home, "~") || `pid ${pid}` };
+  }));
+  devs.sort((a, b) => a.port - b.port);
+  $("devs").html = devs.length ? devs.map((d, i) => `<div class="row two ok" data-d="${i}">
+      <div><div class="name"><span class="dot"></span>${esc(d.name)}</div><div class="meta"><span>:<b>${d.port}</b></span>${ip ? `<span>${esc(ip)}:${d.port}</span>` : ""}</div></div>
+      <div class="acts"><button class="ib" data-act="open" title="Open" aria-label="Open">${I.open}</button>${ip ? `<button class="ib" data-act="phone" title="Copy phone URL" aria-label="Copy phone URL">${I.phone}</button>` : ""}<button class="ib" data-act="stop" title="Stop" aria-label="Stop">${I.stop}</button></div></div>`).join("")
+    : `<p class="msg">No dev server running.</p>`;
+  $("n-dev").textContent = devs.length || "";
+}
+async function loadProjects() {
+  const r = await sh(`find ${q(PROJ)} -maxdepth 3 -name package.json -not -path '*/node_modules/*' -exec grep -l '"dev":' {} + 2>/dev/null`);
+  const dirs = r.out.split("\n").filter(Boolean).map((p) => p.replace(/\/package\.json$/, ""));
+  const withTime = await Promise.all(dirs.map(async (d) => ({ d, t: (await desktop.fs.stat(d).catch(() => ({ mtimeMs: 0 }))).mtimeMs })));
+  projects = withTime.sort((a, b) => b.t - a.t).map((x) => x.d);
+  $("proj").innerHTML = projects.map((d, i) => `<option value="${i}">${esc(d.replace(`${PROJ}/`, ""))}</option>`).join("");
+}
+async function devAct(d, what) {
+  if (what === "open") return sh(`open ${q(`http://localhost:${d.port}`)}`);
+  if (what === "phone") { await navigator.clipboard.writeText(`http://${ip}:${d.port}`).catch(() => {}); return say("Phone URL copied"); }
+  // Stop the server and its yarn/node parent, never a terminal shell.
+  await sh(`pp=$(ps -o ppid= -p ${d.pid} | tr -d ' '); pc=$(ps -o comm= -p "$pp"); kill ${d.pid}; case "$pc" in *node*|*yarn*) kill "$pp";; esac`);
+  say(`Stopped ${d.name}`); setTimeout(fast, 800);
+}
+async function startDev() {
+  const dir = projects[+$("proj").value]; if (!dir) return;
+  const name = dir.replace(`${PROJ}/`, "");
+  const log = `${home}/Library/Logs/poll-control/${name.replace(/[^\w.-]+/g, "_")}.log`;
+  await sh(`mkdir -p ${q(home + "/Library/Logs/poll-control")}; cd ${q(dir)} && nohup yarn dev > ${q(log)} 2>&1 &`);
+  say(`Starting ${name}…`);
+  setTimeout(fast, 6000);
+}
+
+/* CI + porta */
+async function loadCi() {
+  if (!REPOS.length) { $("ci").html = `<p class="msg">No repos yet: add them in Settings.</p>`; ciFailing = 0; $("n-ci").textContent = ""; return setSummary(); }
+  const runs = await Promise.all(REPOS.map(async ({ repo }) => {
+    const r = await sh(`gh run list -R ${repo} --limit 3 --json databaseId,workflowName,status,conclusion,headBranch,createdAt,url,displayTitle`);
+    try { return { repo, list: JSON.parse(r.out) }; } catch { return { repo, error: (r.err || "gh failed").trim().slice(0, 120) }; }
+  }));
+  const vers = await Promise.all(REPOS.map((r) => (r.npm ? sh(`npm view ${q(r.npm)} version`) : null)));
+  let failing = 0;
+  $("ci").html = runs.map(({ repo, list, error }, i) => `<div class="card"><div class="card-h">${esc(repo.split("/")[1])}${vers[i]?.code === 0 ? `<span class="meta">npm <b>v${esc(vers[i].out.trim())}</b></span>` : ""}</div>` + (error ? `<p class="err">${esc(error)}</p>` : list.map((r) => {
+    const cls = r.status !== "completed" ? "run" : r.conclusion === "success" ? "ok" : r.conclusion === "failure" ? "bad" : "";
+    if (cls === "bad") failing++;
+    const url = https(r.url);
+    return `<div class="ln ${cls}"><span class="dot"></span><span class="t" title="${esc(r.displayTitle)}">${url ? `<a href="${esc(url)}">${esc(r.displayTitle)}</a>` : esc(r.displayTitle)}</span>${cls === "bad" ? `<button class="ib" data-rerun="${esc(r.databaseId)}" data-repo="${esc(repo)}" title="Rerun failed jobs" aria-label="Rerun failed jobs">${I.redo}</button>` : "<span></span>"}
+      <div class="meta"><span>${esc(r.workflowName)}</span><span>${esc(r.headBranch)}</span><span>${ago(r.createdAt)}</span></div></div>`;
+  }).join("") || `<p class="msg">No runs.</p>`) + `</div>`).join("");
+  ciFailing = failing;
+  const nci = $("n-ci"); nci.textContent = failing || ""; nci.className = failing ? "n bad" : "n";
+  setSummary();
+}
+async function loadPorta() {
+  if (!PORTA) return;
+  const [prs, dep] = await Promise.all([
+    sh(`gh pr list -R ${q(PORTA.repo)} --base main --state open --json number,title,author,isDraft,url`),
+    sh(`vercel api ${q(`/v6/deployments?projectId=${PORTA.project}&teamId=${PORTA.team}&target=production&limit=1`)}`),
+  ]);
+  let list = [], d = null;
+  try { list = JSON.parse(prs.out); } catch {}
+  try { d = JSON.parse(dep.out.slice(0, dep.out.lastIndexOf("}") + 1)).deployments?.[0]; } catch {}
+  const st = d ? d.state || d.readyState : "unknown";
+  const cls = st === "READY" ? "ok" : /ERROR|BLOCKED|CANCELED/.test(st) ? "bad" : st === "unknown" ? "" : "run";
+  const np = $("n-porta"); np.textContent = cls === "bad" ? "!" : list.length || ""; np.className = cls === "bad" ? "n bad" : "n";
+  $("porta").html = `<div class="row two ${cls}"><div><div class="name"><span class="dot"></span>Production · ${esc(st.toLowerCase())}</div>
+      <div class="meta">${d ? `<span><b>${esc((d.meta?.githubCommitSha || "").slice(0, 7))}</b></span><span>${ago(d.created)}</span><span>${esc(d.creator?.username)}</span>` : ""}</div></div>
+      <div class="acts"><a class="ib" href="${esc(https(PORTA.site) || "")}" title="Open ${esc((PORTA.site || "").replace(/^https:\/\//, ""))}" aria-label="Open site">${I.open}</a></div></div>
+    <div class="card"><div class="card-h">Open PRs into main<span class="meta"><b>${list.length}</b></span></div>${list.map((p) => `<div class="ln"><span class="dot run"></span><span class="t">${https(p.url) ? `<a href="${esc(p.url)}">#${esc(p.number)} ${esc(p.title)}</a>` : `#${esc(p.number)} ${esc(p.title)}`}</span><span class="sz">${esc(p.author?.login)}${p.isDraft ? " · draft" : ""}</span></div>`).join("") || `<p class="meta" style="margin:4px 0">None. Auto-merge picks new ones up within a minute.</p>`}</div>`;
+}
+
+/* cleanup */
+const CLEAN = () => `${home}/Library/Application Support/tg-cleanup/report.json`;
+const CLEANER = () => `${BIN}/tg-cleanup.py`;
+let report = null;
+const unchecked = new Set();
+const seen = new Set(); // items changed in the last 2 days start unticked, once
+const mb = (kb) => (kb >= 1048576 ? `${(kb / 1048576).toFixed(1)} GB` : `${Math.max(1, Math.round(kb / 1024))} MB`);
+async function loadCleanup() {
+  try { report = JSON.parse(await desktop.fs.readFile(CLEAN(), "utf8")); } catch { report = null; }
+  const items = report?.items ?? [];
+  for (const i of items) if (!seen.has(i.id)) { seen.add(i.id); if (i.fresh || i.suggested) unchecked.add(i.id); }
+  $("n-clean").textContent = items.length || "";
+  if (!report) { $("clean").html = `<p class="msg">No scan yet. It runs daily at 10:00, or press scan below.</p>`; updateSel(); return; }
+  const groups = [["worktree", "Worktrees"], ["branch", "Branches"], ["cache", "Build caches"], ["junk", "Tool caches and leftovers"], ["file", "Suggested by Claude"]];
+  $("clean").html = items.length ? groups.map(([k, title]) => {
+    const list = items.filter((i) => i.kind === k);
+    if (!list.length) return "";
+    const kb = list.reduce((a, i) => a + i.kb, 0);
+    return `<div class="card"><div class="card-h">${title}<span class="meta">${list.length}${kb ? ` · <b>${mb(kb)}</b>` : ""}</span></div>${list.map((i) => {
+      const what = k === "branch" ? i.branch : k === "junk" || k === "file" ? i.path.replace(home, "~") : i.path.replace(`${PROJ}/`, "").replace(home, "~");
+      return `<label class="cl"><input type="checkbox" data-id="${esc(i.id)}" ${unchecked.has(i.id) ? "" : "checked"}><div><div class="t" title="${esc(what)}">${esc(what)}</div><div class="meta">${i.repo ? `<span>${esc(i.repo)}</span>` : ""}<span>${esc(i.reason)}</span>${k !== "branch" ? `<span>${esc(i.age)}d</span>` : ""}${i.fresh ? `<span style="color:var(--warn)">changed recently</span>` : ""}</div></div><span class="sz">${i.kb ? mb(i.kb) : ""}</span></label>`;
+    }).join("")}</div>`;
+  }).join("") : `<p class="msg">Nothing to clean. Last scan ${ago(report.scanned_at * 1000)}.</p>`;
+  updateSel();
+}
+function updateSel() {
+  const all = report?.items ?? [], items = all.filter((i) => !unchecked.has(i.id));
+  const kb = items.reduce((a, i) => a + i.kb, 0);
+  $("cleansel").innerHTML = all.length ? `<span><b>${items.length}</b>/${all.length}${kb ? ` · <b>${mb(kb)}</b>` : ""}</span>${report ? `<span>scanned ${ago(report.scanned_at * 1000)}</span>` : ""}` : report ? `<span>scanned ${ago(report.scanned_at * 1000)}</span>` : "";
+  $("apply").disabled = $("purge").disabled = !items.length;
+  $("apply").textContent = items.length ? `Clean up ${items.length}` : "Clean up";
+}
+$("clean").addEventListener("change", (e) => { const id = e.target.dataset?.id; if (!id) return; if (e.target.checked) unchecked.delete(id); else unchecked.add(id); updateSel(); });
+$("scan").onclick = () => desktop?.fs && busyBtn($("scan"), async () => {
+  say("Scanning…");
+  const r = await sh(`${q(CLEANER())} --scan`, 300000);
+  if (r.code !== 0) say(`Scan failed: ${(r.err || r.out).trim().slice(0, 140)}`, true); else say("Scan done");
+  await loadCleanup();
+});
+async function runCleanup(btn, permanent) {
+  const ids = report.items.filter((i) => !unchecked.has(i.id)).map((i) => i.id);
+  btn.textContent = permanent ? "Deleting…" : "Cleaning…";
+  const r = await sh(`${q(CLEANER())} ${permanent ? "--delete" : "--apply"} ${ids.map(q).join(" ")}`, 600000);
+  if (r.code !== 0) say(`Cleanup failed: ${(r.err || r.out).trim().slice(0, 140)}`, true);
+  else say(permanent ? `Deleted ${ids.length} for good. Branch restore commands are in the log.` : `Moved ${ids.length} to the Trash. Branch restore commands are in the log.`);
+  unchecked.clear(); seen.clear();
+  await loadCleanup();
+}
+$("apply").onclick = () => busyBtn($("apply"), () => runCleanup($("apply"), false));
+let purgeTimer;
+$("purge").onclick = () => {
+  const b = $("purge");
+  if (!b.classList.contains("armed")) { // first click arms it; a second click within 4 s deletes
+    b.classList.add("armed"); b.textContent = "Click again: can't undo";
+    purgeTimer = setTimeout(() => { b.classList.remove("armed"); b.textContent = "Delete permanently"; }, 4000);
+    return;
+  }
+  clearTimeout(purgeTimer); b.classList.remove("armed");
+  busyBtn(b, async () => { await runCleanup(b, true); b.textContent = "Delete permanently"; });
+};
+
+/* spotify: the local app through AppleScript; Your Library from spotify-library.py (in BIN), which reads the app's local cache */
+// "is running" first: a bare `tell application "Spotify"` would launch it on every refresh
+const SP_READ = `osascript <<'AS'
+if application "Spotify" is running then
+  tell application "Spotify"
+    try
+      set t to current track
+      return (player state as text) & linefeed & (name of t) & linefeed & (artist of t) & linefeed & (album of t) & linefeed & (duration of t) & linefeed & (player position) & linefeed & (sound volume) & linefeed & (artwork url of t)
+    on error
+      return (player state as text) & linefeed & linefeed & linefeed & linefeed & 0 & linefeed & 0 & linefeed & (sound volume) & linefeed
+    end try
+  end tell
+end if
+return "off"
+AS`;
+let sp = { state: "off" }, spAt = 0, seeking = false, spLib = [], libAt = 0, spKind = store.get("pc-sp-kind") || "all";
+const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+async function loadSpotify() {
+  const r = await sh(SP_READ);
+  const [state, name, artist, album, dur, pos, vol, art] = r.out.replace(/\n$/, "").split("\n");
+  // player position is a real: some locales print it with a decimal comma
+  sp = { state: r.code === 0 && state ? state : "off", name, artist, album, dur: +dur / 1000 || 0, pos: +String(pos).replace(",", ".") || 0, vol: +vol || 0, art };
+  spAt = Date.now();
+  renderSpotify();
+}
+function renderSpotify() {
+  const on = sp.state !== "off", playing = sp.state === "playing";
+  $("np-off").hidden = on; $("np-on").hidden = !on;
+  $("n-music").textContent = playing ? "♪" : "";
+  const pa = on && https(sp.art);
+  $("pnp").className = `pnp${!pa ? " off" : playing ? "" : " idle"}`;
+  $("pnp").title = on ? `${[sp.name, sp.artist].filter(Boolean).join(" · ")}${playing ? "" : " (paused)"}` : "Spotify isn't open";
+  if (pa && $("pnp-art").getAttribute("src") !== pa) $("pnp-art").src = pa; else if (!pa) $("pnp-art").removeAttribute("src");
+  if (!on) return;
+  $("sp-name").textContent = sp.name || "Nothing playing";
+  $("sp-by").textContent = [sp.artist, sp.album].filter(Boolean).join(" · ");
+  const art = https(sp.art);
+  if (art && $("sp-art").getAttribute("src") !== art) $("sp-art").src = art; else if (!art) $("sp-art").removeAttribute("src");
+  // .html swaps the icon only when it changes: replacing it under the pointer every refresh ate clicks
+  $("sp-play").html = playing ? I.pause : I.play;
+  $("sp-play").setAttribute("aria-label", playing ? "Pause" : "Play");
+  if (document.activeElement !== $("sp-vol")) $("sp-vol").value = sp.vol;
+  tickSeek();
+}
+function tickSeek() {
+  if (seeking || sp.state === "off") return;
+  const pos = Math.min(sp.dur, sp.pos + (sp.state === "playing" ? (Date.now() - spAt) / 1000 : 0));
+  $("sp-seek").max = Math.max(1, Math.round(sp.dur)); $("sp-seek").value = Math.round(pos);
+  $("sp-pos").textContent = mmss(pos); $("sp-dur").textContent = mmss(sp.dur);
+}
+setInterval(() => { if (view === "music" && sp.state === "playing") tickSeek(); }, 1000);
+const spCmd = async (cmd) => {
+  const r = await sh(`osascript -e ${q(`tell application "Spotify" to ${cmd}`)}`);
+  if (r.code !== 0) say(`Spotify: ${(r.err || r.out).trim().slice(0, 120)}`, true);
+  await loadSpotify();
+};
+$("sp-prev").innerHTML = I.prev; $("sp-next").innerHTML = I.next; $("sp-play").innerHTML = I.play; $("sp-volw").insertAdjacentHTML("afterbegin", I.vol);
+// no busy lock: show the new state at once, then let Spotify confirm on the next read
+$("sp-play").onclick = () => {
+  if (!desktop?.fs) return;
+  if (sp.state !== "off") { sp.state = sp.state === "playing" ? "paused" : "playing"; spAt = Date.now(); renderSpotify(); }
+  spCmd("playpause");
+};
+$("sp-prev").onclick = () => desktop?.fs && busyBtn($("sp-prev"), () => spCmd("previous track"));
+$("sp-next").onclick = () => desktop?.fs && busyBtn($("sp-next"), () => spCmd("next track"));
+$("sp-seek").addEventListener("input", () => { seeking = true; $("sp-pos").textContent = mmss(+$("sp-seek").value); });
+$("sp-seek").addEventListener("change", () => { seeking = false; spCmd(`set player position to ${+$("sp-seek").value}`); });
+$("sp-vol").addEventListener("change", () => spCmd(`set sound volume to ${+$("sp-vol").value}`));
+$("sp-open").onclick = () => desktop?.fs && sh("open -a Spotify").then(() => setTimeout(loadSpotify, 2500));
+// only these shapes ever reach AppleScript
+const libUri = (u) => /^spotify:(?:(?:playlist|album|artist):[A-Za-z0-9]{10,40}|user:[A-Za-z0-9._-]{1,64}:collection)$/.test(u);
+const HEART = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.1 0 3.6 1.1 5.2 3 1.6-1.9 3.1-3 5.2-3 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z"/></svg>`;
+async function loadLibrary() {
+  if (!desktop?.fs) return;
+  libAt = Date.now();
+  const r = await sh(q(`${BIN}/spotify-library.py`), 60000);
+  try { spLib = JSON.parse(r.out).filter((it) => libUri(it.uri)); }
+  catch { if (!spLib.length) $("sp-lib").html = `<p class="err">Couldn't read the Spotify library: ${esc((r.err || r.out).trim().slice(0, 160))}</p>`; return; }
+  renderLib();
+}
+function renderLib() {
+  for (const c of document.querySelectorAll("#sp-kinds .chip")) c.setAttribute("aria-pressed", c.dataset.k === spKind);
+  // Liked Songs stays on top, as in Spotify; the rest come newest first (played or added)
+  const list = [...spLib.filter((it) => it.kind === "liked"), ...spLib.filter((it) => it.kind !== "liked")]
+    .filter((it) => spKind === "all" || it.kind === spKind || (spKind === "playlist" && it.kind === "liked"));
+  $("sp-lib").html = list.length ? list.map((it) => {
+    const img = https(it.img), th = it.kind === "liked" ? `<span class="th liked">${HEART}</span>` : img ? `<img class="th${it.kind === "artist" ? " round" : ""}" src="${esc(img)}" alt="" loading="lazy">` : `<span class="th${it.kind === "artist" ? " round" : ""}"></span>`;
+    return `<div class="ln" data-u="${esc(it.uri)}" title="Play ${esc(it.name)}">${th}<span style="min-width:0"><span class="t" style="display:block">${esc(it.name)}</span><span class="meta">${esc(it.kind === "album" ? `Album · ${it.sub}` : it.sub)}</span></span><button class="ib" data-act="play" aria-label="Play ${esc(it.name)}">${I.play}</button></div>`;
+  }).join("") : `<p class="meta" style="margin:4px 0">${spLib.length ? "Nothing here." : "No library found. Is Spotify signed in on this Mac?"}</p>`;
+}
+$("sp-kinds").addEventListener("click", (e) => { const c = e.target.closest(".chip"); if (c) { spKind = c.dataset.k; store.set("pc-sp-kind", spKind); renderLib(); } });
+$("sp-lib").addEventListener("click", (e) => {
+  const row = e.target.closest("[data-u]");
+  if (!row || !desktop?.fs || !libUri(row.dataset.u)) return;
+  busyBtn(row.querySelector("button"), async () => {
+    if (sp.state === "off") { await sh("open -a Spotify"); await new Promise((r) => setTimeout(r, 2500)); }
+    await spCmd(`play track "${row.dataset.u}"`);
+  });
+});
+
+/* summary in the pill, tray, events, loops */
+function setSummary() {
+  const on = jobs.filter((j) => j.loaded).length, badJob = jobs.some((j) => j.loaded && j.exit && j.exit !== "0" && !/never/.test(j.exit));
+  $("pdot").className = `dot ${badJob || ciFailing ? "bad" : on ? "ok" : ""}`;
+  $("sum").innerHTML = `${on}/${jobs.length} <span class="m">jobs</span>${devs.length ? ` · ${devs.length} <span class="m">dev</span>` : ""}`;
+  $("pright").innerHTML = `${ciFailing ? `<span class="dot bad"></span>${ciFailing} <span class="m">CI</span>` : ""}<button class="cup" data-act="awake" role="switch" aria-checked="${awake.length > 0}" aria-label="Keep awake" title="Keep awake ${awake.length ? "on: click to turn off" : "off: click to turn on"}">${I.mug}</button>`;
+}
+async function setTray() {
+  if ((await desktop.permissions.state("menu-bar")) !== "granted") return;
+  const on = jobs.filter((j) => j.loaded).length;
+  await desktop.tray.set({
+    icon: icon(36, true), title: "", toolTip: `Dev Notch: ${on} of ${jobs.length} poll jobs on, ${devs.length} dev servers${awake.length ? ", keeping awake" : ""}`,
+    menu: [
+      { label: "Keep awake", type: "checkbox", checked: awake.length > 0, click: toggleAwake },
+      { type: "separator" },
+      ...jobs.map((j) => ({ label: `${j.loaded ? "Stop" : "Start"} ${j.label.slice(PREFIX.length)}`, click: () => jobAct(j, j.loaded ? "stop" : "start") })),
+      ...(devs.length ? [{ type: "separator" }, ...devs.map((d) => ({ label: `Stop ${d.name} :${d.port}`, click: () => devAct(d, "stop") }))] : []),
+      { type: "separator" },
+      { label: "Open Dev Notch", click: () => desktop.window.show().then(expand) },
+      { label: mode === "notch" ? "Use as a window" : "Use as a notch", click: switchMode },
+    ],
+  }).catch(console.error);
+}
+$("jobs").addEventListener("change", (e) => {
+  const a = e.target.dataset?.act, row = e.target.closest(".row");
+  if (row && (a === "interval" || a === "daily" || a === "day") && (e.target.value || a === "day")) busyBtn(e.target, () => setSchedule(jobs[+row.dataset.i], a, e.target.value));
+  if (row && a === "weekly") busyBtn(e.target, () => setWeekly(jobs[+row.dataset.i], e.target.checked));
+});
+// the cleanup job's --weekly flag: with it, the daily scan runs the paid Claude review once a week
+async function setWeekly(job, on) {
+  const args = [...job.args.filter((a) => a !== "--weekly"), ...(on ? ["--weekly"] : [])];
+  const reload = job.loaded ? ` && { launchctl bootout gui/${uid}/${q(job.label)}; launchctl bootstrap gui/${uid} ${q(job.path)}; }` : "";
+  const r = await sh(`plutil -replace ProgramArguments -json ${q(JSON.stringify(args))} ${q(job.path)}${reload}`);
+  say(r.code !== 0 ? `Couldn't change it: ${(r.err || r.out).trim().slice(0, 140)}` : on ? "Claude review runs weekly with the daily scan" : "Weekly Claude review off: scans stay free", r.code !== 0);
+  setTimeout(fast, 500);
+}
+async function reviewNow(b) {
+  say("Claude review running: it takes a few minutes");
+  b.textContent = "Reviewing…";
+  if (!CLAUDE) return say("Claude review needs Claude Code (the claude CLI) installed", true);
+  const r = await sh(`PATH=${q(CLAUDE.replace(/\/[^/]+$/, ""))}:"$PATH" ${q(BIN + "/claude-review.py")} >> ${q(home + "/Library/Logs/claude-review.log")} 2>&1`, 1800000);
+  say(r.code === 0 ? "Review done: new picks are under Cleanup" : "Review failed: see ~/Library/Logs/claude-review.log", r.code !== 0);
+  await Promise.all([loadJobs(), loadCleanup()]);
+}
+$("jobs").addEventListener("click", (e) => {
+  if (e.target.closest("select,input")) return;
+  const row = e.target.closest(".row"); if (!row) return;
+  const j = jobs[+row.dataset.i], b = e.target.closest("[data-act]"), a = b?.dataset.act;
+  if (a === "toggle") busyBtn(b, () => jobAct(j, j.loaded ? "stop" : "start"));
+  else if (a === "run" || a === "deploy" || a === "kill") busyBtn(b, () => jobAct(j, a));
+  else if (a === "review") busyBtn(b, () => reviewNow(b));
+  else if (a === "icon") busyBtn(b, () => setJobIcon(j, b.dataset.k));
+  else if (a === "remove" && !BUILTIN.has(j.label)) {
+    if (removeArmed !== j.label) { removeArmed = j.label; clearTimeout(removeT); removeT = setTimeout(() => { removeArmed = null; loadJobs(); }, 4000); loadJobs(); }
+    else { removeArmed = null; busyBtn(b, () => removeJob(j)); }
+  }
+  // a tap anywhere else on the row (not its log or controls) opens or closes it
+  else if (a === "expand" || (!b && !e.target.closest("pre,label,.jx"))) { expanded = expanded === j.label ? null : j.label; jxAnim = true; loadJobs(); }
+});
+// stop the job, then move its plist to the Trash (restorable); the script it ran stays where it is
+async function removeJob(j) {
+  if (BUILTIN.has(j.label)) return;
+  if (j.loaded) await sh(`launchctl bootout gui/${uid}/${q(j.label)}`);
+  try { await desktop.shell.trashItem(j.path); }
+  catch (e) { return say(`Couldn't remove it: ${String(e.message || e).slice(0, 140)}`, true); }
+  if (expanded === j.label) expanded = null;
+  say(`${j.label.slice(PREFIX.length)} removed: its plist is in the Trash`);
+  setTimeout(fast, 300);
+}
+$("devs").addEventListener("click", (e) => { const row = e.target.closest(".row"), b = e.target.closest("[data-act]"); if (row && b) busyBtn(b, () => devAct(devs[+row.dataset.d], b.dataset.act)); });
+$("ci").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-rerun]"); if (!b) return;
+  b.disabled = true;
+  const r = await sh(`gh run rerun ${q(b.dataset.rerun)} --failed -R ${q(b.dataset.repo)}`);
+  say(r.code === 0 ? "Rerun started" : `Rerun failed: ${(r.err || r.out).trim().slice(0, 120)}`, r.code !== 0);
+  setTimeout(slow, 3000);
+});
+$("awake").onclick = () => desktop?.fs && busyBtn($("awake"), toggleAwake);
+// the cup in the collapsed pill toggles keep awake without opening the panel
+$("pright").addEventListener("click", (e) => { const b = e.target.closest("[data-act=awake]"); if (!b || !desktop?.fs) return; e.stopPropagation(); clearTimeout(closeT); busyBtn(b, toggleAwake); });
+$("copyip").onclick = () => ip && navigator.clipboard.writeText(ip).then(() => say("IP copied"), () => say("Couldn't copy", true));
+$("startdev").onclick = () => desktop?.fs && busyBtn($("startdev"), startDev);
+
+async function fast() {
+  if (busy) return; busy = true;
+  try { await Promise.all([loadAwake(), loadJobs(), loadDevs(), loadSpotify().catch(() => {})]); await setTray(); setSummary(); }
+  catch (e) { $("sum").textContent = `Couldn't refresh: ${e.message}`; }
+  finally { busy = false; }
+}
+async function slow() { if (view === "music" && Date.now() - libAt > 50000) loadLibrary();
+  if (view === "rem") loadReminders();
+  if (view === "notes") loadNotes();
+  await Promise.all([loadIp(), loadCleanup().catch(() => {}), loadCi().catch((e) => ($("ci").innerHTML = `<p class="err">${esc(e.message)}</p>`)), loadPorta().catch((e) => ($("porta").innerHTML = `<p class="err">${esc(e.message)}</p>`))]); }
+$("refresh").onclick = () => desktop?.fs && busyBtn($("refresh"), () => Promise.all([fast(), slow()]));
+
+/* layout: notch (frameless, floating, top centre) or an ordinary window */
+const NOTCH_OPTS = { frame: false, transparent: true, alwaysOnTop: true, hasShadow: false, resizable: false, dragHeight: 0, ...PILL };
+const WINDOW_OPTS = { titleBarStyle: "hiddenInset", dragHeight: 34, width: FULL.width, height: FULL.height + 34 };
+async function switchMode() {
+  try {
+    if (mode === "window") {
+      const st = await desktop.permissions.request(["overlay"]);
+      if (st.overlay !== "granted") return say("The notch needs the floating-window permission", true);
+    }
+    store.set("pc-mode", mode === "notch" ? "window" : "notch");
+    // new window options rebuild the window and reload the page in the other layout
+    const r = await desktop.window.setOptions(mode === "notch" ? WINDOW_OPTS : NOTCH_OPTS);
+    if (r.applied === "next_open") say("Quit and reopen the app to switch");
+  } catch (e) { say(e.message, true); }
+}
+$("mode").onclick = switchMode;
+
+/* notes: Markdown files in ~/Notes, a quick editor here, Sublime Text for real editing */
+const NOTES_DIR = () => `${home}/Notes`;
+let notes = [], noteCur = null, noteSaveT = 0, noteDirty = false, noteMtime = 0, noteArmT = 0;
+const noteTitle = (text, name) => (text.split("\n").find((l) => l.trim()) || "").replace(/^#+\s*/, "").trim().slice(0, 80) || name.replace(/\.(md|markdown|txt)$/i, "");
+async function loadNotes() {
+  if (!desktop?.fs) return;
+  await sh(`mkdir -p ${q(NOTES_DIR())}`);
+  const ents = (await desktop.fs.readdir(NOTES_DIR()).catch(() => [])).filter((e) => e.isFile && /\.(md|markdown|txt)$/i.test(e.name));
+  notes = (await Promise.all(ents.map(async (e) => {
+    const path = `${NOTES_DIR()}/${e.name}`;
+    const t = (await desktop.fs.stat(path).catch(() => ({ mtimeMs: 0 }))).mtimeMs;
+    const text = await desktop.fs.readFile(path, "utf8").catch(() => "");
+    return { name: e.name, path, t, title: noteTitle(text, e.name) };
+  }))).sort((a, b) => b.t - a.t);
+  if (noteCur && !notes.some((n) => n.path === noteCur)) noteCur = null;
+  // edited elsewhere (Sublime) while untouched here: show the new text
+  const cur = notes.find((n) => n.path === noteCur);
+  if (cur && !noteDirty && cur.t > noteMtime && document.activeElement !== $("n-text")) { $("n-text").value = await desktop.fs.readFile(cur.path, "utf8").catch(() => $("n-text").value); noteMtime = cur.t; }
+  renderNotes();
+}
+function renderNotes() {
+  $("n-items").html = notes.length ? notes.map((n) => `<button class="ni" data-p="${esc(n.path)}" aria-current="${n.path === noteCur}"><b>${esc(n.title)}</b><span class="meta">${ago(n.t)}</span></button>`).join("") : `<p class="meta" style="margin:6px 4px">No notes yet.</p>`;
+  $("n-ed").hidden = !noteCur; $("n-empty").hidden = !!noteCur;
+}
+async function saveNote() {
+  clearTimeout(noteSaveT);
+  if (!noteCur || !noteDirty) return;
+  noteDirty = false;
+  const r = await sh(`printf %s ${q($("n-text").value)} > ${q(noteCur)}`);
+  if (r.code !== 0) { noteDirty = true; return say("Couldn't save the note", true); }
+  noteMtime = (await desktop.fs.stat(noteCur).catch(() => ({ mtimeMs: Date.now() }))).mtimeMs;
+  loadNotes();
+}
+async function openNote(path) {
+  await saveNote();
+  noteCur = path; noteDirty = false;
+  $("n-text").value = await desktop.fs.readFile(path, "utf8").catch(() => "");
+  noteMtime = (await desktop.fs.stat(path).catch(() => ({ mtimeMs: 0 }))).mtimeMs;
+  $("n-name").textContent = path.split("/").pop();
+  $("n-menu").hidden = true; $("n-claude").setAttribute("aria-expanded", "false");
+  renderNotes();
+}
+$("n-items").addEventListener("click", (e) => { const b = e.target.closest("[data-p]"); if (b) openNote(b.dataset.p); });
+$("n-text").addEventListener("input", () => { noteDirty = true; clearTimeout(noteSaveT); noteSaveT = setTimeout(saveNote, 700); });
+$("n-text").addEventListener("blur", saveNote);
+$("n-new").onclick = () => desktop?.fs && busyBtn($("n-new"), async () => {
+  const d = new Date(), pad = (x) => String(x).padStart(2, "0");
+  const path = `${NOTES_DIR()}/note-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.md`;
+  await sh(`mkdir -p ${q(NOTES_DIR())} && printf %s ${q("# New note\n\n")} > ${q(path)}`);
+  await loadNotes(); await openNote(path);
+  $("n-text").focus(); $("n-text").setSelectionRange(2, 10);
+});
+$("n-folder").onclick = () => desktop?.fs && sh(`mkdir -p ${q(NOTES_DIR())} && open ${q(NOTES_DIR())}`);
+$("n-subl").onclick = () => noteCur && busyBtn($("n-subl"), async () => { await saveNote(); const r = await sh(`open -a "Sublime Text" ${q(noteCur)}`); if (r.code !== 0) say("Couldn't open Sublime Text", true); });
+// two clicks, then the Trash (restorable)
+$("n-trash").onclick = () => {
+  if (!noteCur) return;
+  const b = $("n-trash");
+  if (!b.classList.contains("armed")) { b.classList.add("armed"); b.title = "Click again to move it to the Trash"; say("Click the bin again to move this note to the Trash"); clearTimeout(noteArmT); noteArmT = setTimeout(() => { b.classList.remove("armed"); b.title = "Move this note to the Trash"; }, 4000); return; }
+  b.classList.remove("armed");
+  busyBtn(b, async () => {
+    try { await desktop.shell.trashItem(noteCur); } catch (e) { return say(`Couldn't move it: ${String(e.message || e).slice(0, 120)}`, true); }
+    noteCur = null; noteDirty = false; say("Note moved to the Trash"); loadNotes();
+  });
+};
+// Claude: three actions, each run only from its own check button
+let repos = [];
+$("n-claude").onclick = async () => {
+  const open = $("n-menu").hidden;
+  $("n-menu").hidden = !open; $("n-claude").setAttribute("aria-expanded", open);
+  if (open && !repos.length) {
+    const r = await sh(`ls -d ${q(PROJ)}/*/.git 2>/dev/null`);
+    repos = r.out.split("\n").filter(Boolean).map((p) => p.replace(/\/\.git$/, ""));
+    const keep = store.get("pc-note-repo");
+    $("n-repo").innerHTML = repos.map((d) => `<option value="${esc(d)}" ${d === keep ? "selected" : ""}>${esc(d.split("/").pop())}</option>`).join("");
+  }
+};
+$("n-repo").addEventListener("change", () => store.set("pc-note-repo", $("n-repo").value));
+const CLAUDE_BIN = () => CLAUDE;
+// a Claude Code session in Terminal, the prompt passed from a file so the note's text needs no escaping
+async function claudeInTerminal(dir, prompt) {
+  const f = `${home}/Library/Application Support/dev-notch/prompts/${Date.now()}.md`;
+  const w = await sh(`mkdir -p ${q(f.replace(/\/[^/]+$/, ""))} && printf %s ${q(prompt)} > ${q(f)}`);
+  if (w.code !== 0) return say("Couldn't write the prompt file", true);
+  const r = await sh(`osascript - ${q(dir)} ${q(f)} ${q(CLAUDE_BIN())} <<'AS'
+on run argv
+  tell application "Terminal"
+    activate
+    do script "cd " & quoted form of item 1 of argv & " && " & quoted form of item 3 of argv & " \\"$(cat " & quoted form of item 2 of argv & ")\\""
+  end tell
+end run
+AS`);
+  if (r.code !== 0) say(`Couldn't open Terminal: ${(r.err || r.out).trim().slice(0, 120)}`, true);
+  else say("Claude Code is starting in Terminal");
+}
+$("n-menu").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-c]"); if (!b || !noteCur || !desktop?.fs) return;
+  if (!CLAUDE) return say("This needs Claude Code (the claude CLI) installed", true);
+  busyBtn(b, async () => {
+    await saveNote();
+    const text = $("n-text").value, name = noteCur.split("/").pop();
+    if (b.dataset.c === "task") {
+      say("Claude is writing the task…");
+      const r = await sh(`${q(CLAUDE_BIN())} -p --model sonnet --tools "" --strict-mcp-config --no-session-persistence ${q("Rewrite the note on stdin as one clear task for a developer. Reply in Markdown only: a one-line title in bold, a short goal, numbered steps, and acceptance checks as a - [ ] list. Keep the note's language. Don't invent facts that aren't in the note.")} < ${q(noteCur)}`, 180000);
+      if (r.code !== 0 || !r.out.trim()) return say(`Claude couldn't do it: ${(r.err || r.out).trim().slice(0, 120)}`, true);
+      await sh(`printf '\n\n## Task (Claude)\n\n%s\n' ${q(r.out.trim())} >> ${q(noteCur)}`);
+      $("n-text").value = await desktop.fs.readFile(noteCur, "utf8"); noteMtime = Date.now();
+      say("Task added at the end of the note"); loadNotes();
+    } else if (b.dataset.c === "session") {
+      const dir = $("n-repo").value;
+      if (!repos.includes(dir)) return say("Pick a repo first", true);
+      await claudeInTerminal(dir, `Here is a task from my note "${name}". Read the repo, then work on it with me.\n\n---\n${text}`);
+    } else {
+      await claudeInTerminal(home, `Make a Trello card from my note "${name}" below, using the Trello tools. First tell me which board and list you'd use and show the title and description; create the card only after I say yes.\n\n---\n${text}`);
+    }
+    $("n-menu").hidden = true; $("n-claude").setAttribute("aria-expanded", "false");
+  });
+});
+
+/* reminders: Apple Reminders through AppleScript, so they sync to the phone */
+const REM_ID = /^x-apple-reminder:\/\/[A-Za-z0-9-]+$/;
+let rems = [], remLists = [];
+async function loadReminders() {
+  if (!desktop?.fs) return;
+  const r = await sh(`osascript <<'AS'
+tell application "Reminders"
+  set out to ""
+  repeat with l in lists
+    set ln to name of l
+    set out to out & "L" & tab & ln & linefeed
+    repeat with x in (reminders of l whose completed is false)
+      set d to ""
+      try
+        set d to ((due date of x) as «class isot») as string
+      end try
+      set out to out & "R" & tab & (id of x) & tab & ln & tab & (name of x) & tab & d & linefeed
+    end repeat
+  end repeat
+  return out
+end tell
+AS`, 45000);
+  if (r.code !== 0) {
+    $("r-items").html = `<p class="err">Couldn't read Reminders. If macOS asked, allow Dev Notch to control Reminders (System Settings › Privacy & Security › Automation), then press Refresh.<br><span class="meta">${esc((r.err || r.out).trim().slice(0, 160))}</span></p>`;
+    return;
+  }
+  remLists = []; rems = [];
+  for (const line of r.out.split("\n")) {
+    const f = line.split("\t");
+    if (f[0] === "L" && f[1]) remLists.push(f[1]);
+    else if (f[0] === "R" && REM_ID.test(f[1])) rems.push({ id: f[1], list: f[2], name: f[3] || "", due: f[4] ? new Date(f[4]) : null });
+  }
+  renderReminders();
+}
+function renderReminders() {
+  const keep = store.get("pc-rem-list");
+  $("r-list").html = remLists.map((l) => `<option ${l === keep ? "selected" : ""}>${esc(l)}</option>`).join("");
+  const end = new Date(); end.setHours(23, 59, 59, 999);
+  const dueSoon = rems.filter((x) => x.due && x.due <= end).length;
+  $("n-rem").textContent = dueSoon || ""; $("n-rem").className = rems.some((x) => x.due && x.due < new Date()) ? "n bad" : "n";
+  const fmt = (d) => d.toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit", ...(d - Date.now() > 6 * 864e5 ? { month: "short", day: "numeric" } : {}) });
+  const groups = remLists.map((l) => [l, rems.filter((x) => x.list === l).sort((a, b) => (a.due || Infinity) - (b.due || Infinity))]).filter(([, xs]) => xs.length);
+  $("r-items").html = groups.length ? groups.map(([l, xs]) => `<div class="card"><div class="card-h">${esc(l)}<span class="meta">${xs.length}</span></div>${xs.map((x) => `<label class="rl"><input type="checkbox" data-id="${esc(x.id)}" aria-label="Done: ${esc(x.name)}"><span>${esc(x.name)}</span>${x.due ? `<span class="due${x.due < new Date() ? " late" : ""}">${esc(fmt(x.due))}</span>` : "<span></span>"}</label>`).join("")}</div>`).join("") : `<p class="msg">Nothing to do. Add a reminder above.</p>`;
+}
+$("r-items").addEventListener("change", (e) => {
+  const c = e.target.closest("[data-id]"); if (!c || !REM_ID.test(c.dataset.id)) return;
+  busyBtn(c, async () => {
+    const r = await sh(`osascript - ${q(c.dataset.id)} <<'AS'
+on run argv
+  tell application "Reminders" to set completed of reminder id (item 1 of argv) to true
+end run
+AS`);
+    if (r.code !== 0) { c.checked = false; return say("Couldn't complete it", true); }
+    rems = rems.filter((x) => x.id !== c.dataset.id); setTimeout(renderReminders, 350);
+  });
+});
+$("r-list").addEventListener("change", () => store.set("pc-rem-list", $("r-list").value));
+$("r-add").onsubmit = (e) => {
+  e.preventDefault();
+  const name = $("r-text").value.trim(), list = $("r-list").value, due = $("r-due").value;
+  if (!name || !desktop?.fs) return;
+  if (due && !/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(due)) return say("That date doesn't look right", true);
+  busyBtn($("r-add").querySelector("button"), async () => {
+    // AppleScript gets the text as arguments, so nothing in it needs escaping; the date is built from its parts, not parsed
+    const r = await sh(`osascript - ${q(name)} ${q(list)} ${q(due)} <<'AS'
+on run argv
+  set {nm, ls, du} to argv
+  tell application "Reminders"
+    if ls is "" then
+      set r to make new reminder with properties {name:nm}
+    else
+      tell list ls to set r to make new reminder with properties {name:nm}
+    end if
+    if du is not "" then
+      set d to current date
+      set day of d to 1
+      set year of d to (text 1 thru 4 of du) as integer
+      set month of d to (text 6 thru 7 of du) as integer
+      set day of d to (text 9 thru 10 of du) as integer
+      set hours of d to (text 12 thru 13 of du) as integer
+      set minutes of d to (text 15 thru 16 of du) as integer
+      set seconds of d to 0
+      set due date of r to d
+    end if
+  end tell
+end run
+AS`);
+    if (r.code !== 0) return say(`Couldn't add it: ${(r.err || r.out).trim().slice(0, 120)}`, true);
+    $("r-text").value = ""; $("r-due").value = "";
+    say("Reminder added"); loadReminders();
+  });
+};
+
+/* settings */
+// Open at login: RunAtLoad in Dev Notch's own launchd plist (only Dev Notch has one; the artifact app has no login item here)
+const NOTCH_PLIST = () => `${home}/Library/LaunchAgents/${PREFIX}notch.plist`;
+async function loadSettings() {
+  const r = desktop?.native ? await sh(`plutil -extract RunAtLoad raw ${q(NOTCH_PLIST())}`) : { code: 1 };
+  $("set-login").setAttribute("aria-checked", r.code === 0 && r.out.trim() === "true");
+  $("set-login").disabled = r.code !== 0;
+  for (const c of document.querySelectorAll("#settings [data-mode]")) c.setAttribute("aria-pressed", c.dataset.mode === mode);
+  if (document.activeElement?.closest?.("#settings .sin")) return; // don't overwrite what is being typed
+  $("set-proj").value = (CFG.projects || "").replace(home, "~");
+  $("set-repos").value = REPOS.map((r) => r.repo).join("\n");
+}
+$("set-save").onclick = () => desktop?.fs && busyBtn($("set-save"), async () => {
+  const proj = $("set-proj").value.trim().replace(/\/+$/, "") || "~/Developer";
+  const names = [...new Set($("set-repos").value.split(/[\s,]+/).map((x) => x.trim().replace(/^https:\/\/github\.com\//, "").replace(/\.git$/, "")).filter(Boolean))];
+  const bad = names.filter((n) => !/^[\w.-]+\/[\w.-]+$/.test(n));
+  if (bad.length) return say(`Not a GitHub repo: ${bad.join(", ")}`, true);
+  if (!(await desktop.fs.exists(exHome(proj)).catch(() => false))) return say(`No folder at ${proj}`, true);
+  CFG.projects = proj;
+  CFG.repos = names.map((n) => REPOS.find((r) => r.repo === n && r.npm) || n); // keeps an npm badge already set for a repo
+  const r = await saveConfig();
+  if (r.code !== 0) return say("Couldn't save the settings", true);
+  await loadConfig(); repos = []; say("Settings saved"); loadProjects(); loadCi().catch(() => {});
+});
+$("set-login").onclick = () => desktop?.fs && busyBtn($("set-login"), async () => {
+  const on = $("set-login").getAttribute("aria-checked") !== "true";
+  const r = await sh(`plutil -replace RunAtLoad -bool ${on} ${q(NOTCH_PLIST())}`);
+  say(r.code !== 0 ? `Couldn't change it: ${(r.err || r.out).trim().slice(0, 120)}` : on ? "Dev Notch opens at login" : "Dev Notch won't open at login", r.code !== 0);
+  await loadSettings();
+});
+$("settings").addEventListener("click", (e) => { const c = e.target.closest("[data-mode]"); if (c && c.dataset.mode !== mode) switchMode(); });
+
+async function start() {
+  home = (await desktop.childProcess.exec('printf %s "$HOME"')).stdout;
+  const nvm = (await desktop.childProcess.exec(`ls -d ${q(home)}/.nvm/versions/node/*/bin 2>/dev/null | tail -1`)).stdout.trim();
+  PRE = `export PATH=${q(`/opt/homebrew/bin:${nvm ? nvm + ":" : ""}/usr/local/bin:/usr/sbin:/usr/bin:/bin:/sbin`)}; `;
+  uid = (await sh("id -u")).out.trim();
+  await loadConfig(); await ensureCleanupJob().catch(console.error);
+  await loadIp(); await loadJobIcons(); await fast(); loadProjects(); if (view === "music") loadLibrary(); if (view === "settings") loadSettings(); if (view === "notes") loadNotes(); slow();
+  setInterval(fast, 5000); setInterval(slow, 60000);
+}
+function gate(text, label, fn) {
+  $("jobs").innerHTML = `<div class="gate"><span></span><button class="go"></button></div>`;
+  $("jobs").querySelector("span").textContent = text;
+  const b = $("jobs").querySelector("button"); b.textContent = label; b.onclick = fn;
+  showView("jobs");
+}
+async function boot() {
+  showView(view);
+  desktop = await claude.use("desktop");
+  if (!desktop?.fs) {
+    document.documentElement.classList.add("window");
+    const state = await desktop?.install.state();
+    const open = state === "installed" && desktop.install.open;
+    if (open || state === "available") gate("Dev Notch runs as an installed Mac app.", open ? "Open app" : "Install as app", () => desktop.install[open ? "open" : "request"]().catch(console.error));
+    else gate("Dev Notch runs only as a Mac app: install it from the Claude desktop app.", "OK", () => {});
+    return;
+  }
+  desktop.app.dock.setIcon(icon(256, false)).catch(console.error);
+  const perms = await desktop.permissions.state();
+  // Dev Notch (the native app) keeps the layout itself; the artifact app keeps it in localStorage
+  mode = desktop.native ? await desktop.nativeMode() : perms.overlay === "granted" && store.get("pc-mode") !== "window" ? "notch" : "window";
+  document.documentElement.classList.add(mode);
+  $("mode").title = mode === "notch" ? "Use as a window" : "Use as a notch";
+  if (mode === "notch") {
+    await desktop.window.setOptions(NOTCH_OPTS).catch(console.error);
+    desktop.window.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true }).catch(() => {});
+    await place(PILL).catch(console.error);
+  } else await desktop.window.setOptions(WINDOW_OPTS).catch(console.error);
+  if (perms["full-access"] === "granted") return start();
+  if (mode === "notch") expand();
+  gate("Dev Notch needs permission to run commands on this Mac.", perms["full-access"] === "denied" ? "Permissions…" : "Allow access", async () => {
+    try {
+      if (perms["full-access"] === "denied") await desktop.permissions.manage();
+      const now = await desktop.permissions.request(["full-access", "menu-bar"]);
+      if (now["full-access"] === "granted") { $("jobs").innerHTML = `<p class="msg">Loading…</p>`; start(); }
+    } catch (e) { say(e.message, true); }
+  });
+}
+boot();
+}
+</script>
+</body>
+</html>

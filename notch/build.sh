@@ -1,0 +1,96 @@
+#!/bin/zsh
+# ./build.sh            builds ~/Applications/Dev Notch.app for this Mac and (re)starts its launchd job (label from
+#                       DEV_NOTCH_LABEL, set in the untracked notch/local.env; app.devnotch.notch by default).
+#                       It loads poll-control.html from this folder's parent at launch: page edits need only a restart.
+# ./build.sh --release  builds the download: dist/Dev Notch.app with the page and scripts inside, no personal settings,
+#                       zipped as dist/Dev-Notch-<version>.zip. Nothing is installed or started.
+set -e
+HERE="${0:A:h}"; ROOT="${HERE:h}" # resolved before the cd, since $0 may be relative
+cd "$HERE"
+[[ -f local.env ]] && source local.env # this Mac's own launchd label, kept out of the repo
+RELEASE=0; [[ "$1" == "--release" ]] && RELEASE=1
+VERSION=$(cat "$ROOT/VERSION" 2>/dev/null || echo 1.0)
+if (( RELEASE )); then
+  APP="$ROOT/dist/Dev Notch.app"; BUNDLE_ID=app.devnotch; LABEL=app.devnotch.notch
+  rm -rf "$ROOT/dist"
+else
+  APP="$HOME/Applications/Dev Notch.app"; BUNDLE_ID=${DEV_NOTCH_LABEL:-app.devnotch.notch}; LABEL=$BUNDLE_ID
+  PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
+fi
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$HOME/Library/Application Support/dev-notch" # dev-notch holds the single-instance lock
+
+if (( RELEASE )); then # one binary for Apple silicon and Intel
+  T=$(mktemp -d)
+  swiftc -O -swift-version 5 -target arm64-apple-macos13 PollNotch.swift -o "$T/arm64"
+  swiftc -O -swift-version 5 -target x86_64-apple-macos13 PollNotch.swift -o "$T/x86_64"
+  lipo -create "$T/arm64" "$T/x86_64" -output "$APP/Contents/MacOS/DevNotch"
+else
+  swiftc -O -swift-version 5 PollNotch.swift -o "$APP/Contents/MacOS/DevNotch"
+fi
+
+# app icon: draw at 1024, scale into an iconset, pack as icns
+ICONSET=$(mktemp -d)/AppIcon.iconset; mkdir -p "$ICONSET"
+swift icon.swift "$ICONSET/full.png"
+for sz in 16 32 128 256 512; do
+  sips -z $sz $sz "$ICONSET/full.png" --out "$ICONSET/icon_${sz}x${sz}.png" >/dev/null
+  sips -z $((sz*2)) $((sz*2)) "$ICONSET/full.png" --out "$ICONSET/icon_${sz}x${sz}@2x.png" >/dev/null
+done
+rm "$ICONSET/full.png"
+iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
+cp shim.js "$APP/Contents/Resources/shim.js"
+
+EXTRA=""
+if (( RELEASE )); then
+  # the download carries its own page and scripts; personal settings live in config.json on each Mac, not here
+  cp "$ROOT/poll-control.html" "$APP/Contents/Resources/index.html"
+  mkdir -p "$APP/Contents/Resources/bin"
+  cp "$ROOT"/scripts/{tg-cleanup.py,claude-review.py,spotify-library.py} "$APP/Contents/Resources/bin/"
+  chmod +x "$APP/Contents/Resources/bin/"*.py
+  EXTRA="<key>DevNotchLabel</key><string>$LABEL</string>"
+fi
+cat > "$APP/Contents/Info.plist" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleIdentifier</key><string>$BUNDLE_ID</string>
+  <key>CFBundleName</key><string>Dev Notch</string>
+  <key>CFBundleDisplayName</key><string>Dev Notch</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
+  <key>NSAppleEventsUsageDescription</key><string>Dev Notch controls Spotify, reads and completes your Reminders, and opens Claude Code sessions in Terminal.</string>
+  <key>CFBundleExecutable</key><string>DevNotch</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>$VERSION</string>
+  <key>CFBundleVersion</key><string>$VERSION</string>
+  <key>LSMinimumSystemVersion</key><string>13.0</string>
+  <key>LSUIElement</key><true/>
+  $EXTRA
+</dict></plist>
+EOF
+codesign --force --deep --sign - "$APP" >/dev/null
+
+if (( RELEASE )); then
+  ditto -c -k --keepParent "$APP" "$ROOT/dist/Dev-Notch-$VERSION.zip"
+  echo "Built $ROOT/dist/Dev-Notch-$VERSION.zip"
+  exit 0
+fi
+
+# keep the Settings tab's "Open at login" choice across rebuilds
+RUN_AT_LOAD=true
+[[ -f "$PLIST" ]] && RUN_AT_LOAD=$(plutil -extract RunAtLoad raw "$PLIST" 2>/dev/null || echo true)
+cat > "$PLIST" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>$LABEL</string>
+  <key>ProgramArguments</key><array><string>$APP/Contents/MacOS/DevNotch</string><string>$ROOT/poll-control.html</string></array>
+  <key>RunAtLoad</key><$RUN_AT_LOAD/>
+  <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
+  <key>ProcessType</key><string>Interactive</string>
+  <key>StandardErrorPath</key><string>$HOME/Library/Logs/dev-notch.log</string>
+</dict></plist>
+EOF
+launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
+launchctl bootstrap "gui/$(id -u)" "$PLIST"
+launchctl kickstart "gui/$(id -u)/$LABEL" # starts it now even when it is off at login
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$APP"
+echo "Dev Notch built and started"

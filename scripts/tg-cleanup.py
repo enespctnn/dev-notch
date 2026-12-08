@@ -1,0 +1,304 @@
+#!/usr/bin/env -S python3 -I
+"""Finds and removes stale local git branches, worktrees and build caches in the projects folder (Dev Notch Settings).
+
+  tg-cleanup.py --scan            write candidates to REPORT (removes nothing)
+  tg-cleanup.py --scan --weekly   same, but first runs claude-review.py's Claude review when the last one is
+                                  7+ days old (it rescans itself); the daily job uses this, Dev Notch's Scan now doesn't
+  tg-cleanup.py --apply ID [ID…]  remove those candidates from the last report, re-checking each first
+  tg-cleanup.py --delete ID [ID…] same, but folders are deleted permanently instead of moved to the Trash
+
+Never removes work that isn't on GitHub: worktrees must have no uncommitted changes and no
+unpushed commits, branches must be merged or match their deleted remote branch exactly.
+Folders go to the Trash; deleted branches are logged with their SHA (`git branch NAME SHA` restores).
+Run daily by Dev Notch's built-in cleanup job (--weekly once the Claude review is switched on); Dev Notch shows the report.
+"""
+import json, os, shutil, subprocess, sys, time
+from pathlib import Path
+
+HOME = Path.home()
+def _projects():
+    """The projects folder from Dev Notch's config.json (Settings > Projects folder); ~/Developer when unset."""
+    try:
+        p = json.loads((HOME / "Library/Application Support/dev-notch/config.json").read_text()).get("projects") or ""
+    except (OSError, ValueError):
+        p = ""
+    return Path(os.path.expanduser(p or "~/Developer"))
+
+
+ROOT = Path(os.environ["TG_CLEANUP_ROOT"]) if "TG_CLEANUP_ROOT" in os.environ else _projects()  # env override is for tests
+DAYS = 14
+FRESH_DAYS = 2  # items touched in the last 2 days are listed but start unticked in Dev Notch
+BASES = ["main", "master", "test", "staging", "prep"]
+CACHES = ["node_modules", ".next", "dist"]
+STATE = Path(os.environ.get("TG_CLEANUP_STATE", HOME / "Library/Application Support/tg-cleanup"))
+REPORT = STATE / "report.json"
+SUGGESTIONS = STATE / "claude.json"  # Claude's picks, written weekly by claude-review.py
+RULES = STATE / "rules.json"  # rule matches (caches, empties, copies…), written by claude-review.py --rules during each scan
+REVIEW = Path(__file__).resolve().parent / "claude-review.py"
+# Same deny list as claude-review.py: suggestions there are never removed.
+DENY = {"Library", ".Trash", "Applications", ".ssh", ".gnupg", ".aws", ".kube", ".claude", ".codex", ".copilot", ".config",
+        ".local", ".docker", ".n8n", ".postman", ".mcpjam", ".vscode-shared", ".zsh_sessions", "Public"}
+LOG = STATE / "tg-cleanup.log" if "TG_CLEANUP_STATE" in os.environ else HOME / "Library/Logs/tg-cleanup.log"
+NOW = time.time()
+
+
+def log(msg):
+    line = f"{time.strftime('%F %T')} {msg}"
+    if sys.stdout.isatty():  # under launchd stdout is the log file already written below
+        print(line)
+    with LOG.open("a") as f:
+        f.write(line + "\n")
+
+
+def git(repo, *args, timeout=60):
+    r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, timeout=timeout)
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
+def age_days(ts):
+    return int((NOW - ts) // 86400)
+
+
+def du_kb(path):
+    r = subprocess.run(["du", "-sk", str(path)], capture_output=True, text=True)
+    return int(r.stdout.split()[0]) if r.returncode == 0 and r.stdout else 0
+
+
+def main_repos():
+    out = []
+    for depth in (1, 2, 3):
+        for g in ROOT.glob("/".join(["*"] * depth) + "/.git"):
+            if g.is_dir() and "node_modules" not in g.parts:
+                out.append(g.parent)
+    return sorted(set(out))
+
+
+def worktrees(repo):
+    wts, cur = [], {}
+    for line in (git(repo, "worktree", "list", "--porcelain") or "").splitlines() + [""]:
+        if not line:
+            if cur:
+                wts.append(cur)
+            cur = {}
+        elif " " in line:
+            k, v = line.split(" ", 1)
+            cur[k] = v
+        else:
+            cur[line] = True
+    return wts  # the first entry is the main worktree
+
+
+def unpushed(repo, ref):
+    out = git(repo, "rev-list", "--count", ref, "--not", "--remotes")
+    return out is None or int(out) > 0
+
+
+def branch_facts(repo):
+    """Which local branches are safe to delete, and why."""
+    git(repo, "fetch", "origin", "--quiet", timeout=120)  # no --prune: deleted remote refs stay for the check below
+    live = set()
+    for line in (git(repo, "ls-remote", "--heads", "origin", timeout=60) or "").splitlines():
+        live.add(line.split("refs/heads/", 1)[-1])
+    bases = [b for b in BASES if git(repo, "rev-parse", "--verify", "--quiet", f"refs/remotes/origin/{b}")]
+    merged = set()
+    for b in bases:
+        merged |= set((git(repo, "branch", "--format=%(refname:short)", "--merged", f"origin/{b}") or "").split())
+    facts = {}
+    fmt = "%(refname:short)|%(objectname)|%(committerdate:unix)|%(upstream:short)"
+    for line in (git(repo, "for-each-ref", "refs/heads", f"--format={fmt}") or "").splitlines():
+        name, sha, ts, up = line.split("|")
+        if name in BASES:
+            continue
+        age = age_days(int(ts))
+        reason = None
+        if name in merged and age >= DAYS:
+            reason = f"merged into {'/'.join(bases)}"
+        elif name not in live and not unpushed(repo, sha):
+            if up.startswith("origin/"):
+                reason = "branch deleted on GitHub, nothing unpushed"
+            else:  # never pushed under its own name: only if it was merged into a live branch (e.g. a feature integration branch)
+                into = [r.removeprefix("origin/") for r in (git(repo, "branch", "-r", "--format=%(refname:short)", "--contains", sha) or "").split()]
+                into = [b for b in into if b in live and b not in BASES]
+                if into:
+                    reason = f"merged into {into[0]}"
+        facts[name] = {"sha": sha, "age": age, "reason": reason}
+    return facts
+
+
+def newest_mtime(d):
+    times = [d.stat().st_mtime]
+    for e in os.scandir(d):
+        if e.name in CACHES:
+            continue
+        try:
+            times.append(e.stat(follow_symlinks=False).st_mtime)
+        except OSError:
+            pass
+    return max(times)
+
+
+def busy_dirs():
+    """Working folders of running processes (dev servers, shells): never remove these."""
+    r = subprocess.run(["lsof", "-a", "-d", "cwd", "-Fn"], capture_output=True, text=True)
+    return {Path(l[1:]) for l in r.stdout.splitlines() if l.startswith("n/")}
+
+
+def scan():
+    items, skipped_wt = [], set()
+    busy = busy_dirs()
+    for repo in main_repos():
+        rel = str(repo.relative_to(ROOT))
+        facts = branch_facts(repo)
+        checked_out = set()
+        for n, wt in enumerate(worktrees(repo)):
+            path = Path(wt["worktree"])
+            br = wt.get("branch", "").removeprefix("refs/heads/")
+            if br:
+                checked_out.add(br)
+            if n == 0:  # the main worktree is the repo itself: never removed
+                continue
+            # Only worktrees under ROOT: others (e.g. a Claude session's scratchpad) may be in use elsewhere.
+            if ROOT not in path.parents or wt.get("locked") or not path.exists() or any(b == path or path in b.parents for b in busy):
+                continue
+            dirty = git(path, "status", "--porcelain")
+            head_ts = git(path, "log", "-1", "--format=%ct")
+            if dirty is None or dirty or head_ts is None or unpushed(path, "HEAD"):
+                continue
+            f = facts.get(br, {})
+            age = age_days(max(int(head_ts), newest_mtime(path)))
+            reason = f.get("reason") or (f"untouched {age} days" if age >= DAYS else None)
+            if reason:
+                skipped_wt.add(path)
+                items.append({"kind": "worktree", "repo": rel, "path": str(path), "branch": br, "reason": reason, "age": age, "kb": du_kb(path), "fresh": age < FRESH_DAYS})
+        for name, f in facts.items():
+            if f["reason"] and name not in checked_out:
+                items.append({"kind": "branch", "repo": rel, "path": str(repo), "branch": name, "sha": f["sha"], "reason": f["reason"], "age": f["age"], "kb": 0, "fresh": f["age"] < FRESH_DAYS})
+    # build caches in projects nobody touched for DAYS
+    pkgs = [p for d in (1, 2, 3) for p in ROOT.glob("/".join(["*"] * d) + "/package.json")]
+    for pkg in pkgs:
+        proj = pkg.parent
+        if any(p in CACHES for p in proj.relative_to(ROOT).parts):
+            continue
+        if any(proj == w or w in proj.parents for w in skipped_wt):
+            continue
+        age = age_days(newest_mtime(proj))
+        if age < DAYS or any(b == proj or proj in b.parents for b in busy):
+            continue
+        for c in CACHES:
+            if (proj / c).is_dir():
+                items.append({"kind": "cache", "repo": str(proj.relative_to(ROOT)), "path": str(proj / c), "reason": f"project untouched {age} days", "age": age, "kb": du_kb(proj / c)})
+    items += suggested(busy)
+    for i, it in enumerate(items):
+        it["id"] = f"{it['kind']}:{it['path']}:{it.get('branch', '')}"
+    STATE.mkdir(parents=True, exist_ok=True)
+    REPORT.write_text(json.dumps({"scanned_at": int(NOW), "days": DAYS, "items": items}, indent=1))
+    log(f"scan: {len(items)} candidates, {sum(i['kb'] for i in items) // 1024} MB")
+
+
+PERMANENT = False
+
+
+def file_ok(p, busy=None):
+    """A suggested path may go only if git doesn't track anything in it and nothing runs in it."""
+    rel = p.relative_to(HOME).parts if HOME in p.parents else ()
+    if len(rel) < 2 or rel[0] in DENY or not p.exists() or p.is_symlink():
+        return False  # outside home, a top-level home folder, or a denied place
+    if p.is_dir() and (any(p.glob(".git")) or any(p.glob("*/.git")) or any(p.glob("*/*/.git"))):
+        return False  # holds a repo or worktree
+    top = git(p if p.is_dir() else p.parent, "rev-parse", "--show-toplevel")
+    if top and git(top, "ls-files", "--", str(p)):
+        return False  # tracked by git
+    busy = busy_dirs() if busy is None else busy
+    return not any(b == p or p in b.parents for b in busy)
+
+
+def review_due():
+    """The paid Claude review runs at most once a week: due when claude.json is missing or 7+ days old."""
+    try:
+        return time.time() - json.loads(SUGGESTIONS.read_text()).get("reviewed_at", 0) >= 7 * 86400 - 3600
+    except (OSError, ValueError):
+        return True
+
+
+def suggested(busy):
+    """Rule matches (kind junk, ticked) and Claude's picks (kind file, unticked), re-checked now."""
+    if "TG_SKIP_RULES" not in os.environ and REVIEW.exists():
+        subprocess.run([str(REVIEW), "--rules"], capture_output=True, timeout=900)
+    out, seen = [], set()
+    for src, kind in ((RULES, "junk"), (SUGGESTIONS, "file")):
+        try:
+            data = json.loads(src.read_text())
+        except (OSError, ValueError):
+            continue
+        for s in data.get("items", []):
+            p = Path(s["path"])
+            if s["path"] in seen or not file_ok(p, busy):
+                continue
+            seen.add(s["path"])
+            out.append({"kind": kind, "repo": f"~/{p.relative_to(HOME).parts[0]}", "path": str(p), "reason": s["reason"] if kind == "junk" else f"Claude: {s['reason']}",
+                        "age": age_days(p.stat().st_mtime), "kb": du_kb(p), "suggested": kind == "file"})
+    return out
+
+
+def trash(path):
+    if PERMANENT:
+        shutil.rmtree(path) if path.is_dir() else path.unlink()
+        return None
+    dest = HOME / ".Trash" / f"{path.name}-{time.strftime('%Y%m%d-%H%M%S')}"
+    shutil.move(str(path), dest)
+    return dest
+
+
+def where(dest):
+    return f"Trash ({dest.name})" if dest else "deleted permanently"
+
+
+def apply(ids):
+    report = json.loads(REPORT.read_text())
+    want = set(ids)
+    for it in report["items"]:
+        if it["id"] not in want:
+            continue
+        p = Path(it["path"])
+        try:
+            if it["kind"] == "worktree":
+                if not p.exists() or git(p, "status", "--porcelain") != "" or unpushed(p, "HEAD"):
+                    log(f"kept worktree {p}: changed since the scan"); continue
+                main = Path(git(p, "rev-parse", "--path-format=absolute", "--git-common-dir")).parent
+                sha = git(p, "rev-parse", "HEAD")
+                dest = trash(p)
+                git(main, "worktree", "prune")
+                log(f"worktree {p} -> {where(dest)}, HEAD {sha}")
+                if it["branch"] and git(main, "branch", "-D", it["branch"]) is not None:
+                    log(f"branch {it['repo']}:{it['branch']} deleted (restore: git branch {it['branch']} {sha})")
+            elif it["kind"] == "branch":
+                if git(p, "rev-parse", "--verify", "--quiet", f"refs/heads/{it['branch']}") != it["sha"]:
+                    log(f"kept branch {it['repo']}:{it['branch']}: moved since the scan"); continue
+                if git(p, "branch", "-D", it["branch"]) is not None:
+                    log(f"branch {it['repo']}:{it['branch']} deleted (restore: git branch {it['branch']} {it['sha']})")
+            elif it["kind"] in ("file", "junk"):
+                if not file_ok(p):
+                    log(f"kept {p}: changed or in use since the scan"); continue
+                log(f"file {p} -> {where(trash(p))}")
+            elif it["kind"] == "cache" and p.is_dir() and p.name in CACHES:
+                dest = trash(p)
+                log(f"cache {p} -> {where(dest)}")
+        except Exception as e:  # one failure must not stop the rest
+            log(f"failed {it['id']}: {e}")
+    scan()
+
+
+if __name__ == "__main__":
+    LOG.parent.mkdir(parents=True, exist_ok=True)
+    if sys.argv[1:2] == ["--scan"]:
+        if "--weekly" in sys.argv and "TG_SKIP_RULES" not in os.environ and REVIEW.exists() and review_due():
+            sys.exit(subprocess.run([str(REVIEW)], timeout=3600).returncode)  # rules + Claude, then it runs --scan
+        scan()
+    elif sys.argv[1:2] == ["--apply"] and len(sys.argv) > 2:
+        apply(sys.argv[2:])
+    elif sys.argv[1:2] == ["--delete"] and len(sys.argv) > 2:  # like --apply, but folders skip the Trash
+        PERMANENT = True
+        apply(sys.argv[2:])
+    else:
+        print(__doc__)
+        sys.exit(2)

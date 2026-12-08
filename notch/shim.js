@@ -1,0 +1,38 @@
+// Injected by Dev Notch before poll-control.html runs: the part of the artifact `desktop` API the page uses,
+// answered by PollNotch.swift through the "pc" message handler. desktop.native tells the page where it runs.
+(() => {
+  const call = (op, args = {}) => window.webkit.messageHandlers.pc.postMessage({ op, ...args });
+  const ok = async () => {};
+  const trayFns = new Map();
+  window.__pcTrayClick = (id) => trayFns.get(id)?.({});
+  const menu = (items) => items.map((it) => {
+    const o = { label: it.label ?? "", type: it.type ?? "normal", checked: !!it.checked, enabled: it.enabled !== false };
+    if (it.click) { const id = String(trayFns.size + 1); trayFns.set(id, it.click); o.id = id; }
+    if (it.submenu) o.submenu = menu(it.submenu);
+    return o;
+  });
+  const perms = { "full-access": "granted", overlay: "granted", "menu-bar": "granted", shortcuts: "unavailable", notifications: "unavailable" };
+  const desktop = Object.freeze({
+    native: true,
+    resources: window.__pcRes || "", // the app bundle's Resources: bundled page and bin/ scripts
+    nativeMode: () => call("mode"),
+    install: { state: async () => "installed" },
+    permissions: { state: async (n) => (n ? perms[n] : { ...perms }), request: async () => ({ ...perms }), manage: ok },
+    window: {
+      setOptions: (o) => call("setOptions", { o }),
+      getOptions: async () => ({ options: {}, applied: {} }),
+      setBounds: (b) => call("setBounds", { b }), getBounds: () => call("getBounds"),
+      show: () => call("show"), hide: () => call("hide"),
+      setVisibleOnAllWorkspaces: ok, setIgnoreMouseEvents: ok,
+    },
+    screen: { getAllDisplays: () => call("displays") },
+    app: { dock: { setIcon: async () => ({ written: false }), setBadge: async () => false } },
+    childProcess: { exec: (cmd, o = {}) => call("exec", { cmd, timeout: o.timeout ?? 20000 }) },
+    fs: { readdir: (p) => call("readdir", { p }), readFile: (p) => call("readFile", { p }), stat: (p) => call("stat", { p }), exists: (p) => call("exists", { p }) },
+    shell: { openPath: (p) => call("openPath", { p }), showItemInFolder: (p) => call("reveal", { p }), trashItem: (p) => call("trash", { p }) },
+    tray: { set: (o) => { trayFns.clear(); return call("tray", { title: o.title ?? "", tip: o.toolTip ?? "", icon: o.icon ?? "", menu: menu(o.menu ?? []) }); }, remove: () => call("trayRemove") },
+    os: { platform: async () => "darwin", arch: async () => "arm64" },
+  });
+  window.claude = { use: async (name) => (name === "desktop" ? desktop : null) };
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: (t) => call("clip", { t }) } });
+})();

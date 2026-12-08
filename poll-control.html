@@ -29,11 +29,12 @@ a{color:inherit;text-decoration:none}
 a:hover{text-decoration:underline;text-underline-offset:3px}
 
 /* the notch shape */
-#notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:420px;height:var(--ph,34px);background:var(--bg);border-radius:0 0 16px 16px;overflow:hidden;transition:width .28s cubic-bezier(.3,1.3,.5,1),height .28s cubic-bezier(.3,1.3,.5,1),border-radius .28s}
+#notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:var(--pw,340px);height:var(--ph,34px);background:var(--bg);border-radius:0 0 16px 16px;overflow:hidden;transition:width .28s cubic-bezier(.3,1.3,.5,1),height .28s cubic-bezier(.3,1.3,.5,1),border-radius .28s}
 .open #notch{width:100%;height:100%;border-radius:0 0 26px 26px}
 .window #notch{width:100%;height:100%;border-radius:0;transition:none}
 .ears{display:flex;align-items:center;justify-content:space-between;height:var(--ph,34px);padding:0 16px;gap:12px}
-html:not(.open):not(.window) .ears{padding:0 22px}
+html:not(.open):not(.window) .ears{padding:0 14px}
+html:not(.open):not(.window) #pright{gap:4px}
 .window .ears{padding-left:84px;app-region:drag}
 .window .ears button,.window .ears .tog{app-region:no-drag}
 .ear{display:flex;align-items:center;gap:8px;white-space:nowrap;font-weight:500}
@@ -78,6 +79,11 @@ html:not(.open):not(.window) #pdot,html:not(.open):not(.window) #sum{display:non
 .pnp.idle .eq i{animation-play-state:paused;background:var(--mute)}
 .pnp .note{display:none;width:20px;height:20px;place-items:center;color:var(--dim)}.pnp .note svg{width:15px;height:15px}
 .pnp.off img{display:none}.pnp.off .note{display:grid}.pnp.off .eq{display:none}
+/* top left of the open panel: Spotify (default) or the jobs summary, picked in Settings (localStorage pc-corner) */
+html:not(.corner-jobs) .pnp{display:flex;min-width:0}html:not(.corner-jobs) #pdot,html:not(.corner-jobs) #sum{display:none}
+.pnp-t{display:none;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--mute)}
+html.open:not(.corner-jobs) .pnp-t,html.window:not(.corner-jobs) .pnp-t{display:block}
+.open #pleft,.window #pleft{cursor:pointer}
 .ipb{background:transparent;color:var(--mute);font-weight:500;padding:0 8px}
 .ipb:hover{color:var(--ink)}
 
@@ -108,13 +114,10 @@ html:not(.open):not(.window) #pdot,html:not(.open):not(.window) #sum{display:non
 .crow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.crow:first-child{border-top:0}
 .crow .meta{font-size:11.5px}.crow select{background:var(--card);border:0;border-radius:6px;min-height:22px}
 .cok{width:30px;height:30px;min-height:30px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--card);color:var(--on);flex:none}.cok:hover{background:var(--on);color:#000}.cok svg{width:15px;height:15px}
-/* reminders: Apple Reminders */
-.radd{display:flex;gap:6px;align-items:center;padding:8px}
-.radd input,.radd select{background:var(--card2);border:0;border-radius:8px;min-height:28px;padding:0 9px;color:var(--ink);user-select:text}
-.radd #r-text{flex:1;min-width:0}
-.rl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:7px 2px;border-top:1px solid var(--line)}.rl:first-of-type{border-top:0}
-.rl input{width:16px;height:16px;margin:0;accent-color:var(--on)}
-.rl .due{font-size:11.5px;color:var(--mute)}.rl .due.late{color:var(--bad)}
+/* claude: quick prompt, usage, recent Claude Code sessions */
+.cq{display:flex;flex-direction:column;gap:6px}.cq .sin{width:auto}.cq textarea{min-height:44px}.cq select{flex:1;min-width:0}
+.cs{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.cs:first-of-type{border-top:0}
+.cs .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .set{display:flex;flex-direction:column}
 .sin{background:var(--card2);border:0;border-radius:8px;min-height:28px;padding:5px 9px;color:var(--ink);user-select:text;font:inherit;font-size:12.5px;width:240px;outline:none;resize:vertical}
 .srow.col{flex-direction:column;align-items:stretch;gap:8px}
@@ -221,7 +224,7 @@ input[type=range]{width:100%;margin:0;accent-color:var(--on);height:4px}
 <body>
 <div id="notch">
   <div class="ears">
-    <div class="ear"><span class="dot" id="pdot"></span><span id="sum">Dev Notch</span><span class="pnp off" id="pnp"><img id="pnp-art" alt=""><span class="note" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg></span><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span></span></div>
+    <div class="ear" id="pleft"><span class="dot" id="pdot"></span><span id="sum">Dev Notch</span><span class="pnp off" id="pnp"><img id="pnp-art" alt=""><span class="note" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg></span><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span class="pnp-t" id="pnp-t"></span></span></div>
     <div class="ear pill-only" id="pright"></div>
     <div class="ear full-only">
       <button class="tog" role="switch" aria-checked="false" id="awake" aria-label="Keep Mac awake" title="Keep Mac awake"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h12v4a5 5 0 01-5 5H8a5 5 0 01-5-5z"/><path d="M15 13.5h1.5a2.5 2.5 0 010 5H15"/><g class="steam"><path d="M6.5 11c-1.8-1.8 1.8-3.2 0-5s1.8-3 0-4.5"/><path d="M11.5 11c-1.8-1.8 1.8-3.2 0-5s1.8-3 0-4.5"/></g></svg><span class="mini" aria-hidden="true"></span></button>
@@ -238,7 +241,7 @@ input[type=range]{width:100%;margin:0;accent-color:var(--on);height:4px}
       <button class="tab" role="tab" data-v="ci" title="CI" aria-label="CI"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="12" r="2.5"/><path d="M6 8.5v7M8.3 6.8c4 .5 7.2 2.2 7.6 3.4"/></svg><span class="tl">CI</span><span class="n" id="n-ci"></span></button>
       <button class="tab" role="tab" data-v="music" title="Spotify" aria-label="Spotify"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><span class="tl">Spotify</span><span class="n" id="n-music"></span></button>
       <button class="tab" role="tab" data-v="notes" title="Notes" aria-label="Notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><span class="tl">Notes</span><span class="n" id="n-notes"></span></button>
-      <button class="tab" role="tab" data-v="rem" title="Reminders" aria-label="Reminders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="1.6"/><circle cx="5" cy="12" r="1.6"/><circle cx="5" cy="18" r="1.6"/><path d="M10 6h10M10 12h10M10 18h10"/></svg><span class="tl">Reminders</span><span class="n" id="n-rem"></span></button>
+      <button class="tab" role="tab" data-v="claude" title="Claude" aria-label="Claude"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.6 6.2L20 6l-4.4 4.8L22 12l-6.4 1.2L20 18l-6.4-2.2L12 22l-1.6-6.2L4 18l4.4-4.8L2 12l6.4-1.2L4 6l6.4 2.2z"/></svg><span class="tl">Claude</span><span class="n" id="n-cl"></span></button>
       <button class="tab gear" role="tab" data-v="settings" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg><span class="tl">Settings</span><span class="n"></span></button>
     </div>
     <div class="vhead" id="vtitle"></div>
@@ -264,9 +267,13 @@ input[type=range]{width:100%;margin:0;accent-color:var(--on);height:4px}
       </div>
       <p class="msg" id="n-empty">Pick a note, or make a new one. Notes are Markdown files in ~/Notes.</p>
     </section>
-    <section class="view" data-view="rem" id="rem">
-      <form class="card radd" id="r-add"><input id="r-text" placeholder="New reminder" aria-label="New reminder" required><input type="datetime-local" id="r-due" aria-label="Due (optional)"><select id="r-list" aria-label="List"></select><button class="go">Add</button></form>
-      <div id="r-items"><p class="msg">Loading…</p></div>
+    <section class="view" data-view="claude" id="claude">
+      <form class="card cq" id="cq">
+        <textarea id="cq-text" class="sin" rows="2" spellcheck="false" placeholder="Ask Claude, or describe a task" aria-label="Prompt for Claude"></textarea>
+        <div class="sline"><select id="cq-repo" class="sin" aria-label="Repo for a Claude Code session"></select><button class="sm go" title="Opens Terminal in this repo running Claude Code with your prompt">Claude Code</button><button class="sm" type="button" id="cq-app" title="Copies the prompt and opens the Claude app">Claude app</button></div>
+      </form>
+      <div class="card" id="cl-use"></div>
+      <div id="cl-list"><p class="msg">Loading…</p></div>
     </section>
     <section class="view" data-view="settings" id="settings">
       <div class="card set">
@@ -276,6 +283,7 @@ input[type=range]{width:100%;margin:0;accent-color:var(--on);height:4px}
           <div class="rcs" id="set-repos" role="group" aria-label="CI repos"><p class="msg">Loading…</p></div>
           <form class="sline" id="set-addf"><input id="set-add" class="sin" spellcheck="false" autocomplete="off" placeholder="Another repo: owner/name" aria-label="Add a repo"><button class="sm">Add</button></form></div>
         <div class="srow"><div><div class="name">Layout</div><div class="meta">Over the notch, or as an ordinary window.</div></div><span class="seg" role="group" aria-label="Layout"><button class="chip" data-mode="notch">Notch</button><button class="chip" data-mode="window">Window</button></span></div>
+        <div class="srow"><div><div class="name">Top left</div><div class="meta">What the open panel shows left of the camera. The closed pill always shows Spotify.</div></div><span class="seg" role="group" aria-label="Top left"><button class="chip" data-corner="music">Spotify</button><button class="chip" data-corner="jobs">Jobs</button></span></div>
       </div>
     </section>
     <section class="view" data-view="music" id="music">
@@ -391,6 +399,8 @@ Object.defineProperty(HTMLElement.prototype, "html", { set(v) { if (this._h !== 
 const https = (u) => (/^https:\/\//.test(u || "") ? u : null);
 const ago = (t) => { const m = Math.round((Date.now() - new Date(t)) / 60000); return m < 1 ? "now" : m < 60 ? `${m}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`; };
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+let corner = store.get("pc-corner") === "jobs" ? "jobs" : "music";
+document.documentElement.classList.toggle("corner-jobs", corner === "jobs");
 const svg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const I = { mug: svg('<path d="M3 12h12v4a5 5 0 01-5 5H8a5 5 0 01-5-5z"/><path d="M15 13.5h1.5a2.5 2.5 0 010 5H15"/><g class="steam"><path d="M6.5 11c-1.8-1.8 1.8-3.2 0-5s1.8-3 0-4.5"/><path d="M11.5 11c-1.8-1.8 1.8-3.2 0-5s1.8-3 0-4.5"/></g>'), pause: svg('<rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor"/>'), prev: svg('<path d="M19 5L9 12l10 7z" fill="currentColor"/><path d="M5 5v14"/>'), next: svg('<path d="M5 5l10 7-10 7z" fill="currentColor"/><path d="M19 5v14"/>'), vol: svg('<path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9a4 4 0 010 6"/>'), x: svg('<path d="M6 6l12 12M18 6L6 18"/>'), play: svg('<path d="M7 4l13 8-13 8z" fill="currentColor"/>'), up: svg('<path d="M12 19V5M5 12l7-7 7 7"/>'), log: svg('<path d="M4 6h16M4 12h16M4 18h10"/>'), open: svg('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/>'), phone: svg('<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>'), stop: svg('<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>'), redo: svg('<path d="M21 12a9 9 0 11-3-6.7L21 8M21 3v5h-5"/>') };
 let desktop = null, uid = "", home = "", PRE = "", ip = "", awake = [], jobs = [], devs = [], projects = [], busy = false, ciFailing = 0;
@@ -425,7 +435,9 @@ let expanded = null, removeArmed = null, removeT = 0, jxAnim = false;
 const busyBtn = async (b, fn) => { if (b) b.disabled = true; try { return await fn(); } finally { if (b && b.isConnected) b.disabled = false; } };
 
 /* views: one section at a time */
+// a saved view that no longer exists (Reminders was removed) falls back to Jobs
 let view = store.get("pc-view") || "jobs";
+if (![...document.querySelectorAll("[data-view]")].some((s) => s.dataset.view === view)) view = "jobs";
 function showView(v) {
   view = v; store.set("pc-view", v);
   for (const t of document.querySelectorAll(".tab[data-v]")) { t.setAttribute("aria-selected", t.dataset.v === v); if (t.dataset.v === v && $("vtitle").textContent !== t.title) { $("vtitle").textContent = t.title; $("vtitle").style.animation = "none"; void $("vtitle").offsetWidth; $("vtitle").style.animation = ""; } }
@@ -435,7 +447,7 @@ function showView(v) {
   if (v === "music" && Date.now() - libAt > 60000) loadLibrary();
   if (v === "settings" && desktop?.fs) loadSettings();
   if (v === "notes") loadNotes();
-  if (v === "rem") loadReminders();
+  if (v === "claude" && Date.now() - clAt > 30000) loadClaude();
   if (v !== "notes") saveNote();
 }
 document.querySelector(".tabs").addEventListener("click", (e) => {
@@ -446,7 +458,9 @@ document.querySelector(".tabs").addEventListener("click", (e) => {
 });
 
 /* notch: a pill at the top centre of the screen that grows into the panel */
-const PILL = { width: 420, height: 34 }, FULL = { width: 680, height: 480 };
+// closed pill: the notch plus one ear each side (Spotify left, CI count and mug right)
+const EAR = 78;
+const PILL = { width: 340, height: 34 }, FULL = { width: 680, height: 480 };
 let frame = null, isOpen = false, closeT = 0;
 async function place(size) {
   if (!frame) {
@@ -457,6 +471,8 @@ async function place(size) {
     // Dev Notch reports the notch's height: the pill grows to cover it
     // the open panel's header keeps its controls out from under the camera
     if (d.notchWidth) document.documentElement.style.setProperty("--nw", `${Math.ceil(d.notchWidth)}px`);
+    PILL.width = Math.ceil(d.notchWidth || 184) + 2 * EAR;
+    document.documentElement.style.setProperty("--pw", `${PILL.width}px`);
     if (d.notch > PILL.height) { PILL.height = Math.ceil(d.notch); document.documentElement.style.setProperty("--ph", `${PILL.height}px`); }
   }
   await desktop.window.setBounds({ x: Math.round(frame.x + (frame.width - size.width) / 2), y: frame.y, ...size });
@@ -467,6 +483,8 @@ async function expand() {
   isOpen = true;
   await place(FULL).catch(console.error);
   document.documentElement.classList.add("open");
+  if (Date.now() - fullAt > 5000) fast();
+  if (Date.now() - slowAt > 60000) slow();
 }
 function collapse(now = false) {
   clearTimeout(closeT);
@@ -794,6 +812,7 @@ function renderSpotify() {
   $("pnp").className = `pnp${!pa ? " off" : playing ? "" : " idle"}`;
   $("pnp").title = on ? `${[sp.name, sp.artist].filter(Boolean).join(" · ")}${playing ? "" : " (paused)"}` : "Spotify isn't open";
   if (pa && $("pnp-art").getAttribute("src") !== pa) $("pnp-art").src = pa; else if (!pa) $("pnp-art").removeAttribute("src");
+  $("pnp-t").textContent = on ? [sp.name, sp.artist].filter(Boolean).join(" · ") || "Nothing playing" : "Spotify isn't open";
   if (!on) return;
   $("sp-name").textContent = sp.name || "Nothing playing";
   $("sp-by").textContent = [sp.artist, sp.album].filter(Boolean).join(" · ");
@@ -944,15 +963,26 @@ $("pright").addEventListener("click", (e) => { const b = e.target.closest("[data
 $("copyip").onclick = () => ip && navigator.clipboard.writeText(ip).then(() => say("IP copied"), () => say("Couldn't copy", true));
 $("startdev").onclick = () => desktop?.fs && busyBtn($("startdev"), startDev);
 
+// the closed notch pill shows only Spotify and the mug: the rest refreshes every 30s (slow loop every 5 min) and at once on open
+let fullAt = 0, slowAt = 0;
+const idle = () => mode === "notch" && !isOpen;
 async function fast() {
   if (busy) return; busy = true;
-  try { await Promise.all([loadAwake(), loadJobs(), loadDevs(), loadSpotify().catch(() => {})]); await setTray(); setSummary(); }
+  const full = !idle() || Date.now() - fullAt > 30000;
+  try {
+    await Promise.all([loadAwake(), loadSpotify().catch(() => {}), ...(full ? [loadJobs(), loadDevs()] : [])]);
+    if (full) { fullAt = Date.now(); await setTray(); }
+    setSummary();
+  }
   catch (e) { $("sum").textContent = `Couldn't refresh: ${e.message}`; }
   finally { busy = false; }
 }
-async function slow() { if (view === "music" && Date.now() - libAt > 50000) loadLibrary();
-  if (view === "rem") loadReminders();
+async function slow() {
+  if (idle() && Date.now() - slowAt < 300000) return;
+  slowAt = Date.now();
+  if (view === "music" && Date.now() - libAt > 50000) loadLibrary();
   if (view === "notes") loadNotes();
+  if (view === "claude" && Date.now() - clAt > 50000) loadClaude();
   await Promise.all([loadIp(), loadCleanup().catch(() => {}), loadCi().catch((e) => ($("ci").innerHTML = `<p class="err">${esc(e.message)}</p>`)), loadPorta().catch((e) => ($("porta").innerHTML = `<p class="err">${esc(e.message)}</p>`))]); }
 $("refresh").onclick = () => desktop?.fs && busyBtn($("refresh"), () => Promise.all([fast(), slow()]));
 
@@ -1043,13 +1073,17 @@ let repos = [];
 $("n-claude").onclick = async () => {
   const open = $("n-menu").hidden;
   $("n-menu").hidden = !open; $("n-claude").setAttribute("aria-expanded", open);
-  if (open && !repos.length) {
+  if (open && !$("n-repo").options.length) await fillRepoSelect($("n-repo"), "pc-note-repo");
+};
+// the git repos in the projects folder, for a Claude Code session's working folder
+async function fillRepoSelect(sel, key) {
+  if (!repos.length) {
     const r = await sh(`ls -d ${q(PROJ)}/*/.git 2>/dev/null`);
     repos = r.out.split("\n").filter(Boolean).map((p) => p.replace(/\/\.git$/, ""));
-    const keep = store.get("pc-note-repo");
-    $("n-repo").innerHTML = repos.map((d) => `<option value="${esc(d)}" ${d === keep ? "selected" : ""}>${esc(d.split("/").pop())}</option>`).join("");
   }
-};
+  const keep = store.get(key);
+  sel.innerHTML = repos.map((d) => `<option value="${esc(d)}" ${d === keep ? "selected" : ""}>${esc(d.split("/").pop())}</option>`).join("");
+}
 $("n-repo").addEventListener("change", () => store.set("pc-note-repo", $("n-repo").value));
 const CLAUDE_BIN = () => CLAUDE;
 // a Claude Code session in Terminal, the prompt passed from a file so the note's text needs no escaping
@@ -1057,17 +1091,63 @@ async function claudeInTerminal(dir, prompt) {
   const f = `${home}/Library/Application Support/dev-notch/prompts/${Date.now()}.md`;
   const w = await sh(`mkdir -p ${q(f.replace(/\/[^/]+$/, ""))} && printf %s ${q(prompt)} > ${q(f)}`);
   if (w.code !== 0) return say("Couldn't write the prompt file", true);
-  const r = await sh(`osascript - ${q(dir)} ${q(f)} ${q(CLAUDE_BIN())} <<'AS'
+  await terminal(dir, `${q(CLAUDE_BIN())} "$(cat ${q(f)})"`, "Claude Code is starting in Terminal");
+}
+// runs cmd (already shell-quoted) in a new Terminal window, in dir
+async function terminal(dir, cmd, done) {
+  const r = await sh(`osascript - ${q(dir)} ${q(cmd)} <<'AS'
 on run argv
   tell application "Terminal"
     activate
-    do script "cd " & quoted form of item 1 of argv & " && " & quoted form of item 3 of argv & " \\"$(cat " & quoted form of item 2 of argv & ")\\""
+    do script "cd " & quoted form of item 1 of argv & " && " & item 2 of argv
   end tell
 end run
 AS`);
   if (r.code !== 0) say(`Couldn't open Terminal: ${(r.err || r.out).trim().slice(0, 120)}`, true);
-  else say("Claude Code is starting in Terminal");
+  else say(done);
 }
+
+/* claude: sessions and token use from claude-sessions.py, which only reads ~/.claude; nothing here calls Claude */
+const SID = /^[0-9a-f-]{36}$/;
+let clAt = 0, clSessions = [];
+const tok = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : String(n));
+async function loadClaude() {
+  if (!desktop?.fs) return;
+  clAt = Date.now();
+  if (!$("cq-repo").options.length) fillRepoSelect($("cq-repo"), "pc-cq-repo");
+  const r = await sh(q(`${BIN}/claude-sessions.py`), 60000);
+  let d;
+  try { d = JSON.parse(r.out); } catch { $("cl-list").html = `<p class="err">Couldn't read Claude Code's sessions. ${esc((r.err || r.out).trim().slice(0, 160))}</p>`; return; }
+  clSessions = d.sessions;
+  $("n-cl").textContent = d.sessions.filter((s) => s.running).length || "";
+  $("cl-use").html = `<div class="card-h">Usage<span class="meta">tokens, not counting cache reads</span></div>
+    <div class="meta"><span>last 5 hours <b>${tok(d.usage.h5)}</b></span><span>${d.usage.m5} replies</span><span>last 7 days <b>${tok(d.usage.d7)}</b></span><span>${d.running} running</span></div>`;
+  $("cl-list").html = d.sessions.length ? `<div class="card"><div class="card-h">Recent sessions</div>${d.sessions.map((s, i) => `<div class="cs">
+    <div><div class="t" title="${esc(s.title)}">${esc(s.title)}</div><div class="meta"><span title="${esc(s.cwd)}">${esc(s.cwd.split("/").pop())}</span><span>${s.running ? "<b>running</b>" : ago(s.at)}</span></div></div>
+    ${s.running ? "" : `<button class="sm" data-i="${i}" title="Opens Terminal in ${esc(s.cwd)} and resumes this session">Resume</button>`}</div>`).join("")}</div>` : `<p class="msg">No Claude Code sessions yet.</p>`;
+}
+$("cl-list").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-i]"), s = b && clSessions[+b.dataset.i];
+  if (s && SID.test(s.id)) busyBtn(b, () => terminal(s.cwd, `${q(CLAUDE_BIN())} --resume ${s.id}`, "Claude Code is resuming in Terminal"));
+});
+$("cq-repo").addEventListener("change", () => store.set("pc-cq-repo", $("cq-repo").value));
+$("cq").onsubmit = (e) => {
+  e.preventDefault();
+  const t = $("cq-text").value.trim();
+  if (!t) return $("cq-text").focus();
+  if (!$("cq-repo").value) return say("Pick a repo first", true);
+  busyBtn(e.submitter, async () => { await claudeInTerminal($("cq-repo").value, t); $("cq-text").value = ""; });
+};
+// the Claude app takes no prompt from outside, so the prompt goes to the clipboard
+$("cq-app").onclick = (e) => {
+  const t = $("cq-text").value.trim();
+  if (!t) return $("cq-text").focus();
+  busyBtn(e.currentTarget, async () => {
+    await navigator.clipboard.writeText(t);
+    const r = await sh("open -a Claude");
+    if (r.code !== 0) say("Couldn't open the Claude app", true); else { say("Prompt copied: paste it in Claude with ⌘V"); $("cq-text").value = ""; }
+  });
+};
 $("n-menu").addEventListener("click", (e) => {
   const b = e.target.closest("[data-c]"); if (!b || !noteCur || !desktop?.fs) return;
   if (!CLAUDE) return say("This needs Claude Code (the claude CLI) installed", true);
@@ -1092,99 +1172,6 @@ $("n-menu").addEventListener("click", (e) => {
   });
 });
 
-/* reminders: Apple Reminders through AppleScript, so they sync to the phone */
-const REM_ID = /^x-apple-reminder:\/\/[A-Za-z0-9-]+$/;
-let rems = [], remLists = [];
-async function loadReminders() {
-  if (!desktop?.fs) return;
-  const r = await sh(`osascript <<'AS'
-tell application "Reminders"
-  set out to ""
-  repeat with l in lists
-    set ln to name of l
-    set out to out & "L" & tab & ln & linefeed
-    repeat with x in (reminders of l whose completed is false)
-      set d to ""
-      try
-        set d to ((due date of x) as «class isot») as string
-      end try
-      set out to out & "R" & tab & (id of x) & tab & ln & tab & (name of x) & tab & d & linefeed
-    end repeat
-  end repeat
-  return out
-end tell
-AS`, 45000);
-  if (r.code !== 0) {
-    $("r-items").html = `<p class="err">Couldn't read Reminders. If macOS asked, allow Dev Notch to control Reminders (System Settings › Privacy & Security › Automation), then press Refresh.<br><span class="meta">${esc((r.err || r.out).trim().slice(0, 160))}</span></p>`;
-    return;
-  }
-  remLists = []; rems = [];
-  for (const line of r.out.split("\n")) {
-    const f = line.split("\t");
-    if (f[0] === "L" && f[1]) remLists.push(f[1]);
-    else if (f[0] === "R" && REM_ID.test(f[1])) rems.push({ id: f[1], list: f[2], name: f[3] || "", due: f[4] ? new Date(f[4]) : null });
-  }
-  renderReminders();
-}
-function renderReminders() {
-  const keep = store.get("pc-rem-list");
-  $("r-list").html = remLists.map((l) => `<option ${l === keep ? "selected" : ""}>${esc(l)}</option>`).join("");
-  const end = new Date(); end.setHours(23, 59, 59, 999);
-  const dueSoon = rems.filter((x) => x.due && x.due <= end).length;
-  $("n-rem").textContent = dueSoon || ""; $("n-rem").className = rems.some((x) => x.due && x.due < new Date()) ? "n bad" : "n";
-  const fmt = (d) => d.toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit", ...(d - Date.now() > 6 * 864e5 ? { month: "short", day: "numeric" } : {}) });
-  const groups = remLists.map((l) => [l, rems.filter((x) => x.list === l).sort((a, b) => (a.due || Infinity) - (b.due || Infinity))]).filter(([, xs]) => xs.length);
-  $("r-items").html = groups.length ? groups.map(([l, xs]) => `<div class="card"><div class="card-h">${esc(l)}<span class="meta">${xs.length}</span></div>${xs.map((x) => `<label class="rl"><input type="checkbox" data-id="${esc(x.id)}" aria-label="Done: ${esc(x.name)}"><span>${esc(x.name)}</span>${x.due ? `<span class="due${x.due < new Date() ? " late" : ""}">${esc(fmt(x.due))}</span>` : "<span></span>"}</label>`).join("")}</div>`).join("") : `<p class="msg">Nothing to do. Add a reminder above.</p>`;
-}
-$("r-items").addEventListener("change", (e) => {
-  const c = e.target.closest("[data-id]"); if (!c || !REM_ID.test(c.dataset.id)) return;
-  busyBtn(c, async () => {
-    const r = await sh(`osascript - ${q(c.dataset.id)} <<'AS'
-on run argv
-  tell application "Reminders" to set completed of reminder id (item 1 of argv) to true
-end run
-AS`);
-    if (r.code !== 0) { c.checked = false; return say("Couldn't complete it", true); }
-    rems = rems.filter((x) => x.id !== c.dataset.id); setTimeout(renderReminders, 350);
-  });
-});
-$("r-list").addEventListener("change", () => store.set("pc-rem-list", $("r-list").value));
-$("r-add").onsubmit = (e) => {
-  e.preventDefault();
-  const name = $("r-text").value.trim(), list = $("r-list").value, due = $("r-due").value;
-  if (!name || !desktop?.fs) return;
-  if (due && !/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(due)) return say("That date doesn't look right", true);
-  busyBtn($("r-add").querySelector("button"), async () => {
-    // AppleScript gets the text as arguments, so nothing in it needs escaping; the date is built from its parts, not parsed
-    const r = await sh(`osascript - ${q(name)} ${q(list)} ${q(due)} <<'AS'
-on run argv
-  set {nm, ls, du} to argv
-  tell application "Reminders"
-    if ls is "" then
-      set r to make new reminder with properties {name:nm}
-    else
-      tell list ls to set r to make new reminder with properties {name:nm}
-    end if
-    if du is not "" then
-      set d to current date
-      set day of d to 1
-      set year of d to (text 1 thru 4 of du) as integer
-      set month of d to (text 6 thru 7 of du) as integer
-      set day of d to (text 9 thru 10 of du) as integer
-      set hours of d to (text 12 thru 13 of du) as integer
-      set minutes of d to (text 15 thru 16 of du) as integer
-      set seconds of d to 0
-      set due date of r to d
-    end if
-  end tell
-end run
-AS`);
-    if (r.code !== 0) return say(`Couldn't add it: ${(r.err || r.out).trim().slice(0, 120)}`, true);
-    $("r-text").value = ""; $("r-due").value = "";
-    say("Reminder added"); loadReminders();
-  });
-};
-
 /* settings */
 // Open at login: RunAtLoad in Dev Notch's own launchd plist (only Dev Notch has one; the artifact app has no login item here)
 const NOTCH_PLIST = () => `${home}/Library/LaunchAgents/${PREFIX}notch.plist`;
@@ -1193,6 +1180,7 @@ async function loadSettings() {
   $("set-login").setAttribute("aria-checked", r.code === 0 && r.out.trim() === "true");
   $("set-login").disabled = r.code !== 0;
   for (const c of document.querySelectorAll("#settings [data-mode]")) c.setAttribute("aria-pressed", c.dataset.mode === mode);
+  for (const c of document.querySelectorAll("#settings [data-corner]")) c.setAttribute("aria-pressed", c.dataset.corner === corner);
   if (document.activeElement !== $("set-proj")) $("set-proj").value = (CFG.projects || "").replace(home, "~"); // don't overwrite what is being typed
   loadRepoChoices();
 }
@@ -1243,7 +1231,13 @@ $("set-login").onclick = () => desktop?.fs && busyBtn($("set-login"), async () =
   say(r.code !== 0 ? `Couldn't change it: ${(r.err || r.out).trim().slice(0, 120)}` : on ? "Dev Notch opens at login" : "Dev Notch won't open at login", r.code !== 0);
   await loadSettings();
 });
-$("settings").addEventListener("click", (e) => { const c = e.target.closest("[data-mode]"); if (c && c.dataset.mode !== mode) switchMode(); });
+$("settings").addEventListener("click", (e) => {
+  const c = e.target.closest("[data-mode]"); if (c && c.dataset.mode !== mode) switchMode();
+  const k = e.target.closest("[data-corner]");
+  if (k) { corner = k.dataset.corner; store.set("pc-corner", corner); document.documentElement.classList.toggle("corner-jobs", corner === "jobs"); loadSettings(); }
+});
+// the top left corner opens its section; on the closed pill a click only opens the panel
+$("pleft").addEventListener("click", () => { if (mode === "window" || isOpen) showView(corner); });
 
 async function start() {
   home = (await desktop.childProcess.exec('printf %s "$HOME"')).stdout;

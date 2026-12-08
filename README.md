@@ -8,7 +8,7 @@ A developer's control panel that lives in the MacBook notch. Hover the notch and
 - **CI:** the latest GitHub Actions runs of the repos you list in Settings, with Rerun failed.
 - **Spotify:** now playing, controls, and your library (playlists, albums, artists), read from the Spotify app on this Mac. No login.
 - **Notes:** Markdown files in `~/Notes`, a quick editor, Open in Sublime Text, and Claude actions: rewrite a note as a task, start a Claude Code session with it, or draft a Trello card.
-- **Reminders:** Apple Reminders lists: tick off, add with a due date.
+- **Claude:** your recent Claude Code sessions (Resume opens one in Terminal), token use in the last 5 hours and 7 days, and a prompt box that starts a Claude Code session in a repo or hands the prompt to the Claude app. It only reads `~/.claude` and never calls Claude itself.
 - **Keep awake:** the mug on the pill runs `caffeinate` until you switch it off.
 
 Works on macOS 13 or later. On a Mac without a notch it sits at the top centre of the screen, or you can use it as an ordinary window (Settings > Layout).
@@ -20,7 +20,7 @@ Works on macOS 13 or later. On a Mac without a notch it sits at the top centre o
 3. The first time, **right-click the app > Open**, then **Open** again. The app isn't notarized by Apple, so a plain double-click is blocked once. (Or allow it in System Settings > Privacy & Security.)
 4. Open Settings (the gear at the bottom of the rail), set your projects folder, and tick the repos the CI tab should follow.
 
-Dev Notch opens at login from then on; switch that off in Settings. macOS asks once for permission when Dev Notch first controls Spotify, Reminders or Terminal.
+Dev Notch opens at login from then on; switch that off in Settings. macOS asks once for permission when Dev Notch first controls Spotify or Terminal.
 
 ### What the sections need
 
@@ -28,7 +28,7 @@ Dev Notch opens at login from then on; switch that off in Settings. macOS asks o
 |---|---|
 | CI | [GitHub CLI](https://cli.github.com) signed in (`gh auth login`) |
 | Cleanup | git and Python 3 (both come with Xcode Command Line Tools: `xcode-select --install`) |
-| Claude actions and weekly review | [Claude Code](https://claude.com/claude-code) |
+| Claude tab, Claude actions and weekly review | [Claude Code](https://claude.com/claude-code) |
 | Servers | Node and Yarn for Start |
 | Notes > Sublime | Sublime Text |
 

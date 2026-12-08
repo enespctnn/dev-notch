@@ -44,7 +44,7 @@ if (( RELEASE )); then
   # the download carries its own page and scripts; personal settings live in config.json on each Mac, not here
   cp "$ROOT/poll-control.html" "$APP/Contents/Resources/index.html"
   mkdir -p "$APP/Contents/Resources/bin"
-  cp "$ROOT"/scripts/{tg-cleanup.py,claude-review.py,spotify-library.py} "$APP/Contents/Resources/bin/"
+  cp "$ROOT"/scripts/{tg-cleanup.py,claude-review.py,spotify-library.py,claude-sessions.py} "$APP/Contents/Resources/bin/"
   chmod +x "$APP/Contents/Resources/bin/"*.py
   EXTRA="<key>DevNotchLabel</key><string>$LABEL</string>"
 fi

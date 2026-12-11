@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><title>Dev Notch · Slack sign-in</title>
+<style>body{font:15px -apple-system,sans-serif;background:#000;color:#f5f5f7;display:grid;place-items:center;min-height:100vh;margin:0}main{max-width:460px;padding:24px;text-align:center}p{color:#a1a1a1}code{word-break:break-all;color:#f5f5f7}</style></head>
+<body><main><h1>Back to Dev Notch…</h1><p id="m">Handing the sign-in to Dev Notch on this Mac.</p></main>
+<script>
+// Slack accepts only HTTPS redirect addresses; this static page passes the sign-in code on to Dev Notch's one-shot
+// server on this Mac (127.0.0.1:53683). Nothing is stored or sent anywhere else.
+const q = location.search;
+if (/[?&](code|error)=/.test(q)) {
+  setTimeout(() => { document.getElementById("m").innerHTML = "If nothing happened, copy this page's address and paste it in Dev Notch: Settings &gt; Slack &gt; Paste the address."; }, 2500);
+  location.replace("http://127.0.0.1:53683/cb" + q);
+} else document.getElementById("m").textContent = "This page finishes Dev Notch's Slack sign-in. Open it from Dev Notch.";
+</script></body></html>

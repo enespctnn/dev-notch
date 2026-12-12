@@ -10,6 +10,7 @@ A developer's control panel that lives in the MacBook notch. Hover the notch and
 - **Notes:** Markdown files in `~/Notes`, a quick editor, Open in Sublime Text, and Claude actions: rewrite a note as a task, start a Claude Code session with it, or draft a Trello card.
 - **Reminders:** Apple Reminders lists: tick off, add with a due date.
 - **Keep awake:** the mug on the pill runs `caffeinate` until you switch it off.
+- **Muhobot:** answer questions about your code from Slack; optionally turn requests into Trello cards and Claude tasks.
 
 Works on macOS 13 or later. On a Mac without a notch it sits at the top centre of the screen, or you can use it as an ordinary window (Settings > Layout).
 
@@ -31,6 +32,25 @@ Dev Notch opens at login from then on; switch that off in Settings. macOS asks o
 | Claude actions and weekly review | [Claude Code](https://claude.com/claude-code) |
 | Servers | Node and Yarn for Start |
 | Notes > Sublime | Sublime Text |
+| Muhobot | A Slack app and [Claude Code](https://claude.com/claude-code) |
+
+## Muhobot
+
+Enable in Settings > Slack (off by default; needs a Slack app connected to your workspace).
+
+Team members write "Muhobot" anywhere in a Slack message and Dev Notch picks it up. The answer is posted in the thread under your name, with Muhobot's icon.
+
+**Roles** (set per person in Settings > Slack):
+
+| Role | What happens |
+|---|---|
+| Ask | Muhobot answers questions only. |
+| Tasks | Questions get an answer; a work request creates a Trello card and starts a Claude task once they write "onay" or press Approve. |
+| Everything | Same as Tasks, but work starts immediately without approval. |
+
+Muhobot reads your repos to answer but changes nothing. There is a token limit per answer and per day, and a maximum of 5 tasks per day.
+
+Example message: *"Muhobot hangi dosyada CI sekmesini çiziyoruz?"*
 
 ## Your own automations
 

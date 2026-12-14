@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Edit forms: options</title>
+<style>
+:root{--bg:#0d1117;--ink:#e6edf3;--mute:#8b949e;--line:#30363d;--card:#161b22;--card2:#21262d;--on:#3fb950;--acc:#1f6feb}
+*{box-sizing:border-box}body{margin:0;background:#2a2a2e;color:var(--ink);font:13px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:28px}
+h1{font-size:20px;margin:0 0 4px}.lead{color:#b8b8c0;max-width:880px;margin:0 0 26px;line-height:1.5}
+.opt{margin:0 0 44px}.opt h2{font-size:16px;margin:0 0 4px}.opt h2 b{display:inline-block;background:#fff;color:#000;border-radius:6px;padding:0 7px;margin-right:8px}
+.opt p{color:#b8b8c0;margin:0 0 6px;max-width:880px;line-height:1.5}.pros{color:#8fd19e}.cons{color:#f0a3a3}.rec{color:#ffd479}
+.row{display:flex;gap:22px;align-items:flex-start;margin-top:12px}.cap{color:#9a9aa3;font-size:12px;margin-top:6px;text-align:center}
+.fr{width:680px;background:var(--bg);border-radius:0 0 22px 22px;position:relative;overflow:hidden;display:flex;box-shadow:0 10px 40px #000}
+.rail{width:44px;background:#010409;border-right:1px solid var(--line);flex:none}
+.main{flex:1;padding:14px 16px;min-width:0;display:flex;flex-direction:column;gap:10px;position:relative}
+.ttl{font-weight:600;font-size:15px}.tabs{display:flex;gap:14px;border-bottom:1px solid var(--line);color:var(--mute);font-size:12px}.tabs span{padding:4px 2px 6px}.tabs .on{color:var(--ink);box-shadow:inset 0 -2px #f78166;font-weight:600}
+table{width:100%;border-collapse:collapse;border:1px solid var(--line);border-radius:6px;font-size:12px}td,th{padding:7px 9px;text-align:left;border-top:1px solid var(--line)}th{color:var(--mute);font-weight:500;border:0}
+.sw{display:inline-block;width:26px;height:15px;border-radius:9px;background:var(--on);vertical-align:middle}.sw.off{background:#484f58}.dim{color:var(--mute)}.sel td{background:#1f6feb22}
+.f{display:grid;grid-template-columns:92px 1fr;gap:7px 10px;align-items:center;font-size:12px}.f label{color:var(--mute)}
+.in{background:var(--card2);border:1px solid var(--line);border-radius:6px;height:24px;padding:0 8px;display:flex;align-items:center;color:var(--mute)}.in.v{color:var(--ink)}
+.ck::before{content:"✓";display:inline-grid;place-items:center;width:13px;height:13px;border-radius:3px;background:var(--acc);color:#fff;font-size:9px;margin-right:6px}
+.btn{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:6px;border:1px solid #f0f6fc1a;background:var(--card2);font-size:12px}.go{background:#238636;border-color:#2ea04366;color:#fff}.red{color:#f85149}
+.foot{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding-top:10px}.foot .sp{flex:1}
+.sheet{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 60px #000}
+.dimbg{position:absolute;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;padding:20px}
+.cut{position:absolute;left:0;right:0;bottom:0;height:46px;background:linear-gradient(transparent,#f8514955);border-top:2px dashed #f85149}
+.cut span{position:absolute;right:10px;bottom:6px;color:#ffb3ae;font-size:11px}
+.grow{position:absolute;right:-118px;top:0;bottom:0;width:100px;border-left:2px solid #58a6ff;color:#79c0ff;font-size:11px;padding-left:8px;display:flex;align-items:center}
+.back{color:var(--mute);font-size:12px}.ins{border-left:1px solid var(--line);padding-left:14px;display:flex;flex-direction:column;gap:9px;width:330px;flex:none}
+.pane{display:flex;gap:14px;min-height:0}
+</style></head><body>
+<h1>Edit forms in the notch: options</h1>
+<p class="lead">Today an opened row (Auto-merge, Jobs, Tasks, Skills, Sentry) shows as a sheet <b>over</b> the open panel. The panel's height follows the tab's content and ignores the sheet, so a tall sheet in a short panel gets cut and scrolls inside itself. Every option below fixes that: the panel grows to fit what's open (up to your screen's height), and the actions stay in a footer you can always see. Shown with the Auto-merge "porta" automation.</p>
+
+<div class="opt"><h2><b>Now</b>The problem</h2>
+<p>Panel is 480 tall because the table is short; the sheet is taller, so its bottom (schedule, Remove) is cut and you scroll inside it.</p>
+<div class="row"><div><div class="fr" style="height:330px"><div class="rail"></div><div class="main"><div class="ttl">Auto-merge</div>
+<div class="dimbg" style="align-items:flex-start"><div class="sheet" style="width:470px"><b>porta</b><div class="f">
+<label>Into</label><div class="in v">main</div><label>Branches</label><div class="in">Any</div><label>Trello card</label><div class="in">Any status</div><label>Checks</label><span class="ck">Every check passed</span><label>Review</label><span class="ck">A reviewer approved it</span><label>Authors</label><div class="in">Anyone</div><label>Merge as</label><div class="in v">Merge commit</div></div></div></div>
+<div class="cut"><span>cut here, scroll inside the sheet</span></div></div></div><div class="cap">today</div></div></div></div>
+
+<div class="opt"><h2><b>A</b>Sheet, and the panel grows to fit it</h2>
+<p>Keeps today's centred sheet. When it opens, the panel glides taller to fit the whole sheet (as it already does between tabs), and shrinks back when you close it. Only if the sheet is taller than your screen does it scroll, and then only the fields: the title and the action footer stay put.</p>
+<p class="pros">+ Smallest change; every table keeps working as now. Focus is clear: one thing at a time.</p><p class="cons">− Hides the list behind it; the panel jumps in height on open and close.</p>
+<div class="row"><div style="position:relative"><div class="fr" style="height:520px"><div class="rail"></div><div class="main"><div class="ttl">Auto-merge</div>
+<div class="dimbg"><div class="sheet" style="width:480px"><b>porta</b><div class="f">
+<label>Into</label><div class="in v">main</div><label>Branches</label><div class="in">Any</div><label>Trello card</label><div class="in">Any status</div><label>Checks</label><span class="ck">Every check passed</span><label>Review</label><span><span class="ck">A reviewer approved it</span> &nbsp; <span class="ck">Approve it as me</span></span><label>Authors</label><div class="in">Anyone</div><label>Merge as</label><div class="in v">Merge commit</div><label>Then deploy</label><div class="in">Nothing</div><label>Checks</label><span>◉ Repeatedly &nbsp; ○ At set times</span><label>Every</label><div class="in v" style="width:90px">5 minutes</div></div>
+<div class="foot"><span class="btn">Open PRs on GitHub</span><span class="sp"></span><span class="btn red">Remove automation</span></div></div></div></div></div><div class="grow">panel grows to fit, then back</div></div></div></div>
+
+<div class="opt"><h2><b>B</b>Side panel (inspector)</h2>
+<p>The list stays on the left with the picked row highlighted; its settings open on the right, at full panel height, scrolling on their own with the actions pinned at the bottom. Clicking another row swaps the right side. Like Linear or GitHub's issue side panel.</p>
+<p class="pros">+ You see the list while editing; quick to go row to row. No overlay.</p><p class="cons">− 680 is narrow: the list loses columns and the form gets ~330px, so long fields wrap. Each table needs a narrow layout.</p>
+<div class="row"><div><div class="fr" style="height:470px"><div class="rail"></div><div class="main"><div class="ttl">Auto-merge</div><div class="tabs"><span class="on">Automations</span><span>Pull requests</span><span>Log</span></div>
+<div class="pane"><table style="flex:1"><tr><th></th><th>Repo</th><th>Status</th></tr><tr class="sel"><td><span class="sw"></span></td><td>porta<div class="dim">into main</div></td><td>● On</td></tr><tr><td><span class="sw off"></span></td><td>web<div class="dim">into test</div></td><td class="dim">● Off</td></tr></table>
+<div class="ins"><b>porta</b><div class="f"><label>Into</label><div class="in v">main</div><label>Branches</label><div class="in">Any</div><label>Trello card</label><div class="in">Any status</div><label>Checks</label><span class="ck">Every check</span><label>Review</label><span class="ck">Approved</span><label>Merge as</label><div class="in v">Merge commit</div><label>Every</label><div class="in v">5 minutes</div></div><div class="sp" style="flex:1"></div>
+<div class="foot"><span class="btn">GitHub</span><span class="sp"></span><span class="btn red">Remove</span></div></div></div></div></div></div></div></div>
+
+<div class="opt"><h2><b>C</b>Its own page, with a back arrow</h2>
+<p>A row click opens the item as a page in the same tab, the way a Deployments project opens today: a back arrow and the item's name at the top, the form across the full width, actions in a footer. The panel fits the page's height (up to your screen); Esc or the arrow goes back to the list where you were.</p>
+<p class="pros">+ Most room for the form; no overlay, nothing cut; matches Deployments, so the app works one way everywhere.</p><p class="cons">− You leave the list while editing (one click back).</p>
+<div class="row"><div><div class="fr" style="height:470px"><div class="rail"></div><div class="main"><div class="ttl"><span class="back">← Auto-merge /</span> porta <span class="dim" style="font-weight:400;font-size:12px">· into main · ● On</span></div>
+<div class="f" style="grid-template-columns:110px 1fr 110px 1fr"><label>Into</label><div class="in v">main</div><label>Branches</label><div class="in">Any</div><label>Trello card</label><div class="in">Any status</div><label>Authors</label><div class="in">Anyone</div><label>Checks</label><span class="ck">Every check passed</span><label>Label</label><div class="in">Any</div><label>Review</label><span class="ck">A reviewer approved it</span><label>Approve</label><span class="ck">As me if needed</span><label>Merge as</label><div class="in v">Merge commit</div><label>Then deploy</label><div class="in">Nothing</div><label>Checks</label><span>◉ Repeatedly ○ At set times</span><label>Every</label><div class="in v">5 minutes</div></div>
+<div class="dim" style="font-size:12px;margin-top:4px">Open PRs · none waiting</div><div style="flex:1"></div>
+<div class="foot"><span class="btn">Open PRs on GitHub</span><span class="btn">Deploy now</span><span class="sp"></span><span class="btn red">Remove automation</span></div></div></div></div></div></div>
+
+<div class="opt"><h2><b>D</b>Opens in place, under its row</h2>
+<p>The row expands inline to show its settings (how it worked before the sheets), and the panel grows to fit. One open at a time.</p>
+<p class="pros">+ No overlay, keeps your place in the list, simplest code.</p><p class="cons">− The form is squeezed into the table's width and pushes the rows below down; long tables get jumpy. You moved away from this before because it felt cluttered.</p>
+<div class="row"><div><div class="fr" style="height:440px"><div class="rail"></div><div class="main"><div class="ttl">Auto-merge</div>
+<table><tr><th></th><th>Repo</th><th>Merges when</th><th>Status</th></tr><tr class="sel"><td><span class="sw"></span></td><td>porta<div class="dim">into main</div></td><td class="dim">checks pass · reviewed</td><td>● On</td></tr>
+<tr><td colspan="4" style="background:#ffffff06"><div class="f" style="grid-template-columns:90px 1fr 90px 1fr"><label>Into</label><div class="in v">main</div><label>Branches</label><div class="in">Any</div><label>Checks</label><span class="ck">Every check</span><label>Review</label><span class="ck">Approved</span><label>Merge as</label><div class="in v">Merge commit</div><label>Every</label><div class="in v">5 minutes</div></div><div class="foot" style="margin-top:8px"><span class="btn">GitHub</span><span class="sp"></span><span class="btn red">Remove</span></div></td></tr>
+<tr><td><span class="sw off"></span></td><td>web<div class="dim">into test</div></td><td class="dim">card Approved</td><td class="dim">● Off</td></tr></table></div></div></div></div></div>
+</body></html>

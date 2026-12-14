@@ -1,0 +1,27 @@
+---
+name: card-task
+description: Does the work a Trello card asks for, in the branch and worktree Dev Notch's card-flow made for it, and opens a pull request into the repo's base branch. The card's title, description and checklists are in .card-flow/task.md. Use when a session starts in a card worktree with "Use the card-task skill", or when asked to "do this card" in a folder that has .card-flow/task.md.
+---
+
+# Do a Trello card's task
+
+Dev Notch's card-flow job made this worktree on the card's branch (`#<card id>-…`) and wrote `.card-flow/task.md`: the card's title, description, checklists, the branch and the base branch the PR goes into.
+
+## Do
+
+- **Shell:** One command per Bash call, run from this folder: no `cd`, `&&`, `;`, `|`, `||` or `git -C`. Unattended sessions refuse chained commands, and every refusal wastes a turn. Read files with Read and search with Grep or Glob, not `cat`, `grep` or `find`. Commit with `git add <files>` and then `git commit -m "…"` as two calls, not a heredoc. Run local tools through the repo's scripts (`yarn <script>`, `npx tsc`), not `./node_modules/.bin/…`.
+
+1. Read `.card-flow/task.md`, then the repo's AGENTS.md / CLAUDE.md and the skills they point to. Follow them; they win over this skill.
+2. Work out what the card asks for. If it links a design (Figma), a spec or a PRD, read it. If the card is too vague to build, or needs a product decision or a fact only a person has, ask with the slack-ask skill (`.card-flow/questions.json`) and stop, instead of guessing.
+3. Build it in this worktree, on this branch. Keep the change to what the card asks for.
+4. Run the repo's checks (lint, type check, tests) for what you changed and fix what they flag.
+5. Commit with the repo's commit style, push the branch, and open a PR into the base branch:
+   `gh pr create --base <base> --head <branch> --title "#<card id>: <card title>"`, with a body that links the card, says what changed and how to test it. Follow the repo's PR rules if it has any.
+6. Tell me the PR link and anything a reviewer should look at.
+
+You usually run with nobody watching: don't wait for answers in the session; questions go through the slack-ask skill. Write branch names, commit messages and the PR in English, even when the card is in Turkish (the PR title keeps the card's own title after `#<card id>:`). If you ever need a new branch, name it `#<card id>-<short-english-slug>`.
+
+## Don't
+
+- Merge the PR, push to the base branch, or switch to another branch.
+- Change the Trello card: Dev Notch watches its Status. Testers' feedback comes back later as checklist fix rounds, and review comments go to Claude's Auto-fix once the PR is open.

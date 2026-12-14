@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Forms: options</title>
+<style>
+:root{--bg:#0d1117;--ink:#e6edf3;--mute:#8b949e;--dim:#6e7681;--line:#30363d;--card:#161b22;--card2:#21262d;--on:#3fb950;--bad:#f85149;--warn:#d29922;--acc:#1f6feb}
+*{box-sizing:border-box}body{margin:0;background:#2a2a2e;color:var(--ink);font:13px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:28px}
+h1{font-size:20px;margin:0 0 4px}.lead{color:#b8b8c0;max-width:900px;margin:0 0 24px;line-height:1.5}
+.opt{margin:0 0 46px}.opt h2{font-size:16px;margin:0 0 4px}.opt h2 b{display:inline-block;background:#fff;color:#000;border-radius:6px;padding:0 7px;margin-right:8px}
+.opt>p{color:#b8b8c0;margin:0 0 6px;max-width:900px;line-height:1.5}.pros{color:#8fd19e!important}.cons{color:#f0a3a3!important}
+.row{display:flex;gap:26px;align-items:flex-start;margin-top:12px;flex-wrap:wrap}
+.sheet{width:560px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 18px 0;box-shadow:0 20px 60px #000;position:relative}
+.sh{display:flex;align-items:center;padding:14px 0 10px;font-weight:600;font-size:14px}.sh .x{margin-left:auto;color:var(--mute)}
+.in{background:var(--bg);border:1px solid var(--line);border-radius:6px;min-height:28px;padding:0 9px;display:flex;align-items:center;gap:6px;color:var(--ink);font-size:12.5px}
+.in.ph{color:var(--dim)}.in .car{margin-left:auto;color:var(--mute);font-size:10px}.in.focus{border-color:var(--acc);box-shadow:0 0 0 3px #1f6feb44}.in.err{border-color:var(--bad)}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:12px}.hint{color:var(--mute);font-size:11.5px;line-height:1.4}.err{color:var(--bad);font-size:11.5px}.ok{color:var(--on);font-size:11.5px}
+.ck{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;margin-right:14px}.ck::before{content:"✓";display:inline-grid;place-items:center;width:14px;height:14px;border-radius:4px;background:var(--acc);color:#fff;font-size:9px}
+.ck.off::before{content:"";background:none;border:1.5px solid var(--mute)}
+.rd{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;margin-right:14px}.rd::before{content:"";width:14px;height:14px;border-radius:50%;border:4.5px solid var(--acc);box-sizing:border-box}.rd.off::before{border:1.5px solid var(--mute)}
+.btn{display:inline-flex;align-items:center;height:28px;padding:0 11px;border-radius:6px;border:1px solid #f0f6fc1a;background:var(--card2);font-size:12px}.go{background:#238636;border-color:#2ea04366;color:#fff}.red{color:var(--bad)}
+.foot{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:12px 0;margin-top:6px}.foot .sp{flex:1}
+.saved{color:var(--on);font-size:11.5px}
+/* A: label left */
+.ga{display:grid;grid-template-columns:120px 1fr;gap:12px 14px;align-items:start;padding:4px 0 8px}.ga>label{color:var(--mute);font-size:12.5px;padding-top:6px}.ga>div{display:flex;flex-direction:column;gap:4px}
+/* B: stacked */
+.gb{display:flex;flex-direction:column;gap:14px;padding:4px 0 8px}.gb .f{display:flex;flex-direction:column;gap:5px}.gb .f>label{font-weight:600;font-size:12.5px}
+/* C: grouped sections */
+.sec{margin:4px 0 14px}.sec h4{margin:0 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);font-weight:600}
+.grp{background:var(--bg);border:1px solid var(--line);border-radius:10px}.gr{display:flex;align-items:center;gap:12px;padding:9px 12px;border-top:1px solid var(--line)}.gr:first-child{border-top:0}
+.gr .l{flex:1;min-width:0}.gr .l b{display:block;font-weight:500;font-size:12.5px}.gr .l .hint{margin-top:1px}.gr .c{width:230px;flex:none}.gr .c .in{background:var(--card2)}
+/* combobox */
+.pop{position:absolute;z-index:5;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 32px #000c;width:290px;padding:6px;font-size:12.5px}
+.pop .q{margin-bottom:6px}.pop .it{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:5px}.pop .it.hl{background:#1f6feb33}.pop .it small{margin-left:auto;color:var(--mute);font-size:11px}
+.pop .gh{color:var(--mute);font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;padding:6px 8px 2px}
+.tag{display:inline-flex;align-items:center;gap:4px;background:#388bfd26;color:#79c0ff;border-radius:5px;padding:1px 6px;font-size:11.5px}
+.sch{display:flex;flex-direction:column;gap:6px}.sl{display:flex;gap:6px;align-items:center}
+.next{background:#1f6feb14;border:1px solid #1f6feb44;border-radius:6px;padding:6px 9px;font-size:11.5px;color:#c9d1d9}
+.k{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;max-width:1150px}.k .box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;position:relative;min-height:150px}.k h3{margin:0 0 8px;font-size:13px}
+</style></head><body>
+<h1>Forms in Dev Notch: options</h1>
+<p class="lead">One form structure for every editor (built-in jobs, your automations, Auto-merge, card schedules, Settings). Each takes the tab's theme; shown here in Auto-merge's GitHub look. First the pieces every option shares, then three layouts to pick from.</p>
+
+<div class="opt"><h2><b>All</b>Pieces every layout uses</h2>
+<p>These fix the Auto-merge complaints whichever layout you pick.</p>
+<div class="k">
+<div class="box"><h3>Searchable list, fetched from GitHub</h3><div class="in focus"><span class="mono">ma</span><span class="car">▾</span></div>
+<div class="pop" style="position:relative;margin-top:6px;width:auto"><div class="gh">Branches on acme/porta · 48</div><div class="it hl"><span class="mono">main</span><small>default</small></div><div class="it"><span class="mono">marketing-page</span><small>2 days ago</small></div><div class="it"><span class="mono">master-old</span><small>3 months</small></div></div>
+<p class="hint" style="margin-top:6px">Type to filter, arrows and Enter to pick. Used for Into, branches, labels, authors, Trello statuses and repos. Free text only where a pattern makes sense (e.g. <span class="mono">#*</span>), and it says how many branches match.</p></div>
+<div class="box"><h3>Checked as you go</h3><div class="in err"><span class="mono">mian</span><span class="car">▾</span></div><p class="err" style="margin:5px 0 0">No branch called “mian” on acme/porta. Did you mean <u>main</u>?</p>
+<div class="in" style="margin-top:12px"><span class="tag">Approved ×</span><span class="tag">Ready to merge ×</span><span class="car">▾</span></div><p class="ok" style="margin:5px 0 0">✓ Both are Status values on the Development board.</p>
+<p class="hint" style="margin-top:6px">A value that can never match (a missing branch, label, status, Keychain item) is shown right away, and the automation can't be switched on until it's fixed.</p></div>
+<div class="box"><h3>A schedule you can't break</h3><div class="sch"><div><span class="rd">Repeatedly</span><span class="rd off">At set times</span></div><div class="sl"><span class="rd off">Weekdays</span></div>
+<div class="sl"><div class="in" style="width:120px">Weekdays<span class="car">▾</span></div><span class="hint">at</span><div class="in" style="width:80px">09:00</div><span class="red" style="font-size:12px;opacity:.4">×</span></div>
+<div class="next">Next checks: <b>Mon 09:00</b>, Tue 09:00, Wed 09:00</div></div>
+<p class="hint" style="margin-top:6px">Shows the next 3 runs, so a schedule that never fires is obvious. The last time row can't be removed; minimum every minute. Says when the automation is switched off.</p></div>
+</div></div>
+
+<div class="opt"><h2><b>A</b>Label on the left (like macOS System Settings)</h2>
+<p>A two-column grid: label left, the control and its hint on the right. Close to what sheets look like now, just tidier.</p>
+<p class="pros">+ Compact; scans fast down the labels; works well in a 560px sheet.</p><p class="cons">− Long labels wrap; hints squeezed into the right column.</p>
+<div class="row"><div class="sheet"><div class="sh">porta<span class="x">✕</span></div><div class="ga">
+<label>Into</label><div><div class="in"><span class="mono">main</span><span class="car">▾</span></div></div>
+<label>Which PRs</label><div><div class="in ph">Any branch<span class="car">▾</span></div><span class="hint">Pick branches or type a pattern like <span class="mono">#*</span>.</span></div>
+<label>Trello card</label><div><div class="in"><span class="tag">Approved ×</span><span class="car">▾</span></div></div>
+<label>Merges when</label><div><span><span class="ck">Every check passed</span><span class="ck">A reviewer approved</span></span><span class="ck off">Approve it as me if needed</span></div>
+<label>Merge as</label><div><div class="in" style="width:170px">Merge commit<span class="car">▾</span></div></div>
+<label>Checks</label><div><span><span class="rd">Repeatedly</span><span class="rd off">At set times</span></span><div class="sl"><span class="hint">Every</span><div class="in" style="width:60px">5</div><div class="in" style="width:100px">minutes<span class="car">▾</span></div></div><div class="next">Next check: <b>in 3 min</b> (14:05)</div></div>
+</div><div class="foot"><span class="btn">Open PRs on GitHub</span><span class="saved">✓ Saved</span><span class="sp"></span><span class="btn red">Remove automation</span></div></div></div></div>
+
+<div class="opt"><h2><b>B</b>Stacked: label above, then hint, then control</h2>
+<p>One column, each field a block (what GitHub's Primer recommends by default).</p>
+<p class="pros">+ Easiest to read; room for long hints and errors; works at any width.</p><p class="cons">− Tallest: the sheet grows longer, so the panel grows more.</p>
+<div class="row"><div class="sheet"><div class="sh">porta<span class="x">✕</span></div><div class="gb">
+<div class="f"><label>Into</label><span class="hint">The branch PRs merge into.</span><div class="in"><span class="mono">main</span><span class="car">▾</span></div></div>
+<div class="f"><label>Which PRs</label><span class="hint">Pick branches or type a pattern like <span class="mono">#*</span>.</span><div class="in ph">Any branch<span class="car">▾</span></div></div>
+<div class="f"><label>Merges when</label><span><span class="ck">Every check passed</span><span class="ck">A reviewer approved</span><span class="ck off">Approve it as me</span></span></div>
+<div class="f"><label>Checks</label><span><span class="rd">Repeatedly</span><span class="rd off">At set times</span></span><div class="sl"><span class="hint">Every</span><div class="in" style="width:60px">5</div><div class="in" style="width:100px">minutes<span class="car">▾</span></div></div><div class="next">Next check: <b>in 3 min</b> (14:05)</div></div>
+</div><div class="foot"><span class="btn">Open PRs on GitHub</span><span class="saved">✓ Saved</span><span class="sp"></span><span class="btn red">Remove automation</span></div></div></div></div>
+
+<div class="opt"><h2><b>C</b>Grouped sections (like iOS / macOS grouped forms)</h2>
+<p>Fields are grouped under small headings (Target, Which PRs, When it merges, Schedule), each group a rounded box of rows: what it is and its hint on the left, the control on the right. The Open panel, Settings and every editor would share it.</p>
+<p class="pros">+ Clear structure for long editors; the same look for built-in jobs, your automations and Settings; easy to add a section.</p><p class="cons">− Controls get a fixed ~230px; a bit more chrome.</p>
+<div class="row"><div class="sheet"><div class="sh">porta<span class="x">✕</span></div>
+<div class="sec"><h4>Target</h4><div class="grp"><div class="gr"><div class="l"><b>Into</b><div class="hint">The branch PRs merge into</div></div><div class="c" style="position:relative"><div class="in focus"><span class="mono">ma</span><span class="car">▾</span></div>
+<div class="pop" style="top:34px;right:0;width:230px"><div class="it hl"><span class="mono">main</span><small>default</small></div><div class="it"><span class="mono">marketing-page</span></div></div></div></div>
+<div class="gr"><div class="l"><b>Which PRs</b><div class="hint">Branches, or a pattern like #*</div></div><div class="c"><div class="in ph">Any branch<span class="car">▾</span></div></div></div></div></div>
+<div class="sec"><h4>When it merges</h4><div class="grp"><div class="gr"><div class="l"><b>Every check passed</b></div><span class="ck" style="margin:0"></span></div><div class="gr"><div class="l"><b>A reviewer approved it</b><div class="hint">Approve it as me if needed</div></div><span class="ck" style="margin:0"></span></div><div class="gr"><div class="l"><b>Merge as</b></div><div class="c"><div class="in">Merge commit<span class="car">▾</span></div></div></div></div></div>
+<div class="sec"><h4>Schedule</h4><div class="grp"><div class="gr"><div class="l"><b>Checks</b><div class="hint">Next check in 3 min (14:05)</div></div><div class="c"><div class="sl"><div class="in" style="width:110px">Every 5 min<span class="car">▾</span></div><span class="hint">or set times</span></div></div></div></div></div>
+<div class="foot"><span class="btn">Open PRs on GitHub</span><span class="saved">✓ Saved</span><span class="sp"></span><span class="btn red">Remove automation</span></div></div></div></div>
+</body></html>

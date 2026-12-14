@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Cleanup: layout options</title>
+<style>
+:root{--bg:#000;--card:#1c1c1e;--card2:#2c2c2e;--ink:#f5f5f7;--mute:#8e8e93;--line:#ffffff14;--ok:#30d158;--warn:#ffd60a;--bad:#ff453a;--run:#0a84ff}
+*{box-sizing:border-box}body{margin:0;background:#111214;color:var(--ink);font:13px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;padding:32px 40px 80px}
+h1{font-size:22px;margin:0 0 6px}.lede{color:var(--mute);max-width:760px;margin:0 0 28px}
+.opt{display:grid;grid-template-columns:680px minmax(260px,420px);gap:28px;margin:0 0 56px;align-items:start}
+.opt h2{font-size:17px;margin:0 0 4px}.opt .from{color:var(--mute);margin:0 0 12px}.opt ul{margin:6px 0 0;padding-left:18px}.opt li{margin:3px 0}
+.good{color:var(--ok)}.bad{color:#ff8a80}.tag{display:inline-block;background:var(--ink);color:#000;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:600;margin-left:6px;vertical-align:2px}
+/* the mock panel */
+.p{width:680px;height:480px;background:var(--bg);border-radius:0 0 22px 22px;display:grid;grid-template-columns:52px 1fr;overflow:hidden;box-shadow:0 0 0 1px #ffffff10}
+.rail{display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:44px}.rail i{width:22px;height:22px;border-radius:6px;background:#3a3a3c}.rail i.on{background:#636366;outline:6px solid #2c2c2e}
+.m{padding:10px 14px 0 4px;overflow:hidden;display:flex;flex-direction:column;gap:8px;min-width:0}
+.vh{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;padding-top:28px}.sp{flex:1}
+.b{font:500 12px -apple-system,BlinkMacSystemFont,sans-serif;border:0;border-radius:7px;background:var(--card2);color:var(--ink);padding:4px 10px}.b.go{background:var(--ink);color:#000}.b.dz{background:none;color:var(--bad)}
+.c{background:var(--card);border-radius:12px;padding:10px 12px}.dim{color:var(--mute)}.sm{font-size:11.5px}
+.row{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line)}.row:first-child{border-top:0}
+.x{flex:1;min-width:0}.x b{font-weight:500}.x small{display:block;color:var(--mute);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sz{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ck{width:14px;height:14px;border-radius:4px;border:1.5px solid #636366;flex:none}.ck.on{background:var(--run);border-color:var(--run)}
+.dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:5px;vertical-align:1px}
+.gh{display:flex;align-items:center;gap:8px;font-weight:600;padding:8px 0 4px}.gh .n{color:var(--mute);font-weight:400}.tri{color:var(--mute);font-size:10px;width:10px}
+.bar{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px;margin:6px 0 4px}
+.lg{display:flex;gap:14px;flex-wrap:wrap}.lg span{color:var(--mute);font-size:11.5px}.lg i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tile{background:var(--card);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:4px;min-height:120px}
+.big{font-size:26px;font-weight:600;letter-spacing:-.5px}.tile .big{font-size:20px}
+.foot{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:10px 0 12px;margin-top:auto}
+.seg{display:inline-flex;background:var(--card2);border-radius:999px;padding:2px}.seg span{padding:2px 10px;border-radius:999px;font-size:11.5px}.seg .on{background:var(--ink);color:#000}
+.triage{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px}
+.tc{background:var(--card);border-radius:16px;padding:18px 20px;width:420px}
+.prog{height:4px;background:var(--card2);border-radius:2px;width:420px}.prog i{display:block;height:100%;width:38%;background:var(--ink);border-radius:2px}
+.desk{width:680px;height:480px;border-radius:12px;overflow:hidden;position:relative;background:linear-gradient(160deg,#2b3a55,#1d2233 60%,#151821);box-shadow:0 0 0 1px #ffffff10}
+.mb{height:22px;background:#0008;display:flex;align-items:center;padding:0 10px;gap:12px;font-size:11px;color:#ddd}.mb .nt{position:absolute;left:50%;top:0;transform:translateX(-50%);width:150px;height:22px;background:#000;border-radius:0 0 9px 9px}
+.mini{position:absolute;left:50%;transform:translateX(-50%);top:0;width:460px;height:330px;background:#000;border-radius:0 0 18px 18px;display:grid;grid-template-columns:36px 1fr;overflow:hidden}
+.mini .rail{padding-top:34px;gap:8px}.mini .rail i{width:16px;height:16px}.mini .m{padding:6px 10px 0 2px}.mini .vh{padding-top:20px;font-size:13px}
+.scrim{position:absolute;inset:0;background:#000a}
+.sheet{position:absolute;left:50%;transform:translateX(-50%);top:48px;width:410px;background:#1c1c1e;border-radius:12px;padding:12px;box-shadow:0 10px 30px #000c;display:flex;flex-direction:column;gap:6px}
+.win{position:absolute;left:120px;top:70px;width:520px;height:380px;background:#000;border-radius:11px;box-shadow:0 18px 50px #000d,0 0 0 1px #ffffff1a;display:flex;flex-direction:column;overflow:hidden}
+.tb{height:30px;display:flex;align-items:center;gap:7px;padding:0 10px;border-bottom:1px solid var(--line)}.tb i{width:11px;height:11px;border-radius:50%;background:#ff5f57}.tb i+i{background:#febc2e}.tb i+i+i{background:#28c840}.tb b{flex:1;text-align:center;font-size:12px;margin-right:40px}
+.pillx{position:absolute;left:50%;transform:translateX(-50%);top:0;height:22px;width:300px;background:#000;border-radius:0 0 11px 11px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:10.5px;color:#ddd}
+.tiny .row{padding:5px 0}.tiny .x b{font-size:12px}.tiny .x small{font-size:10.5px}.tiny .b{font-size:11px;padding:3px 8px}
+</style></head><body>
+<h1>Cleanup: four ways to lay it out</h1>
+<p class="lede">Each mock is the open Dev Notch panel (680×480) with your real report: 4 worktrees, 7 branches, 1 cache and 14 files, 26 items in all. Today's version shows them as one table with 6 columns and 7 filters. Every option keeps the rule that nothing is removed until you tick it.</p>
+
+<!-- A -->
+<div class="opt">
+<div class="p"><div class="rail"><i></i><i></i><i></i><i class="on"></i><i></i><i></i></div><div class="m">
+  <div class="vh">Cleanup<span class="sp"></span><span class="dim sm">scanned 5h ago</span><button class="b">Scan now</button></div>
+  <div class="c"><div style="display:flex;align-items:baseline;gap:8px"><span class="big">4.8 GB</span><span class="dim">can go</span></div>
+    <div class="bar"><i style="flex:31;background:#0a84ff"></i><i style="flex:17;background:#bf5af2"></i><i style="flex:3;background:#ff9f0a"></i><i style="flex:1;background:#8e8e93"></i></div>
+    <div class="lg"><span><i style="background:#0a84ff"></i>Worktrees 3.1 GB</span><span><i style="background:#bf5af2"></i>Caches 1.7 GB</span><span><i style="background:#ff9f0a"></i>Branches</span><span><i style="background:#8e8e93"></i>Files 40 MB</span></div></div>
+  <div class="c" style="padding:4px 12px">
+    <div class="row"><div class="x"><b>Remove 4 worktrees whose PR is merged</b><small>teklif-ai/review-fixes, trello-round3, chat-fixes, loan-redesign/apply-url…</small></div><span class="sz">3.1 GB</span><button class="b">Review</button><button class="b go">Remove</button></div>
+    <div class="row"><div class="x"><b>Delete 5 branches merged into main</b><small>#qJxEOzhn-feat-carnet-form-wording, #ztCwrRoi-design-round2, …</small></div><span class="sz">—</span><button class="b">Review</button><button class="b go">Delete</button></div>
+    <div class="row"><div class="x"><b>Clear 1 build cache untouched 14+ days</b><small>chat-app/frontend/node_modules</small></div><span class="sz">1.7 GB</span><button class="b">Review</button><button class="b go">Clear</button></div>
+    <div class="row"><div class="x"><b>Look at 14 files Claude flagged</b><small>2 duplicate .wav in Downloads, old saved pages, log folders</small></div><span class="sz">40 MB</span><button class="b">Review</button></div>
+    <div class="row"><div class="x"><b class="dim">3 items changed in the last 2 days</b><small>left alone until they settle</small></div><span class="sz"></span><button class="b">Show</button></div>
+  </div>
+</div></div>
+<div><h2>A. Recommendations <span class="tag">least noise</span></h2>
+<p class="from">Like macOS System Settings › General › Storage: a usage bar, then one line per suggestion, each with Review.</p>
+<ul><li class="good">The screen reads as 4 or 5 sentences, not 26 rows.</li><li class="good">Each line has one button and says what it does. Review opens the items so you can untick any.</li><li class="good">Files needing a check never sit next to safe ones.</li><li class="bad">You don't see the individual items until you press Review.</li></ul></div>
+</div>
+
+<!-- B -->
+<div class="opt">
+<div class="p"><div class="rail"><i></i><i></i><i></i><i class="on"></i><i></i><i></i></div><div class="m">
+  <div class="vh">Cleanup<span class="sp"></span><span class="dim sm">scanned 5h ago</span><button class="b">Scan now</button></div>
+  <div class="c" style="display:flex;align-items:center;gap:12px"><div><span class="big">4.8 GB</span> <span class="dim">safe to remove, 12 items</span></div><span class="sp"></span><button class="b go">Clean up 12</button></div>
+  <div class="tiles">
+    <div class="tile"><b>Worktrees</b><span class="big">3.1 GB</span><span class="dim sm">4 merged, all safe</span><span class="sp"></span><div style="display:flex;gap:6px"><button class="b">Review</button></div></div>
+    <div class="tile"><b>Branches</b><span class="big">7</span><span class="dim sm">5 safe, 2 changed lately</span><span class="sp"></span><div style="display:flex;gap:6px"><button class="b">Review</button></div></div>
+    <div class="tile"><b>Caches</b><span class="big">1.7 GB</span><span class="dim sm">1 node_modules, untouched 21d</span><span class="sp"></span><div style="display:flex;gap:6px"><button class="b">Review</button></div></div>
+    <div class="tile"><b>Files <span class="dot" style="background:var(--warn);margin-left:4px"></span></b><span class="big">40 MB</span><span class="dim sm">14 flagged by Claude, check first</span><span class="sp"></span><div style="display:flex;gap:6px"><button class="b">Review</button></div></div>
+  </div>
+</div></div>
+<div><h2>B. Tiles</h2>
+<p class="from">Like CleanMyMac's Smart Care results: one total and one Clean up button, with a tile per kind that opens with Review.</p>
+<ul><li class="good">Calm, and the totals are clear at a glance.</li><li class="good">One button cleans everything that is safe.</li><li class="bad">Big tiles leave less room for the items themselves.</li><li class="bad">A single button for everything is easy to press without looking. It still removes only items marked safe.</li></ul></div>
+</div>
+
+<!-- C -->
+<div class="opt">
+<div class="p"><div class="rail"><i></i><i></i><i></i><i class="on"></i><i></i><i></i></div><div class="m">
+  <div class="vh">Cleanup<span class="sp"></span><span class="seg"><span class="on">Safe 12</span><span>Check 11</span><span>Recent 3</span></span><button class="b">Scan now</button></div>
+  <div class="c" style="padding:2px 12px;flex:1;overflow:hidden">
+    <div class="gh"><span class="tri">▾</span>Worktrees<span class="n">4 · 3.1 GB</span></div>
+    <div class="row"><span class="ck on"></span><div class="x"><b>teklif-ai / review-fixes</b><small>PR #7502 merged</small></div><span class="sz">1.4 GB</span></div>
+    <div class="row"><span class="ck on"></span><div class="x"><b>teklif-ai / trello-round3</b><small>PR #7500 merged</small></div><span class="sz">1.5 GB</span></div>
+    <div class="row"><span class="ck on"></span><div class="x"><b>loan-redesign / apply-url-test-cleanup</b><small>PR #7501 merged</small></div><span class="sz">1.4 GB</span></div>
+    <div class="gh"><span class="tri">▸</span>Branches<span class="n">5</span></div>
+    <div class="gh"><span class="tri">▸</span>Caches<span class="n">1 · 1.7 GB</span></div>
+  </div>
+  <div class="foot"><span>12 selected · <b>4.8 GB</b></span><span class="sp"></span><span class="dim sm">⌕</span><button class="b dz">Delete permanently</button><button class="b go">Clean up 12</button></div>
+</div></div>
+<div><h2>C. Safe first, three tabs</h2>
+<p class="from">Like DevCleaner for Xcode's ticked list by kind, with GitHub's split into Active and Stale branches: a switch for Safe / Needs a check / Changed lately.</p>
+<ul><li class="good">You still see every item, but only one kind of decision at a time.</li><li class="good">Short names (repo / branch), one reason, one size. No Kind, Untouched or Safe columns, since the tab already says it.</li><li class="good">Closest to today's version, so the least work.</li><li class="bad">Still a list you scroll; busier than A or B.</li></ul></div>
+</div>
+
+<!-- D -->
+<div class="opt">
+<div class="p"><div class="rail"><i></i><i></i><i></i><i class="on"></i><i></i><i></i></div><div class="m">
+  <div class="vh">Cleanup<span class="sp"></span><span class="dim sm">safe items: 12 ticked, 4.8 GB</span><button class="b go">Clean up 12</button></div>
+  <div class="triage">
+    <div class="dim sm">Needs a check · 5 of 14</div>
+    <div class="prog"><i></i></div>
+    <div class="tc"><div class="dim sm">File in Downloads, untouched 17 days</div>
+      <div style="font-size:16px;font-weight:600;margin:4px 0 2px">yalnız (1).wav</div>
+      <div class="dim">Claude: a duplicate of yalnız.wav, already imported into Music.</div>
+      <div style="display:flex;gap:8px;margin-top:14px"><button class="b">Show in Finder</button><span class="sp"></span><button class="b">Keep</button><button class="b go">Remove</button></div></div>
+    <div class="dim sm">K keeps it, R removes it, → skips. Removed items go to the Trash when you press Clean up.</div>
+  </div>
+</div></div>
+<div><h2>D. One at a time, for the ones that need a check</h2>
+<p class="from">A triage flow, like sorting an inbox: safe items are ticked and cleaned in one go, and the "Needs a check" items come one card at a time with Keep or Remove.</p>
+<ul><li class="good">The least noise of all, and each decision gets its own reason.</li><li class="good">Works well with A or C: it can be the Review screen for the files Claude flagged.</li><li class="bad">Slow when there are many items. Keep would also need remembering, so kept items don't come back after the next scan.</li></ul></div>
+</div>
+
+
+<h1 style="margin-top:20px">Where it opens</h1>
+<p class="lede">Option A, placed three ways. One thing decides a lot: the notch panel folds away when the pointer leaves it or another app comes to the front, so a long review inside it can vanish halfway through. Apple's guidelines keep sheets for short, occasional tasks and suggest a separate window for a distinct task.</p>
+
+<div class="opt">
+<div class="desk"><div class="mb"><span></span><span class="nt"></span></div>
+ <div class="mini"><div class="rail"><i></i><i></i><i></i><i class="on"></i><i></i></div><div class="m tiny">
+  <div class="vh">Cleanup<span class="sp"></span><button class="b">Scan now</button></div>
+  <div class="c"><span class="big" style="font-size:18px">4.8 GB</span> <span class="dim">can go</span></div>
+  <div class="c" style="padding:2px 10px">
+   <div class="row"><div class="x"><b>Remove 4 merged worktrees</b><small>review-fixes, trello-round3, …</small></div><span class="sz">3.1 GB</span><button class="b go">Remove</button></div>
+   <div class="row"><div class="x"><b>Delete 5 merged branches</b><small>#qJxEOzhn-feat-carnet-form…</small></div><button class="b go">Delete</button></div>
+   <div class="row"><div class="x"><b>Look at 14 flagged files</b><small>Downloads, saved pages, logs</small></div><button class="b">Review</button></div>
+  </div></div></div></div>
+<div><h2>1. A rail tab, as before</h2>
+<p class="from">Cleanup is an icon in the left rail and opens inside the notch panel.</p>
+<ul><li class="good">One tap from anywhere in the panel; no extra window.</li><li class="good">No app changes needed, only the page.</li><li class="bad">The panel folds when you look at Finder to check a file, so a review gets interrupted.</li><li class="bad">Takes a rail spot for something you use about once a week.</li></ul></div>
+</div>
+
+<div class="opt">
+<div class="desk"><div class="mb"><span></span><span class="nt"></span></div>
+ <div class="mini"><div class="rail"><i class="on"></i><i></i><i></i><i></i><i></i></div><div class="m tiny"><div class="vh">Jobs</div>
+  <div class="c" style="height:200px"></div></div>
+  <div class="scrim"></div>
+  <div class="sheet tiny"><div style="display:flex;align-items:center"><b>Cleanup</b><span class="sp"></span><span class="dim sm" style="margin-right:8px">4.8 GB can go</span><button class="b go">Done</button></div>
+   <div class="row"><div class="x"><b>Remove 4 merged worktrees</b><small>review-fixes, trello-round3, …</small></div><span class="sz">3.1 GB</span><button class="b go">Remove</button></div>
+   <div class="row"><div class="x"><b>Delete 5 merged branches</b><small>#qJxEOzhn-feat-carnet-form…</small></div><button class="b go">Delete</button></div>
+   <div class="row"><div class="x"><b>Look at 14 flagged files</b><small>Downloads, saved pages, logs</small></div><button class="b">Review</button></div>
+  </div></div></div>
+<div><h2>2. A sheet over the panel</h2>
+<p class="from">No rail icon. "Review cleanup" in the cleanup job's row (or on the notch bar) opens a card over the panel; Done closes it.</p>
+<ul><li class="good">Feels light: in and out, nothing left open.</li><li class="good">The panel can stay open while the sheet is up, so the pointer leaving doesn't close it.</li><li class="bad">Still the size of the notch panel, and still gone if another app comes to the front.</li><li class="bad">Apple advises against sheets for long tasks, and reviewing 14 files is one.</li></ul></div>
+</div>
+
+<div class="opt">
+<div class="desk"><div class="mb"><span></span><span class="nt"></span></div>
+ <div class="pillx"><span>♪</span><span style="color:var(--warn)">4.8 GB</span></div>
+ <div class="win tiny"><div class="tb"><i></i><i></i><i></i><b>Cleanup</b></div>
+  <div style="padding:10px 14px;display:flex;flex-direction:column;gap:8px;flex:1">
+   <div style="display:flex;align-items:center;gap:8px"><span class="big" style="font-size:20px">4.8 GB</span><span class="dim">can go</span><span class="sp"></span><span class="dim sm">scanned 5h ago</span><button class="b">Scan now</button></div>
+   <div class="bar"><i style="flex:31;background:#0a84ff"></i><i style="flex:17;background:#bf5af2"></i><i style="flex:3;background:#ff9f0a"></i><i style="flex:1;background:#8e8e93"></i></div>
+   <div class="c" style="padding:2px 12px">
+    <div class="row"><div class="x"><b>Remove 4 worktrees whose PR is merged</b><small>teklif-ai/review-fixes, trello-round3, chat-fixes, loan-redesign/…</small></div><span class="sz">3.1 GB</span><button class="b">Review</button><button class="b go">Remove</button></div>
+    <div class="row"><div class="x"><b>Delete 5 branches merged into main</b><small>#qJxEOzhn-feat-carnet-form-wording, …</small></div><button class="b">Review</button><button class="b go">Delete</button></div>
+    <div class="row"><div class="x"><b>Clear 1 build cache</b><small>chat-app/frontend/node_modules</small></div><span class="sz">1.7 GB</span><button class="b go">Clear</button></div>
+    <div class="row"><div class="x"><b>Look at 14 files Claude flagged</b><small>one at a time, with Show in Finder</small></div><span class="sz">40 MB</span><button class="b">Review</button></div>
+   </div></div></div></div>
+<div><h2>3. Its own window <span class="tag">recommended</span></h2>
+<p class="from">No rail icon. A normal macOS window titled Cleanup, opened from the cleanup job's row, the menu bar item ("Clean up…"), or an optional notch bar item showing how much can go.</p>
+<ul><li class="good">Stays open while you check files in Finder; the notch can fold meanwhile.</li><li class="good">Bigger and resizable, so the item lists and the one-at-a-time review have room.</li><li class="good">Fits how often you use it: open it when the weekly scan finds something, close it when done.</li><li class="bad">Needs a small app change: Dev Notch opens a second window with the same page showing only Cleanup.</li></ul></div>
+</div>
+<p class="dim">References: <a style="color:#64d2ff" href="https://support.apple.com/guide/mac-help/change-storage-settings-on-mac-mchl3d437fbc/mac">macOS Storage settings</a> · <a style="color:#64d2ff" href="https://macpaw.com/support/cleanmymac/knowledgebase/smart-care">CleanMyMac Smart Care</a> · <a style="color:#64d2ff" href="https://apps.apple.com/app/id1388020431">DevCleaner for Xcode</a> · <a style="color:#64d2ff" href="https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-branches-in-your-repository">GitHub's branches page</a> · <a style="color:#64d2ff" href="https://developer.apple.com/design/human-interface-guidelines/sheets">Apple HIG: Sheets</a> · <a style="color:#64d2ff" href="https://developer.apple.com/design/human-interface-guidelines/panels">Apple HIG: Panels</a></p>
+</body></html>

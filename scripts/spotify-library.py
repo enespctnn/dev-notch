@@ -155,6 +155,24 @@ def oembed(uri):
         return uri, {"name": "", "img": "", "failed": int(time.time())}  # private or gone: retried after a day
 
 
+# an album's, playlist's or artist's tracks from Spotify's public embed page (what its share iframe shows): no login.
+# shortcut: the page's __NEXT_DATA__ is Spotify's private shape (and lists at most ~100 tracks), so an update can break it.
+def tracks(uri):
+    _, kind, ident = uri.split(":")
+    with urllib.request.urlopen(f"https://open.spotify.com/embed/{kind}/{ident}", timeout=10) as r:
+        return page_tracks(r.read().decode("utf-8", "replace"))
+
+
+def page_tracks(html):
+    m = re.search(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', html, re.S)
+    pp = json.loads(m.group(1))["props"]["pageProps"]
+    # Blends, Daily Mixes and other made-for-you playlists have no public page: Spotify answers 404
+    if "state" not in pp: return {"private": True, "tracks": []}
+    e = pp["state"]["data"]["entity"]
+    return {"name": e.get("name") or e.get("title") or "", "sub": e.get("subtitle") or "", "date": (e.get("releaseDate") or {}).get("isoString", "")[:4],
+            "tracks": [{"uri": t["uri"], "name": t.get("title") or "", "sub": t.get("subtitle") or "", "ms": t.get("duration") or 0, "ok": t.get("isPlayable", True)} for t in e.get("trackList") or []]}
+
+
 def main():
     items = library()
     try: meta = json.load(open(META))
@@ -172,7 +190,6 @@ def main():
         it["name"] = it.get("name") or m.get("name") or it["kind"].title()
         it["img"] = m.get("img", "")
         it.setdefault("sub", "Playlist")
-        it.pop("added", None)
     json.dump(items, sys.stdout, ensure_ascii=False)
 
 
@@ -181,8 +198,16 @@ def test():
     assert unsnappy(b"\x06\x04ab\x01\x02") == b"ababab"  # literal "ab", then copy 4 from offset 2
     f = proto(b"\x0a\x03abc\x10\x96\x01")
     assert f == {1: [b"abc"], 2: [150]}
+    page = '<script id="__NEXT_DATA__" type="application/json">' + json.dumps({"props": {"pageProps": {"state": {"data": {"entity": {"name": "A", "subtitle": "B", "releaseDate": {"isoString": "2020-01-01"}, "trackList": [{"uri": "spotify:track:x", "title": "T", "subtitle": "B", "duration": 1000}]}}}}}}) + "</script>"
+    assert page_tracks('<script id="__NEXT_DATA__" type="application/json">{"props":{"pageProps":{"status":404}}}</script>') == {"private": True, "tracks": []}
+    assert page_tracks(page) == {"name": "A", "sub": "B", "date": "2020", "tracks": [{"uri": "spotify:track:x", "name": "T", "sub": "B", "ms": 1000, "ok": True}]}
     print("ok")
 
 
 if __name__ == "__main__":
-    test() if "--test" in sys.argv else main()
+    if "--test" in sys.argv: test()
+    elif "--tracks" in sys.argv:
+        uri = sys.argv[sys.argv.index("--tracks") + 1]
+        if not re.fullmatch(r"spotify:(album|playlist|artist):[A-Za-z0-9]{10,40}", uri): sys.exit("not an album, playlist or artist")
+        json.dump(tracks(uri), sys.stdout, ensure_ascii=False)
+    else: main()

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Claude theme options</title>
+<style>
+body{margin:0;padding:28px;background:#2a2a2c;font:13px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;color:#f5f5f7}
+h1{font-size:18px;margin:0 0 4px}p.lead{margin:0 0 22px;color:#aaa}
+.opt{margin:0 0 30px}.opt h2{font-size:15px;margin:0 0 3px}.opt p{margin:0 0 10px;color:#aaa;max-width:680px}
+.panel{width:680px;height:400px;border-radius:0 0 24px 24px;overflow:hidden;display:flex;background:var(--bg);color:var(--ink);font-family:var(--font);box-shadow:0 20px 50px #0008}
+.rail{width:52px;display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:44px;border-right:var(--railline)}
+.rail i{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:var(--mute)}.rail i svg{width:17px;height:17px}.rail i svg.clawd{width:22px;height:15px;color:var(--acc)}.rail i.on{background:var(--tabon)}
+.main{flex:1;padding:14px 16px;display:flex;flex-direction:column;gap:11px;min-width:0}
+.title{display:flex;align-items:center;gap:9px;font:var(--tfont);letter-spacing:var(--tls)}.title svg.clawd{width:24px;height:16px;color:var(--acc)}
+.seg{display:inline-flex;gap:2px;padding:2px;border-radius:var(--segr);background:var(--seg);border:var(--segline);align-self:flex-start}
+.seg b{font-weight:500;font-size:12px;padding:4px 11px;border-radius:var(--segr);color:var(--mute)}.seg b.on{background:var(--segon);color:var(--segonink)}.seg b span{margin-left:6px;color:var(--acc)}.seg b.on span{color:inherit;opacity:.7}
+.strip{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--mute)}.strip b{color:var(--ink);font-weight:500}.strip .sp{flex:1}
+.btn{font-size:12px;padding:4px 11px;border-radius:var(--inr);background:var(--btn);color:var(--btnink);border:var(--btnline)}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px;background:var(--card);border:var(--cardline);border-radius:var(--r);overflow:hidden}
+th{font-weight:500;color:var(--mute);font-size:11px;text-align:left;padding:7px 10px;border-bottom:var(--hline)}
+td{padding:7px 10px;border-top:var(--rline);vertical-align:middle;white-space:nowrap}
+tr.gh td{border-top:0;font-size:11px;font-weight:600;color:var(--ghink);padding-top:9px;background:var(--ghbg)}
+td small{display:block;color:var(--mute);font-size:11px}
+.st{display:inline-flex;align-items:center;gap:6px}.st:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--dim)}
+.st.run{color:var(--acc)}.st.run:before{background:var(--acc)}.st.wait:before{background:#e5b84b}.st.wait{color:#e5b84b}
+.tm{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
+.sm{font-size:11.5px;padding:3px 9px;border-radius:var(--inr);background:var(--sm);color:var(--ink);border:var(--smline)}
+/* A: the Claude app */
+.a{--bg:#262624;--ink:#faf9f5;--mute:#a6a39a;--dim:#6b6a65;--card:#30302e;--cardline:1px solid #3e3e3a;--rline:1px solid #3a3a37;--hline:1px solid #3e3e3a;--r:12px;--tabon:#3a3a37;--railline:1px solid #30302e;--acc:#d97757;
+  --font:-apple-system,"SF Pro Text",sans-serif;--tfont:400 20px/1.2 "Tiempos Headline","Copernicus",Georgia,serif;--tls:-.01em;--seg:#1f1e1d;--segline:1px solid #3e3e3a;--segr:9px;--segon:#faf9f5;--segonink:#262624;
+  --ghink:#faf9f5;--ghbg:#30302e;--btn:#d97757;--btnink:#fff;--btnline:0;--inr:8px;--sm:#3a3a37;--smline:0}
+/* B: Claude Code in the terminal */
+.b2{--bg:#000;--ink:#e8e6df;--mute:#8a8780;--dim:#555;--card:#000;--cardline:1px solid #d7775766;--rline:1px dashed #2a2a2a;--hline:1px solid #d7775744;--r:6px;--tabon:#1a1a1a;--railline:1px solid #1a1a1a;--acc:#d77757;
+  --font:ui-monospace,"SF Mono",Menlo,monospace;--tfont:600 15px/1.2 ui-monospace,"SF Mono",Menlo,monospace;--tls:0;--seg:#000;--segline:1px solid #333;--segr:4px;--segon:#d77757;--segonink:#000;
+  --ghink:#d77757;--ghbg:#000;--btn:transparent;--btnink:#d77757;--btnline:1px solid #d77757;--inr:4px;--sm:transparent;--smline:1px solid #444}
+.b2 table{font-size:11.5px}.b2 .title:before{content:"✻";color:#d77757;margin-right:-2px}
+/* C: Dev Notch with Claude orange */
+.c{--bg:#000;--ink:#f5f5f7;--mute:#8e8e93;--dim:#5a5a5f;--card:#1c1c1e;--cardline:0;--rline:1px solid #ffffff14;--hline:0;--r:14px;--tabon:#2c2c2e;--railline:0;--acc:#d97757;
+  --font:-apple-system,"SF Pro Text",sans-serif;--tfont:600 17px/1.2 -apple-system,sans-serif;--tls:0;--seg:#2c2c2e;--segline:0;--segr:999px;--segon:#d97757;--segonink:#fff;
+  --ghink:#f5f5f7;--ghbg:#1c1c1e;--btn:#2c2c2e;--btnink:#f5f5f7;--btnline:0;--inr:8px;--sm:#2c2c2e;--smline:0}
+</style></head><body>
+<h1>Claude tab: pick a theme</h1>
+<p class="lead">The Claude tab's Sessions pane, three ways. Claude Code's mascot stays the icon in all of them.</p>
+<template id="tpl">
+  <div class="panel"><div class="rail">
+    <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></i>
+    <i><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l10 18H2z"/></svg></i>
+    <i class="on">CLAWD</i>
+  </div><div class="main">
+    <div class="title">CLAWD Claude</div>
+    <div class="seg"><b class="on">Sessions<span>2</span></b><b>Other sessions</b><b>Tasks<span>3</span></b><b>Skills</b><b>Scheduled</b><b>Usage</b></div>
+    <div class="strip"><span><b>2</b> working · 1 queued · 5 h: 1.2M tokens</span><span class="sp"></span><span class="btn">New task</span></div>
+    <table><tr><th>Session</th><th>Kind</th><th>Status</th><th class="tm">Started</th><th></th></tr>
+      <tr class="gh"><td colspan="5">Running now · 2</td></tr>
+      <tr><td>#Ab12Cd34 add post form listing<small>card task · web-app-cards</small></td><td>Card task</td><td><span class="st run">Working</span></td><td class="tm">12m ago</td><td><span class="sm">Open in Claude</span></td></tr>
+      <tr><td>WEB-3KQ offers page crash<small>Sentry fix · web-app</small></td><td>Sentry fix</td><td><span class="st wait">Waiting for you</span></td><td class="tm">40m ago</td><td><span class="sm">Open in Claude</span></td></tr>
+      <tr class="gh"><td colspan="5">Earlier · 6</td></tr>
+      <tr><td>#Ef56Gh78 offer type events<small>review fix · web-app-cards</small></td><td>Review fix</td><td><span class="st">Finished</span></td><td class="tm">3h ago</td><td><span class="sm">Open in Claude</span></td></tr>
+    </table>
+  </div></div>
+</template>
+<div class="opt"><h2>A. The Claude app</h2><p>Claude's warm charcoal and cream, its orange for buttons and anything working, a serif title like claude.ai.</p><div class="slot a"></div></div>
+<div class="opt"><h2>B. Claude Code in the terminal</h2><p>Black and monospace like Claude Code's own screen, thin orange frame, the ✻ spinner mark and outlined buttons.</p><div class="slot b2"></div></div>
+<div class="opt"><h2>C. Dev Notch with Claude orange</h2><p>Today's look; Claude's orange for the selected pane, counts and Working.</p><div class="slot c"></div></div>
+<script>const C = "<svg class=\"clawd\" viewBox=\"0 -1 18 12\" fill=\"currentColor\" shape-rendering=\"crispEdges\" aria-hidden=\"true\"><g class=\"cb\"><rect x=\"3\" y=\"0\" width=\"1.02\" height=\"2.02\"/><rect x=\"3\" y=\"2\" width=\"1.02\" height=\"2.02\"/><rect x=\"4\" y=\"0\" width=\"1.02\" height=\"2.02\"/><rect x=\"5\" y=\"0\" width=\"1.02\" height=\"2.02\"/><rect x=\"4\" y=\"2\" width=\"1.02\" height=\"2.02\"/><rect x=\"6\" y=\"0\" width=\"1.02\" height=\"2.02\"/><rect x=\"7\" y=\"0\" width=\"1.02\" height=\"2.02\"/><rect x=\"6\" y=\"2\" width=\"1.02\" height=\"2.02\"/><rect x=\"7\" y=\"2\" width=\"1.02\" height=\"2.02\"/><rect x=\"8\" y=\"0\" width=\"1.02\" height=\"2.02\"/><rect x=\"9\" y=\"0\" width=\"1.02\" height=\"2.02\"/><rect x=\"8\" y=\"2\" width=\"1.02\" height=\"2.02\"/><rect x=\"9\" y=\"2\" width=\"1.02\" height=\"2.02\"/><rect x=\"10\" y=\"0\" width=\"1.02\" height=\"2.02\"/><rect x=\"11\" y=\"0\" width=\"1.02\" height=\"2.02\"/><rect x=\"10\" y=\"2\" width=\"1.02\" height=\"2.02\"/><rect x=\"11\" y=\"2\" width=\"1.02\" height=\"2.02\"/><rect x=\"12\" y=\"0\" width=\"1.02\" height=\"2.02\"/><rect x=\"13\" y=\"0\" width=\"1.02\" height=\"2.02\"/><rect x=\"13\" y=\"2\" width=\"1.02\" height=\"2.02\"/><rect x=\"14\" y=\"0\" width=\"1.02\" height=\"2.02\"/><rect x=\"14\" y=\"2\" width=\"1.02\" height=\"2.02\"/><rect x=\"1\" y=\"4\" width=\"1.02\" height=\"2.02\"/><rect x=\"2\" y=\"4\" width=\"1.02\" height=\"2.02\"/><rect x=\"3\" y=\"4\" width=\"1.02\" height=\"2.02\"/><rect x=\"3\" y=\"6\" width=\"1.02\" height=\"2.02\"/><rect x=\"4\" y=\"4\" width=\"1.02\" height=\"2.02\"/><rect x=\"5\" y=\"4\" width=\"1.02\" height=\"2.02\"/><rect x=\"4\" y=\"6\" width=\"1.02\" height=\"2.02\"/><rect x=\"5\" y=\"6\" width=\"1.02\" height=\"2.02\"/><rect x=\"6\" y=\"4\" width=\"1.02\" height=\"2.02\"/><rect x=\"7\" y=\"4\" width=\"1.02\" height=\"2.02\"/><rect x=\"6\" y=\"6\" width=\"1.02\" height=\"2.02\"/><rect x=\"7\" y=\"6\" width=\"1.02\" height=\"2.02\"/><rect x=\"8\" y=\"4\" width=\"1.02\" height=\"2.02\"/><rect x=\"9\" y=\"4\" width=\"1.02\" height=\"2.02\"/><rect x=\"8\" y=\"6\" width=\"1.02\" height=\"2.02\"/><rect x=\"9\" y=\"6\" width=\"1.02\" height=\"2.02\"/><rect x=\"10\" y=\"4\" width=\"1.02\" height=\"2.02\"/><rect x=\"11\" y=\"4\" width=\"1.02\" height=\"2.02\"/><rect x=\"10\" y=\"6\" width=\"1.02\" height=\"2.02\"/><rect x=\"11\" y=\"6\" width=\"1.02\" height=\"2.02\"/><rect x=\"12\" y=\"4\" width=\"1.02\" height=\"2.02\"/><rect x=\"13\" y=\"4\" width=\"1.02\" height=\"2.02\"/><rect x=\"12\" y=\"6\" width=\"1.02\" height=\"2.02\"/><rect x=\"13\" y=\"6\" width=\"1.02\" height=\"2.02\"/><rect x=\"14\" y=\"4\" width=\"1.02\" height=\"2.02\"/><rect x=\"15\" y=\"4\" width=\"1.02\" height=\"2.02\"/><rect x=\"14\" y=\"6\" width=\"1.02\" height=\"2.02\"/><rect x=\"16\" y=\"4\" width=\"1.02\" height=\"2.02\"/></g><g class=\"l1\"><rect x=\"4\" y=\"8\" width=\"1.02\" height=\"2.02\"/><rect x=\"11\" y=\"8\" width=\"1.02\" height=\"2.02\"/></g><g class=\"l2\"><rect x=\"6\" y=\"8\" width=\"1.02\" height=\"2.02\"/><rect x=\"13\" y=\"8\" width=\"1.02\" height=\"2.02\"/></g></svg>"; for (const s of document.querySelectorAll(".slot")) { const n = document.getElementById("tpl").content.cloneNode(true); s.append(n); for (const e of s.querySelectorAll(".rail i.on,.title")) e.innerHTML = e.innerHTML.replace("CLAWD", C); }</script>
+</body></html>

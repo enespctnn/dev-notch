@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Sentry theme options</title>
+<style>
+body{margin:0;padding:28px;background:#2a2a2c;font:13px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;color:#f5f5f7}
+h1{font-size:18px;margin:0 0 4px}p.lead{margin:0 0 22px;color:#aaa}
+.opt{margin:0 0 30px}.opt h2{font-size:15px;margin:0 0 3px}.opt p{margin:0 0 10px;color:#aaa;max-width:680px}
+.panel{width:680px;height:400px;border-radius:0 0 24px 24px;overflow:hidden;display:flex;background:var(--bg);color:var(--ink);font-family:var(--font);box-shadow:0 20px 50px #0008}
+.rail{width:52px;display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:44px;border-right:var(--railline)}
+.rail i{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:var(--mute)}.rail i svg{width:17px;height:17px}
+.rail i.on{background:var(--tabon);color:var(--ink)}
+.main{flex:1;padding:12px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.hdr{display:flex;align-items:center;gap:8px;height:22px;color:var(--mute);font-size:11.5px}.hdr .sp{flex:1}
+.title{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:var(--tw);letter-spacing:var(--tls)}
+.title svg{width:17px;height:17px}
+.seg{display:inline-flex;gap:2px;padding:2px;border-radius:var(--segr);background:var(--seg);border:var(--segline);align-self:flex-start}
+.seg b{font-weight:500;font-size:12px;padding:4px 11px;border-radius:var(--segr);color:var(--mute)}.seg b.on{background:var(--segon);color:var(--segonink)}
+.seg b span{margin-left:6px;opacity:.6}
+.bar{display:flex;gap:6px}.bar div{height:28px;border-radius:var(--inr);background:var(--input);border:var(--inline);color:var(--dim);font-size:12px;display:flex;align-items:center;padding:0 10px}.bar div:first-child{flex:1}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px;background:var(--card);border:var(--cardline);border-radius:var(--r);overflow:hidden}
+th{font-weight:500;color:var(--mute);font-size:11px;text-align:left;padding:7px 10px;border-bottom:var(--hline)}
+td{padding:7px 10px;border-top:var(--rline);vertical-align:middle;white-space:nowrap}
+tr.gh td{border-top:0;font-size:11px;font-weight:600;color:var(--ghink);text-transform:var(--ghcase);letter-spacing:var(--ghls);padding-top:9px;background:var(--ghbg)}
+td small{display:block;color:var(--mute);font-size:11px;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+.b{font:500 11px/17px ui-monospace,SFMono-Regular,Menlo,monospace;padding:0 6px;border-radius:5px;background:var(--chip);border:var(--chipline);color:var(--ink)}
+.m{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mute);margin-left:6px}
+.st{display:inline-flex;align-items:center;gap:6px}.st:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.st.bad{color:var(--bad)}.st.bad:before{background:var(--bad)}.st.run:before{background:var(--run)}
+.tm{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
+.btn{font-size:12px;padding:4px 10px;border-radius:var(--inr);background:var(--btn);color:var(--btnink);border:var(--btnline)}
+/* A: Sentry's own dark UI */
+.a{--bg:#1a141f;--ink:#ebe6ef;--mute:#9386a0;--dim:#5e5268;--card:#231c2b;--cardline:1px solid #342a3e;--rline:1px solid #2d2436;--hline:1px solid #342a3e;--r:8px;--tabon:#6c5fc7;--railline:1px solid #2d2436;
+  --font:"Rubik",-apple-system,"SF Pro Text",sans-serif;--tw:500;--tls:0;--seg:#231c2b;--segline:1px solid #342a3e;--segr:6px;--segon:#6c5fc7;--segonink:#fff;--input:#231c2b;--inline:1px solid #342a3e;--inr:6px;
+  --ghink:#ebe6ef;--ghcase:none;--ghls:0;--ghbg:#2a2133;--chip:#6c5fc733;--chipline:0;--ok:#2ba185;--bad:#f55459;--run:#6c5fc7;--btn:#6c5fc7;--btnink:#fff;--btnline:0}
+/* B: Geist black, like your Deployments pick, with Sentry purple */
+.b2{--bg:#000;--ink:#ededed;--mute:#a1a1a1;--dim:#666;--card:#0a0a0a;--cardline:1px solid #242424;--rline:1px solid #1f1f1f;--hline:1px solid #242424;--r:8px;--tabon:#1a1a1a;--railline:1px solid #1f1f1f;
+  --font:-apple-system,"SF Pro Text",sans-serif;--tw:600;--tls:-.02em;--seg:#0a0a0a;--segline:1px solid #242424;--segr:6px;--segon:#7553ff;--segonink:#fff;--input:#0a0a0a;--inline:1px solid #242424;--inr:6px;
+  --ghink:#a1a1a1;--ghcase:none;--ghls:0;--ghbg:#000;--chip:transparent;--chipline:1px solid #2e2e2e;--ok:#50e3c2;--bad:#ff4d4d;--run:#7553ff;--btn:#7553ff;--btnink:#fff;--btnline:0}
+.b2 .rail i.on{color:#a796ff}
+/* C: Dev Notch as today, priorities in Sentry colours */
+.c{--bg:#000;--ink:#f5f5f7;--mute:#8e8e93;--dim:#5a5a5f;--card:#1c1c1e;--cardline:0;--rline:1px solid #ffffff14;--hline:0;--r:14px;--tabon:#2c2c2e;--railline:0;
+  --font:-apple-system,"SF Pro Text",sans-serif;--tw:600;--tls:0;--seg:#2c2c2e;--segline:0;--segr:999px;--segon:#fff;--segonink:#000;--input:#1c1c1e;--inline:0;--inr:8px;
+  --ghink:#f5f5f7;--ghcase:none;--ghls:0;--ghbg:#1c1c1e;--chip:#2c2c2e;--chipline:0;--ok:#30d158;--bad:#ff6b5e;--run:#0a84ff;--btn:#2c2c2e;--btnink:#f5f5f7;--btnline:0}
+.p{font:600 10.5px/17px -apple-system,sans-serif;padding:0 6px;border-radius:5px;margin-right:7px}
+.p1{background:#f5545933;color:#ff8a8e}.p2{background:#ff954033;color:#ffb27a}.p3{background:#f5b00033;color:#f5c94d}.p4{background:#ffffff14;color:#a1a1a1}
+.n{text-align:right;font-variant-numeric:tabular-nums}
+</style></head><body>
+<h1>Sentry tab: pick a theme</h1>
+<p class="lead">The Sentry tab's issue list, three ways. The rail and title use Sentry's logo in every option.</p>
+<template id="tpl">
+  <div class="panel"><div class="rail">
+    <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></i>
+    <i class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h3.5a6 6 0 00-3-5"/><path d="M8.5 20h3a11 11 0 00-5.5-9.5L12 4l9 16h-4"/></svg></i>
+    <i><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l10 18H2z"/></svg></i>
+    <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></i>
+  </div><div class="main">
+    <div class="hdr">javascript-nextjs · 38 unresolved · checked 2m ago<span class="sp"></span><span class="btn">Rank with Claude</span></div>
+    <div class="title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h3.5a6 6 0 00-3-5"/><path d="M8.5 20h3a11 11 0 00-5.5-9.5L12 4l9 16h-4"/></svg>Sentry</div>
+    <div class="seg"><b class="on">All<span>38</span></b><b>Unhandled<span>9</span></b><b>Seen today<span>14</span></b></div>
+    <div class="bar"><div>Search issues</div><div>Any priority ▾</div></div>
+    <table><tr><th>Issue</th><th class="n">Users</th><th class="n">Events</th><th class="tm">Last seen</th></tr>
+      <tr class="gh"><td colspan="4">P1 · 2</td></tr>
+      <tr><td><span class="p p1">P1</span>TypeError: Cannot read properties of undefined<small>FRONTEND-3KQ · app/offers/[id]/page</small></td><td class="n">412</td><td class="n">1,903</td><td class="tm">3m ago</td></tr>
+      <tr><td><span class="p p1">P1</span>ChunkLoadError: Loading chunk 742 failed<small>FRONTEND-3JZ · _next/static</small></td><td class="n">118</td><td class="n">240</td><td class="tm">20m ago</td></tr>
+      <tr class="gh"><td colspan="4">P2 · 5</td></tr>
+      <tr><td><span class="p p2">P2</span>Hydration failed: server HTML mismatch<small>FRONTEND-3H1 · components/Header</small></td><td class="n">37</td><td class="n">88</td><td class="tm">1h ago</td></tr>
+    </table>
+  </div></div>
+</template>
+<div class="opt"><h2>A. Sentry's own dark look</h2><p>Sentry's purple-black background, purple for the selected filter and buttons, Rubik font. Feels like sentry.io.</p><div class="slot a"></div></div>
+<div class="opt"><h2>B. Geist black with Sentry purple</h2><p>The same black and thin borders as your Deployments pick, so the two tabs feel like a pair; Sentry's purple only on the selected filter, the rail icon and buttons.</p><div class="slot b2"></div></div>
+<div class="opt"><h2>C. Dev Notch with Sentry priorities</h2><p>Today's grey cards; only the P1–P4 tags take Sentry-style colours. Smallest change.</p><div class="slot c"></div></div>
+<script>for (const s of document.querySelectorAll(".slot")) s.append(document.getElementById("tpl").content.cloneNode(true));</script>
+</body></html>

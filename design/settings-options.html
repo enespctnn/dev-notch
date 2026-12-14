@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Settings and choice options</title>
+<style>
+body{margin:0;padding:28px;background:#2a2a2c;font:13px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;color:#f5f5f7}
+h1{font-size:19px;margin:0 0 4px}h2{font-size:15px;margin:0 0 3px}p.lead{margin:0 0 22px;color:#aaa;max-width:760px}
+.opt{margin:0 0 34px}.opt>p{margin:0 0 10px;color:#aaa;max-width:720px}
+.part{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#8e8e93;margin:36px 0 14px;border-top:1px solid #444;padding-top:18px}
+.row2{display:flex;gap:22px;flex-wrap:wrap}
+.card{width:420px;background:#1c1c1e;border-radius:14px;padding:14px 16px;box-sizing:border-box}
+.name{font-weight:500}.meta{color:#8e8e93;font-size:12px;margin:2px 0 10px}
+/* A: checklist rows */
+.gl{background:#2c2c2e;border-radius:10px;overflow:hidden}
+.gl div{display:flex;align-items:center;gap:10px;padding:8px 12px;border-top:1px solid #ffffff10;min-width:0}.gl div:first-child{border-top:0}
+.gl span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gl .ck{flex:none;color:#0a84ff;font-weight:700;width:14px}
+.gl .dimr{color:#8e8e93}
+.sel{display:flex;align-items:center;justify-content:space-between;background:#2c2c2e;border-radius:8px;padding:6px 10px;width:170px}
+/* B: checkbox rows */
+.cb div{display:flex;align-items:center;gap:10px;padding:6px 2px;min-width:0}.cb span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.box{width:15px;height:15px;border-radius:4px;border:1.5px solid #8e8e93;flex:none;display:grid;place-items:center;font-size:11px;color:#000}
+.box.on{background:#0a84ff;border-color:#0a84ff;color:#fff}
+.rad{width:15px;height:15px;border-radius:50%;border:1.5px solid #8e8e93;flex:none;box-sizing:border-box}.rad.on{border:5px solid #0a84ff}
+.cb .hd{color:#8e8e93;font-size:11px;padding-top:8px}
+.srch{background:#2c2c2e;border-radius:8px;padding:6px 10px;color:#8e8e93;margin-bottom:6px}
+/* C: switch rows */
+.sw{width:30px;height:18px;border-radius:9px;background:#3a3a3c;position:relative;flex:none}.sw:after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff}
+.sw.on{background:#30d158}.sw.on:after{left:14px}
+.seg{display:inline-flex;background:#2c2c2e;border-radius:8px;padding:2px}.seg b{font-weight:500;padding:4px 12px;border-radius:6px;color:#aaa}.seg b.on{background:#636366;color:#fff}
+/* settings layouts */
+.panel{width:680px;height:380px;border-radius:0 0 24px 24px;overflow:hidden;display:flex;background:#000;box-shadow:0 20px 50px #0008}
+.rail{width:52px;display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:40px}
+.rail i{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:#8e8e93}.rail i.on{background:#2c2c2e;color:#fff}.rail svg{width:17px;height:17px}
+.main{flex:1;display:flex;min-width:0;padding:12px 14px 14px 0;gap:12px}
+.side{width:150px;display:flex;flex-direction:column;gap:2px;padding-top:34px}
+.side b{display:flex;align-items:center;gap:8px;font-weight:500;padding:6px 9px;border-radius:7px;color:#d1d1d6}.side b.on{background:#3f0e40;color:#fff}
+.side b i{width:16px;height:16px;border-radius:4px;display:grid;place-items:center;flex:none;font-style:normal;font-size:10px;font-weight:700}
+.side .sep{height:1px;background:#ffffff14;margin:6px 4px}
+.pane{flex:1;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.slackp{background:#3f0e40;color:#fff}.slackp .meta{color:#cfc3cf}.slackp .in{background:#350d36;border:1px solid #6a3b6b;border-radius:6px;padding:6px 9px;color:#9a7f9b}
+.slackp .btn{background:#ecb22e;color:#3f0e40;border-radius:6px;padding:5px 12px;font-weight:600;align-self:flex-start}
+.ttl{font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px}
+.tabsrow{display:flex;gap:2px;background:#2c2c2e;border-radius:8px;padding:2px;align-self:flex-start}.tabsrow b{display:flex;align-items:center;gap:6px;font-weight:500;padding:4px 10px;border-radius:6px;color:#aaa}.tabsrow b.on{background:#1164a3;color:#fff}
+.tabsrow i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.col{flex-direction:column;padding-left:0}
+.hdr{display:flex;align-items:center;justify-content:space-between}.gear{border:1px solid #6a3b6b;border-radius:6px;padding:3px 9px;font-size:12px}
+.sheet{background:#2c0a2d;border:1px solid #522653;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px}
+</style></head><body>
+<h1>Settings and choices: pick one of each</h1>
+<p class="lead">Part 1 replaces the bubbles you circled. Part 2 is how Settings splits into a section per feature, each in its tab's own look; each feature's section also holds its Add / Remove tab button (General keeps only the team presets). Each example uses your real Trello lists.</p>
+
+<div class="part">Part 1 · Choosing from a list (multi) and choosing one (single)</div>
+
+<div class="opt"><h2>A. Checklist rows, like macOS System Settings</h2><p>One list of rows; a checkmark shows what's picked. Long names fit on one line and get cut with "…". Choosing one of a few uses a pop-up menu. Calm and compact; scales to any number of items.</p>
+<div class="row2"><div class="card"><div class="name">Lists</div><div class="meta">New task offers your cards from these lists.</div>
+<div class="gl"><div><span class="dimr">Tickets</span></div><div><span>Sprint</span><b class="ck">✓</b></div><div><span>In Progress</span><b class="ck">✓</b></div><div><span>Review</span><b class="ck">✓</b></div><div><span class="dimr">Deployed</span></div><div><span class="dimr">Next Sprint (değişiklik yapmayın - sprinte ticket çekmeyin)</span></div><div><span class="dimr">Next Mobile Sprint</span></div></div></div>
+<div class="card"><div class="name">Team</div><div class="meta">Adds that team's tabs.</div><div class="sel">Frontend <span>⌃⌄</span></div><div class="name" style="margin-top:14px">Claude runs in</div><div class="meta">Where fix rounds open.</div><div class="sel">Background <span>⌃⌄</span></div></div></div></div>
+
+<div class="opt"><h2>B. Checkboxes and radio buttons, picked ones first</h2><p>Apple's and NN/g's default: a checkbox per item for "pick any", a radio button for "pick one". Picked items sit on top; a search box appears once a list has more than 8 items.</p>
+<div class="row2"><div class="card"><div class="name">Lists</div><div class="meta">New task offers your cards from these lists.</div>
+<div class="cb"><div class="hd">Picked · 3</div><div><i class="box on">✓</i><span>Sprint</span></div><div><i class="box on">✓</i><span>In Progress</span></div><div><i class="box on">✓</i><span>Review</span></div><div class="hd">Others</div><div><i class="box"></i><span>Tickets</span></div><div><i class="box"></i><span>Deployed</span></div><div><i class="box"></i><span>Next Sprint (değişiklik yapmayın - sprinte ticket çekmeyin)</span></div><div><i class="box"></i><span>Next Mobile Sprint</span></div></div></div>
+<div class="card"><div class="name">Team</div><div class="meta">Adds that team's tabs.</div><div class="cb"><div><i class="rad on"></i><span>Frontend</span></div><div><i class="rad"></i><span>Backend</span></div><div><i class="rad"></i><span>Mobile</span></div></div></div></div></div>
+
+<div class="opt"><h2>C. A switch per row, segmented control for one-of-a-few</h2><p>Each item is a row with a switch that applies at once. One-of-a-few (2–4 short options) stays a segmented control. Clearest on/off, but a long list of switches is busier.</p>
+<div class="row2"><div class="card"><div class="name">Lists</div><div class="meta">New task offers your cards from these lists.</div>
+<div class="gl"><div><span>Tickets</span><i class="sw"></i></div><div><span>Sprint</span><i class="sw on"></i></div><div><span>In Progress</span><i class="sw on"></i></div><div><span>Review</span><i class="sw on"></i></div><div><span>Deployed</span><i class="sw"></i></div><div><span>Next Sprint (değişiklik yapmayın - sprinte ticket çekmeyin)</span><i class="sw"></i></div><div><span>Next Mobile Sprint</span><i class="sw"></i></div></div></div>
+<div class="card"><div class="name">Team</div><div class="meta">Adds that team's tabs.</div><span class="seg"><b class="on">Frontend</b><b>Backend</b><b>Mobile</b></span></div></div></div>
+
+<div class="part">Part 2 · Settings: a section per feature, in its own look (shown on Slack)</div>
+<template id="rail"><div class="rail"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></i><i><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l10 18H2z"/></svg></i><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg></i></div></template>
+<template id="slackform"><div class="meta" style="margin:0">Your Slack to-dos and saved messages, with your own sign-in.</div><div style="display:flex;justify-content:space-between;align-items:center;background:#350d36;border-radius:8px;padding:8px 10px"><span><b>To-dos tab</b> <span class="meta" style="margin:0">· in the rail</span></span><span class="gear">Remove tab</span></div><div class="name">Client ID and Secret</div><div style="display:flex;gap:8px"><span class="in" style="flex:1">Client ID</span><span class="in" style="flex:1">Saved in Keychain</span></div><div class="name">Account</div><div style="display:flex;justify-content:space-between;align-items:center"><span class="meta" style="margin:0">Signed in as enes</span><span class="btn">Sign in again</span></div></template>
+
+<div class="opt"><h2>X. A sidebar of sections, like macOS System Settings</h2><p>Settings gets its own list down the left: General and Projects first, then one row per feature with its logo. The chosen section's pane takes that feature's look (Slack aubergine here, Sentry purple, Vercel black…). The most room for each feature, and new ones just add a row.</p>
+<div class="panel x"><div class="main"><div class="side"><b><i style="background:#636366">⚙</i>General</b><b><i style="background:#0a84ff">▤</i>Projects</b><div class="sep"></div><b><i style="background:#0079bf;color:#fff">T</i>Trello</b><b><i style="background:#6c5fc7;color:#fff">S</i>Sentry</b><b class="on"><i style="background:#fff;color:#e01e5a">#</i>Slack</b><b><i style="background:#000;border:1px solid #444;color:#fff">▲</i>Deployments</b><b><i style="background:#d77757;color:#000">✻</i>Claude</b></div><div class="pane slackp"><div class="ttl">#&nbsp;Slack</div></div></div></div></div>
+
+<div class="opt"><h2>Y. Feature tabs along the top, each in its own look</h2><p>Today's row of section tabs, with each feature's logo; picking one re-colours the whole Settings view in that feature's theme. Least change; gets crowded past 6–7 features.</p>
+<div class="panel y"><div class="main col"><div class="ttl" style="padding-top:6px">Settings</div><div class="tabsrow"><b>General</b><b>Projects</b><b><i style="background:#0079bf"></i>Trello</b><b><i style="background:#6c5fc7"></i>Sentry</b><b class="on"><i style="background:#ecb22e"></i>Slack</b><b><i style="background:#fff"></i>Deployments</b></div><div class="pane slackp"></div></div></div></div>
+
+<div class="opt"><h2>Z. Each feature's settings inside its own tab</h2><p>A gear in each tab's header opens its settings as a sheet over the tab, already in its look (To-dos › Settings shown). The Settings rail item keeps only General and Projects. Settings sit next to what they change, but there's no single place to see them all.</p>
+<div class="panel z"><div class="main col"><div class="pane slackp" style="border-radius:0"><div class="hdr"><div class="ttl">#&nbsp;To-dos</div><span class="gear">⚙ Settings</span></div><div class="sheet"></div></div></div></div></div>
+
+<script>
+for (const p of document.querySelectorAll(".panel")) p.prepend(document.getElementById("rail").content.cloneNode(true));
+for (const el of document.querySelectorAll(".x .pane, .y .pane, .z .sheet")) el.append(document.getElementById("slackform").content.cloneNode(true));
+</script>
+</body></html>

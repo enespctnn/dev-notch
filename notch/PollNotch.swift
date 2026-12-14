@@ -10,7 +10,8 @@ let home = FileManager.default.homeDirectoryForCurrentUser.path
 let here = URL(fileURLWithPath: CommandLine.arguments[0]).resolvingSymlinksInPath().deletingLastPathComponent()
 let resources = here.deletingLastPathComponent().appendingPathComponent("Resources").path
 // a path argument loads that page (the dev build points at the source folder); the download loads its own bundled copy
-let pagePath = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : resources + "/index.html"
+let pagePath = CommandLine.arguments.count > 1 ? CommandLine.arguments[1]
+    : (Bundle.main.object(forInfoDictionaryKey: "DevNotchPage") as? String) ?? resources + "/index.html"
 let WINDOW_SIZE = NSSize(width: 680, height: 480)
 
 func expandPath(_ p: String) -> String {
@@ -84,20 +85,50 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
         web.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
 
         // A non-key panel gets no hover events, so in notch mode the pointer is watched here and passed to the page.
-        Timer.scheduledTimer(withTimeInterval: 0.08, repeats: true) { [weak self] _ in
-            guard let self = self, self.mode == "notch", self.win.isVisible else { return }
-            let hit = self.hitRect(), at = NSEvent.mouseLocation, now = NSMouseInRect(at, hit, false)
-            // clicks outside the visible pill or panel go through to the apps below
-            if self.win.ignoresMouseEvents == now { self.win.ignoresMouseEvents = !now }
-            if now != self.inside { self.inside = now; self.web.evaluateJavaScript("window.pcHover && window.pcHover(\(now), \(Int(at.x - hit.minX)))") }
-            // while collapsed, moving off the cup onto the rest of the pill still opens it
-            else if now && hit.height < 60 { self.web.evaluateJavaScript("window.pcHover && window.pcHover(true, \(Int(at.x - hit.minX)))") }
-            // while open, the pointer's spot in the page stands in for CSS :hover (see pcPoint in the page)
-            if now && hit.height >= 60 {
-                let pt = [Int(at.x - hit.minX), Int(hit.maxY - at.y)]
-                if pt != self.lastPt { self.lastPt = pt; self.web.evaluateJavaScript("window.pcPoint && window.pcPoint(\(pt[0]), \(pt[1]))") }
-            } else if !self.lastPt.isEmpty { self.lastPt = []; self.web.evaluateJavaScript("window.pcPoint && window.pcPoint(-1, -1)") }
+        // It checks every 80ms only while the pointer is near the bar or the panel is open; otherwise once a second,
+        // and a global mouse-move monitor (no permission needed) wakes it as soon as the pointer heads for the notch.
+        watchTimer(fast: false)
+        NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged]) { [weak self] _ in
+            guard let self = self, !self.fastWatch, self.near() else { return }
+            self.watch(); self.watchTimer(fast: true)
         }
+        // nothing to show while the screen sleeps or is locked: the page stops refreshing until it wakes
+        let ws = NSWorkspace.shared.notificationCenter, dn = DistributedNotificationCenter.default()
+        for (c, name, v) in [(ws, NSWorkspace.screensDidSleepNotification, true), (ws, NSWorkspace.screensDidWakeNotification, false),
+                             (dn, Notification.Name("com.apple.screenIsLocked"), true), (dn, Notification.Name("com.apple.screenIsUnlocked"), false)] as [(NotificationCenter, Notification.Name, Bool)] {
+            c.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                self?.web.evaluateJavaScript("window.pcAsleep && window.pcAsleep(\(v))")
+                self?.asleep = v; self?.trayStep()
+            }
+        }
+    }
+
+    var watchT: Timer?, fastWatch = false
+    func near() -> Bool {
+        let h = hitRect()
+        return h.height >= 60 || NSMouseInRect(NSEvent.mouseLocation, h.insetBy(dx: -150, dy: -150), false)
+    }
+    func watchTimer(fast: Bool) {
+        if watchT != nil && fast == fastWatch { return }
+        watchT?.invalidate(); fastWatch = fast
+        let t = Timer(timeInterval: fast ? 0.08 : 1, repeats: true) { [weak self] _ in self?.watch() }
+        t.tolerance = fast ? 0.02 : 0.3 // lets macOS batch the wake-ups
+        RunLoop.main.add(t, forMode: .common); watchT = t
+    }
+    func watch() {
+        guard mode == "notch", win.isVisible else { return }
+        watchTimer(fast: near())
+        let hit = hitRect(), at = NSEvent.mouseLocation, now = NSMouseInRect(at, hit, false)
+        // clicks outside the visible pill or panel go through to the apps below
+        if win.ignoresMouseEvents == now { win.ignoresMouseEvents = !now }
+        if now != inside { inside = now; web.evaluateJavaScript("window.pcHover && window.pcHover(\(now), \(Int(at.x - hit.minX)))") }
+        // while collapsed, moving off the cup onto the rest of the pill still opens it
+        else if now && hit.height < 60 { web.evaluateJavaScript("window.pcHover && window.pcHover(true, \(Int(at.x - hit.minX)))") }
+        // while open, the pointer's spot in the page stands in for CSS :hover (see pcPoint in the page)
+        if now && hit.height >= 60 {
+            let pt = [Int(at.x - hit.minX), Int(hit.maxY - at.y)]
+            if pt != lastPt { lastPt = pt; web.evaluateJavaScript("window.pcPoint && window.pcPoint(\(pt[0]), \(pt[1]))") }
+        } else if !lastPt.isEmpty { lastPt = []; web.evaluateJavaScript("window.pcPoint && window.pcPoint(-1, -1)") }
     }
 
     // Notch: a borderless panel at status-bar level (above the menu bar). Window: an ordinary titled window.
@@ -108,7 +139,9 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
             // the flash on hover); the page reports the visible shape through setBounds, kept in hit.
             let s = notchScreen()
             hit = NSSize(width: 380, height: max(34, s.safeAreaInsets.top))
-            let p = Panel(contentRect: NSRect(x: s.frame.midX - WINDOW_SIZE.width / 2, y: s.frame.maxY - WINDOW_SIZE.height, width: WINDOW_SIZE.width, height: WINDOW_SIZE.height),
+            // as tall as the screen allows (less room for the Dock): the open panel's height is the page's choice, per tab, within it
+            let size = NSSize(width: WINDOW_SIZE.width, height: max(WINDOW_SIZE.height, min(s.frame.height - 90, 1100)))
+            let p = Panel(contentRect: NSRect(x: s.frame.midX - size.width / 2, y: s.frame.maxY - size.height, width: size.width, height: size.height),
                           styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
             p.level = .statusBar
             p.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
@@ -143,6 +176,32 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
     func show() {
         if mode == "notch" { win.orderFrontRegardless() }
         else { NSApp.activate(ignoringOtherApps: true); win.makeKeyAndOrderFront(nil) }
+    }
+    // Cleanup gets its own ordinary window, the same page with #cleanup, so a review isn't cut short when the notch folds.
+    // It shares the main web view's configuration, so the shim and the "pc" handler work there too.
+    var cleanWin: NSWindow?
+    func openCleanup() {
+        NSApp.activate(ignoringOtherApps: true)
+        if let w = cleanWin { return w.makeKeyAndOrderFront(nil) } // the page reloads its report on focus
+        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 640, height: 560), styleMask: [.titled, .closable, .miniaturizable, .resizable],
+                         backing: .buffered, defer: false)
+        w.title = "Cleanup"
+        w.appearance = NSAppearance(named: .darkAqua)
+        w.backgroundColor = .black
+        w.minSize = NSSize(width: 460, height: 340)
+        w.isReleasedWhenClosed = false
+        w.setFrameAutosaveName("DevNotchCleanup")
+        if w.frame.origin == .zero { w.center() }
+        let v = WKWebView(frame: w.contentView!.bounds, configuration: web.configuration)
+        v.autoresizingMask = [.width, .height]
+        v.setValue(false, forKey: "drawsBackground")
+        v.navigationDelegate = self
+        w.contentView!.addSubview(v)
+        var u = URLComponents(url: URL(fileURLWithPath: pagePath), resolvingAgainstBaseURL: false)!
+        u.fragment = "cleanup"
+        v.loadFileURL(u.url!, allowingReadAccessTo: URL(fileURLWithPath: pagePath).deletingLastPathComponent())
+        cleanWin = w
+        w.makeKeyAndOrderFront(nil)
     }
     // Closing the window only hides it: the menu bar item brings it back.
     func windowShouldClose(_ w: NSWindow) -> Bool { w.orderOut(nil); return false }
@@ -216,22 +275,56 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
             show(); replyHandler(nil, nil)
         case "hide":
             win.orderOut(nil); replyHandler(nil, nil)
+        case "openWindow":
+            openCleanup(); replyHandler(nil, nil)
         case "openPath":
             NSWorkspace.shared.open(URL(fileURLWithPath: path)); replyHandler(nil, nil)
         case "reveal":
             NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)]); replyHandler(nil, nil)
         case "trash":
             do { try fm.trashItem(at: URL(fileURLWithPath: path), resultingItemURL: nil); replyHandler(nil, nil) } catch { replyHandler(nil, fsError(path, error)) }
+        case "cursor":  // the panel never becomes key, so CSS cursor:pointer doesn't show over the notch bar's items
+            ((b["on"] as? Bool ?? false) ? NSCursor.pointingHand : NSCursor.arrow).set(); replyHandler(nil, nil)
         case "clip":
             NSPasteboard.general.clearContents(); NSPasteboard.general.setString(b["t"] as? String ?? "", forType: .string); replyHandler(nil, nil)
+        case "clipImage":
+            guard let d = Data(base64Encoded: b["png"] as? String ?? ""), let img = NSImage(data: d) else { return replyHandler(nil, "EINVAL: bad image") }
+            NSPasteboard.general.clearContents(); NSPasteboard.general.writeObjects([img]); replyHandler(nil, nil)
+        case "share":
+            var items: [Any] = []
+            if let d = Data(base64Encoded: b["png"] as? String ?? ""), let img = NSImage(data: d) { items.append(img) }
+            if let u = URL(string: b["url"] as? String ?? "") { items.append(u) }
+            let r = b["r"] as? [String: Double] ?? [:]  // WKWebView is flipped, so page coordinates are view coordinates
+            NSSharingServicePicker(items: items).show(relativeTo: NSRect(x: r["x"] ?? 0, y: r["y"] ?? 0, width: r["width"] ?? 1, height: r["height"] ?? 1), of: web, preferredEdge: .maxY)
+            replyHandler(nil, nil)
         case "tray":
             setTray(b); replyHandler(true, nil)
         case "trayRemove":
             if let s = status { NSStatusBar.system.removeStatusItem(s); status = nil }
+            trayFrames = []; trayKey = ["unset"]; trayStep()
             replyHandler(nil, nil)
         default:
             replyHandler(nil, "ENOSYS: \(op) is not available in Dev Notch")
         }
+    }
+
+    // The menu bar icon can't play a GIF, so animated frames are swapped by a one-shot timer, each held for its ms.
+    // It sleeps for the whole of a long frame and stops while the screen sleeps or is locked.
+    var trayFrames: [(NSImage, Double)] = [], trayKey = ["unset"], trayFi = 0, trayT: Timer?, asleep = false
+    func trayImage(_ s: String?) -> NSImage? {
+        guard let s = s, let comma = s.firstIndex(of: ","), let data = Data(base64Encoded: String(s[s.index(after: comma)...])),
+              let img = NSImage(data: data) else { return nil }
+        img.size = NSSize(width: 18, height: 18); img.isTemplate = true
+        return img
+    }
+    func trayStep() {
+        trayT?.invalidate(); trayT = nil
+        guard !asleep, trayFrames.count > 1, let button = status?.button else { return }
+        let (img, ms) = trayFrames[trayFi % trayFrames.count]
+        button.image = img; trayFi = (trayFi + 1) % trayFrames.count
+        let t = Timer(timeInterval: max(ms, 50) / 1000, repeats: false) { [weak self] _ in self?.trayStep() }
+        t.tolerance = 0.03
+        RunLoop.main.add(t, forMode: .common); trayT = t
     }
 
     func setTray(_ b: [String: Any]) {
@@ -239,10 +332,14 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
         guard let button = status?.button else { return }
         button.title = b["title"] as? String ?? ""
         button.toolTip = b["tip"] as? String
-        if let icon = b["icon"] as? String, let comma = icon.firstIndex(of: ","),
-           let data = Data(base64Encoded: String(icon[icon.index(after: comma)...])), let img = NSImage(data: data) {
-            img.size = NSSize(width: 18, height: 18); img.isTemplate = true
-            button.image = img; button.imagePosition = .imageLeft
+        button.imagePosition = .imageLeft
+        let frames = b["frames"] as? [[String: Any]] ?? []
+        let key = frames.map { "\($0["ms"] ?? "")\($0["icon"] ?? "")" }
+        if key != trayKey { // the menu is rebuilt often; restart the animation only when its frames change
+            trayKey = key; trayFi = 0
+            trayFrames = frames.compactMap { f in trayImage(f["icon"] as? String).map { ($0, (f["ms"] as? NSNumber)?.doubleValue ?? 100) } }
+            if trayFrames.count < 2, let img = trayImage(b["icon"] as? String) { button.image = img }
+            trayStep()
         }
         let menu = buildMenu(b["menu"] as? [[String: Any]] ?? [])
         menu.addItem(.separator())
@@ -297,4 +394,18 @@ let app = NSApplication.shared
 let delegate = App()
 app.delegate = delegate
 app.setActivationPolicy(.accessory) // no Dock icon; the menu bar item and the notch are the way in
+// ⌘C, ⌘V and the rest are key equivalents of the main menu's Edit items: without one, text fields in the page can't paste.
+// An accessory app never shows this menu, but it still routes the shortcuts to the focused web view.
+let editMenu = NSMenu(title: "Edit")
+for (title, action, key, mods) in [("Undo", "undo:", "z", NSEvent.ModifierFlags.command), ("Redo", "redo:", "z", [.command, .shift]),
+                                   ("Cut", "cut:", "x", .command), ("Copy", "copy:", "c", .command), ("Paste", "paste:", "v", .command),
+                                   ("Select All", "selectAll:", "a", .command)] {
+    let item = NSMenuItem(title: title, action: Selector(action), keyEquivalent: key)
+    item.keyEquivalentModifierMask = mods
+    editMenu.addItem(item)
+}
+let mainMenu = NSMenu(), editItem = NSMenuItem()
+editItem.submenu = editMenu
+mainMenu.addItem(editItem)
+app.mainMenu = mainMenu
 app.run()

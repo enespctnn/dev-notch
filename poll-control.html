@@ -47,7 +47,7 @@ a:hover{text-decoration:underline;text-underline-offset:3px}
 .ears{display:flex;align-items:center;justify-content:space-between;height:var(--ph,34px);padding:0 16px;gap:12px}
 html:not(.open):not(.window) .ears{padding:0 14px}
 html:not(.open):not(.window) #pright{gap:4px}
-.window .ears{padding-left:84px;app-region:drag}
+.window .ears{padding-left:84px;app-region:drag}.window #hl{flex:1 1 0;min-width:0;overflow:hidden}.window #hr{flex:none}/* in a narrow window only the left side (the song) shrinks */.window.fs .ears{padding-left:16px}
 .window .ears button,.window .ears .tog,.window .ears .hi[data-go]{app-region:no-drag}
 .ear{display:flex;align-items:center;gap:8px;white-space:nowrap;font-weight:500}
 .ear .m{color:var(--mute);display:none}.open .ear .m,.window .ear .m{display:inline}
@@ -106,6 +106,7 @@ html.open:not(.window) .full-only>*:not(#awake):not([data-hk=spotify]),html.open
 @keyframes steam{0%,100%{transform:skewX(0) scaleY(1)}25%{transform:skewX(-10deg) scaleY(.94)}75%{transform:skewX(10deg) scaleY(1.04)}}
 /* collapsed pill: Spotify cover and level bars */
 .pnp{display:none;align-items:center;gap:8px}
+.pnp>:not(.pnp-t){flex:none} /* the cover, note and bars keep their size; only the title shrinks */
 .pnp img{width:20px;height:20px;border-radius:5px;object-fit:cover;background:var(--card2)}
 .eq{display:flex;align-items:flex-end;gap:2px;height:12px}
 .eq i{width:2.5px;height:100%;border-radius:1px;background:var(--on);transform-origin:bottom;animation:eq 1s ease-in-out infinite}
@@ -120,6 +121,9 @@ html:not(.open):not(.window) #pdot,html:not(.open):not(.window) #sum{display:non
 .pnp.off img{display:none}.pnp.off .note{display:grid}.pnp.off .eq{display:none}
 /* the open header: items placed in Settings > General > Open panel (localStorage pc-head) */
 #hl{gap:12px}#hr{gap:4px}.hi{display:flex;align-items:center;gap:6px;min-width:0}
+/* only text gives way when a side is full (the song title, the jobs summary); icons keep their size, or the left side's
+   overflow clipped them at the camera's edge (Claude working vanished, Dec 2026). headCheck() catches what still doesn't fit. */
+:is(#hl,#hr)>*{flex:none}:is(#hl,#hr)>:is([data-hk=spotify],[data-hk=jobs]){flex:0 1 auto}#sum{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .open .pnp,.window .pnp{display:flex;min-width:0}
 .pnp-t{display:none;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--mute)}
 .open .pnp-t,.window .pnp-t{display:block}
@@ -240,6 +244,7 @@ select.fsel,select.sin,.meta select{-webkit-appearance:none;appearance:none;padd
 .view{flex:1;overflow:auto;padding:0 16px 16px;display:flex;flex-direction:column;gap:8px}
 .emb{display:flex;flex-direction:column;gap:8px;margin:4px 0}
 .cltabs{align-self:flex-start;display:inline-flex;background:var(--card2);padding:2px;border-radius:999px;gap:0;margin-top:2px}
+.cltabs{max-width:100%;flex:none}
 .cltabs .chip{background:transparent;min-height:24px;padding:0 12px}.cltabs .chip[aria-selected=true]{background:var(--ink);color:#000}
 .cltabs .cn{margin-left:6px;color:var(--warn);font-variant-numeric:tabular-nums}.cltabs .chip[aria-selected=true] .cn{color:#0008}.cltabs .cn:empty{display:none}#n-cls{color:var(--mute)}
 #sk-bar{padding-right:4px}
@@ -285,6 +290,9 @@ pre{margin:0;padding:10px 12px;border-radius:10px;background:#0e0e10;font:11.5px
 .card{background:var(--card);border-radius:var(--r);padding:10px 12px}
 .card-h{display:flex;justify-content:space-between;gap:8px;font-weight:600;margin-bottom:2px}
 .card-h .meta{font-weight:400}
+.relc{border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin-bottom:10px;background:var(--card)}.relh{display:flex;gap:10px;justify-content:space-between}.relh small{display:block;color:var(--mute);margin-top:3px}
+.relb{display:flex;flex-direction:column;gap:6px;align-items:flex-end;flex:none}.relb .armed{border-color:var(--bad);color:var(--bad)}.relo{display:flex;flex-direction:column;gap:4px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line);color:var(--mute);font-size:12px}
+.relnotes{margin-top:8px;font-size:12px}.ntfull{white-space:pre-wrap;font-size:13px;line-height:1.45}.nsetp{margin:0 0 10px}#set-notify .fc.og{width:auto;flex-wrap:nowrap}.inbox .wi.nw{cursor:pointer}.nsetday{align-items:center;gap:10px}.nsetday select{width:auto}.bch{white-space:nowrap}.fc.prc{display:flex;gap:6px;align-items:center;justify-content:flex-end}.fc.prc .sin{flex:1;min-width:0}.relf{margin-bottom:12px}.relf .fl small,#am-prs .fl small{display:block;color:var(--mute)}.relact{margin-top:10px;padding-top:10px}.relact .fsel{width:auto}.relo.og{margin-top:8px;align-items:flex-start;gap:2px}.relh{align-items:flex-start}.relnotes .ln{display:flex;gap:6px;margin-top:4px}.relnotes .mono{color:var(--ink)}
 #n-amr{color:var(--on)}.t td.amn{width:auto;max-width:none;white-space:nowrap}.t td.amc{font-weight:400;color:var(--mute);white-space:normal}.t .amc small{color:var(--dim);white-space:normal}#amv .dx .sched{margin:2px 0 10px}#amv .dx .jbtns{border-top:1px solid var(--line);padding-top:10px}#emb-porta .name{font-size:12.5px;font-weight:500}#emb-porta .meta{display:none}#n-amp{color:var(--mute)}.amd{grid-template-columns:96px minmax(0,1fr);gap:6px 12px;align-items:center;margin:6px 0 10px}.amd .sin{width:100%;max-width:330px;min-height:26px}.amd dd{display:flex;gap:14px;flex-wrap:wrap}.amd .fsel{width:auto}.amd dd.amprs{display:block}.amprs .ln:first-child{border-top:0;padding-top:0}#emb-porta .row{margin:0;padding:0;background:none}
 .ln{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:0 8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
 .ln:first-of-type{border-top:0}
@@ -306,11 +314,11 @@ pre{margin:0;padding:10px 12px;border-radius:10px;background:#0e0e10;font:11.5px
 .nsi span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nsi em{font-style:normal;color:var(--mute);font-size:11px;font-variant-numeric:tabular-nums}.nsi em.c{color:var(--ink);font-weight:600}
 .fchk.nsf{margin:6px 0 0;padding:8px 8px 4px;border-top:1px solid var(--line);font-size:11.5px;white-space:normal}.nsf input{flex:none}.nsf span{min-width:0}.nsi:is(:hover,.hov){background:color-mix(in srgb,var(--ink) 6%,transparent)}.nsi.on{background:var(--card2)}.nsi.on svg{color:var(--ink)}
 .strip.nlv{flex-direction:column;align-items:stretch;gap:6px;padding:8px 12px;min-height:40px;border-radius:8px;background:var(--card);box-shadow:0 0 0 1px var(--line)}.nlr{display:flex;align-items:center;gap:10px;min-height:24px}.nlr .sp{flex:1}.nlv b{font-size:13px}.nlv .og{display:flex;gap:12px}.nlv small{color:var(--mute)}
-#nt td.x{white-space:normal}#nt td:last-child{text-align:right;width:1%;white-space:nowrap}#nt td.tm{width:1%}
+#nt td.x{white-space:normal}#nt tr.r td:last-child{text-align:right;width:1%;white-space:nowrap}#nt td.tm{width:1%}
 .nrow{display:grid;grid-template-columns:7px 16px minmax(0,1fr);gap:8px;align-items:start}.nrow .ji svg{margin:1px 0 0}.ntx{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35}.ntx small{display:block}
 tr[data-nid] .ndot{width:7px;height:7px;border-radius:50%;margin-top:5px;background:transparent}tr[data-nid].unread .ndot{background:var(--acc,#0a84ff)}tr[data-nid]:not(.unread) .ntx{color:var(--mute)}
 .tab .rbd{position:absolute;right:0;top:0;min-width:14px;height:14px;border-radius:7px;background:var(--bad);color:#fff;font:600 9px/14px -apple-system,sans-serif;font-style:normal;text-align:center;padding:0 3px}.tab .rbd:empty{display:none}
-.wi.nw b{font-weight:400}.inbox .nall{align-self:center;margin:4px 0 2px}
+.wi.nw b{font-weight:400}.nact{white-space:nowrap}.nact .nseen,.inbox .nseen{vertical-align:middle;margin-right:4px}.inbox .nall{align-self:center;margin:4px 0 2px}
 .pi.nfl{max-width:300px;animation:nfl .35s cubic-bezier(.2,.8,.2,1)}.pi.nfl .nft{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;font-size:11.5px}
 @keyframes nfl{from{opacity:0;transform:translateY(-4px) scale(.96)}to{opacity:1;transform:none}}
 #ptip.pv{white-space:normal;width:320px;padding:8px 10px;display:flex;flex-direction:column;gap:4px}#ptip.pv h6{margin:2px 0 0;font-size:10.5px;color:var(--mute);font-weight:500;text-transform:uppercase;letter-spacing:.04em}
@@ -523,7 +531,7 @@ input[type=range]{width:100%;margin:0;accent-color:var(--on);height:4px}
 /* a table wider than the panel scrolls sideways inside its own box, not the page (Dec 2026) */
 :has(> table.t){overflow:auto;overscroll-behavior:contain;border-radius:var(--r);min-height:0;flex-shrink:1;background:var(--card)}
 /* the box, not the table, carries the frame and corners: a scrolled table would hide its own bottom edge */
-:has(> table.t)>table.t{border-radius:0;border:0!important}:has(> table.t).shopen{overflow:visible;padding-right:var(--sbw,0)}:has(> table.t).shopen>table.t{margin-top:var(--sto,0)}:has(> table.t).shopen>table.t tr:not(.dx)>:is(th,td){background-color:transparent!important}
+:has(> table.t)>table.t{border-radius:0;border:0!important}:has(> table.t).shopen{overflow:clip;padding-right:var(--sbw,0)}:has(> table.t).shopen>table.t{margin-top:var(--sto,0)}:has(> table.t).shopen>table.t tr:not(.dx)>:is(th,td){background-color:transparent!important}
 /* the wrappers between a view and its table shrink too, so the table's box takes only the room that's left */
 .view :is(.clp,#cards){min-height:0}.view .clp:has(table.t){flex-shrink:1}
 .t thead th{position:sticky;top:0;z-index:2;background:var(--card)}
@@ -583,6 +591,10 @@ button,a,.chip,.qo,.ni,.rc,.crow,.pchip,.ic,.ib,.vswb,.t tr.r>td,.t th[data-sort
 #notch::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .3s ease;
   background:linear-gradient(180deg,var(--cover,#535353) 0,color-mix(in srgb,var(--cover,#535353) 35%,#121212) 45%,#121212 85%)}
 :root:is(.open,.window)[data-v=music] #notch::before{opacity:1}
+/* floating surfaces (popovers, menus, toasts, sheets, the QR window) lay their card colour over the opaque theme background:
+   Spotify's cards are see-through, and the bell's list showed the player under it */
+:is(.cbl,.inbox,.vmenu,.toast){background:linear-gradient(var(--card2),var(--card2)),var(--bg)}
+.t tr.dx>td,#qrm .qrc{background:linear-gradient(var(--card),var(--card)),var(--bg)}
 [data-v=music] #music .playb,[data-v=music] #music .go{background:#1ed760;color:#000}[data-v=music] #music :is(.playb,.go):hover{background:#3be477}[data-v=music] #music .chip[aria-pressed=true]{background:#1ed760;color:#000}
 :root:is(.open,.window):is([data-v=claude],[data-v=usage]) #notch{--bg:#000;--ink:#e8e6df;--mute:#8a8780;--dim:#555;--line:#2a2a2a;--card:#000;--card2:#1a1a1a;--acc:#d77757;--r:6px;--sb:#d7775766;--sbh:#d77757}
 /* Settings (Dec 2026, Enes's pick X): a sidebar of sections like macOS System Settings; each feature's section in its tab's look */
@@ -590,7 +602,16 @@ button,a,.chip,.qo,.ni,.rc,.crow,.pchip,.ic,.ib,.vswb,.t tr.r>td,.t th[data-sort
 #settings>.card{grid-column:2}#settings>.setside{grid-column:1;grid-row:1/span 20;position:sticky;top:0;align-self:start}
 .setside{display:flex;flex-direction:column;gap:1px}.ssep{height:1px;background:var(--line);margin:6px 6px}
 .sst{display:flex;align-items:center;gap:8px;background:none;min-height:30px;padding:0 8px;border-radius:7px;color:var(--ink);font-weight:500;text-align:left}
-.sst span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sst:is(:hover,.hov){background:var(--card)}.sst[aria-selected=true]{background:var(--card2)}
+.sst span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* the window (Dec 2026): the panel is drawn for 680, so the notch never meets these widths. Wide windows keep forms and
+   Settings at a reading width (System Settings, GitHub's settings) while tables and lists use the room; narrow ones fold
+   Settings' sidebar to its icons (names as tooltips) */
+@media (min-width:1000px){.window .view#settings{max-width:1000px}.window .view :is(.fsec,.card.set){max-width:820px}}
+@media (max-width:600px){.window .view#settings{grid-template-columns:40px minmax(0,1fr)}.window .sst{justify-content:center;padding:0}.window .sst span,.window .setside .ssep{display:none}
+  .window .nsplit{grid-template-columns:40px minmax(0,1fr)}.window .nsi{justify-content:center;padding:0}.window .nsi :is(span,em){display:none}
+  .window .mbrf{grid-template-columns:minmax(0,1fr)}
+  /* switchers wrap onto a second row instead of running off the edge; the bar and header previews shrink to fit */
+  .window .cltabs{flex-wrap:wrap;border-radius:14px}.window .pbar{zoom:.65}.window .frow>.fc{flex-basis:100%;width:auto}}.sst:is(:hover,.hov){background:var(--card)}.sst[aria-selected=true]{background:var(--card2)}
 .sst .si{flex:none;width:18px;height:18px;display:grid;place-items:center;font-style:normal}.sst .si svg{width:16px;height:16px}
 #settings .card.set[data-theme]{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
 #settings [data-theme] .sin,#settings [data-theme] .fsel,#settings [data-theme] select{background:var(--card);border:1px solid var(--line)}
@@ -660,14 +681,14 @@ button,a,.chip,.qo,.ni,.rc,.crow,.pchip,.ic,.ib,.vswb,.t tr.r>td,.t th[data-sort
     <div class="tabs" role="tablist" aria-orientation="vertical">
       <div class="rg" id="rg-jobs"><button class="tab" role="tab" data-v="jobs" title="Jobs" aria-label="Jobs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="bolt"><g clip-path="url(#boltclip)"><g class="lvl"><g class="tilt"><path class="wv" d="M-12 0q3-1.4 6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0V24H-12z"/></g><g><circle class="bub" cx="11" cy="0" r=".9"/><circle class="bub" cx="13.5" cy="0" r=".7"/><circle class="bub" cx="9.5" cy="0" r=".6"/></g></g></g><path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12z"/></svg><span class="tl">Jobs</span><span class="n" id="n-jobs"></span></button></div>
       <button class="tab" role="tab" data-v="vercel" title="Deployments" aria-label="Deployments"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 16H3z"/></svg><span class="tl">Deployments</span><span class="n" id="n-vc"></span></button>
-      <button class="tab" role="tab" data-v="merge" title="Auto-merge" aria-label="Auto-merge"><svg viewBox="-1 -1 18 18" fill="currentColor" stroke="none" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span class="tl">Auto-merge</span><span class="n" id="n-am"></span></button>
+      <button class="tab" role="tab" data-v="merge" title="GitHub" aria-label="GitHub"><svg viewBox="-1 -1 18 18" fill="currentColor" stroke="none" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span class="tl">Auto-merge</span><span class="n" id="n-am"></span></button>
       <button class="tab" role="tab" data-v="dev" title="Servers" aria-label="Servers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg><span class="tl">Servers</span><span class="n" id="n-dev"></span></button>
       <button class="tab" role="tab" data-v="music" title="Spotify" aria-label="Spotify"><svg class="spl" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1ed760"/><g fill="none" stroke="#000" stroke-linecap="round"><path d="M6.2 9.1c3.9-1.2 8.3-.8 11.6 1.1" stroke-width="2"/><path d="M6.9 12.4c3.2-.9 6.6-.5 9.4 1" stroke-width="1.7"/><path d="M7.5 15.4c2.5-.6 5-.3 7.2.9" stroke-width="1.4"/></g></svg><span class="tl">Spotify</span><span class="n" id="n-music"></span></button>
       <button class="tab" role="tab" data-v="todo" title="Slack" aria-label="Slack"><svg class="slk" viewBox="0 0 24 24" stroke="none" aria-hidden="true"><g fill="#36c5f0" transform="rotate(0 12 12)"><rect x="8.5" y="2" width="4" height="10" rx="2"/><rect x="3" y="8" width="4.6" height="4" rx="2"/></g><g fill="#2eb67d" transform="rotate(90 12 12)"><rect x="8.5" y="2" width="4" height="10" rx="2"/><rect x="3" y="8" width="4.6" height="4" rx="2"/></g><g fill="#ecb22e" transform="rotate(180 12 12)"><rect x="8.5" y="2" width="4" height="10" rx="2"/><rect x="3" y="8" width="4.6" height="4" rx="2"/></g><g fill="#e01e5a" transform="rotate(270 12 12)"><rect x="8.5" y="2" width="4" height="10" rx="2"/><rect x="3" y="8" width="4.6" height="4" rx="2"/></g></svg><span class="tl">Slack</span><span class="n" id="n-td"></span></button>
       <button class="tab" role="tab" data-v="sentry" title="Sentry" aria-label="Sentry" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h3.5a6 6 0 00-3-5"/><path d="M8.5 20h3a11 11 0 00-5.5-9.5L12 4l9 16h-4"/></svg><span class="tl">Sentry</span><span class="n" id="n-sn"></span></button>
       <button class="tab" role="tab" data-v="claude" title="Claude" aria-label="Claude"><svg class="clawd" viewBox="0 -1 18 12" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><g class="cb"><rect x="3" y="0" width="1.02" height="2.02"/><rect x="3" y="2" width="1.02" height="2.02"/><rect x="4" y="0" width="1.02" height="2.02"/><rect x="5" y="0" width="1.02" height="2.02"/><rect x="4" y="2" width="1.02" height="2.02"/><rect x="6" y="0" width="1.02" height="2.02"/><rect x="7" y="0" width="1.02" height="2.02"/><rect x="6" y="2" width="1.02" height="2.02"/><rect x="7" y="2" width="1.02" height="2.02"/><rect x="8" y="0" width="1.02" height="2.02"/><rect x="9" y="0" width="1.02" height="2.02"/><rect x="8" y="2" width="1.02" height="2.02"/><rect x="9" y="2" width="1.02" height="2.02"/><rect x="10" y="0" width="1.02" height="2.02"/><rect x="11" y="0" width="1.02" height="2.02"/><rect x="10" y="2" width="1.02" height="2.02"/><rect x="11" y="2" width="1.02" height="2.02"/><rect x="12" y="0" width="1.02" height="2.02"/><rect x="13" y="0" width="1.02" height="2.02"/><rect x="13" y="2" width="1.02" height="2.02"/><rect x="14" y="0" width="1.02" height="2.02"/><rect x="14" y="2" width="1.02" height="2.02"/><rect x="1" y="4" width="1.02" height="2.02"/><rect x="2" y="4" width="1.02" height="2.02"/><rect x="3" y="4" width="1.02" height="2.02"/><rect x="3" y="6" width="1.02" height="2.02"/><rect x="4" y="4" width="1.02" height="2.02"/><rect x="5" y="4" width="1.02" height="2.02"/><rect x="4" y="6" width="1.02" height="2.02"/><rect x="5" y="6" width="1.02" height="2.02"/><rect x="6" y="4" width="1.02" height="2.02"/><rect x="7" y="4" width="1.02" height="2.02"/><rect x="6" y="6" width="1.02" height="2.02"/><rect x="7" y="6" width="1.02" height="2.02"/><rect x="8" y="4" width="1.02" height="2.02"/><rect x="9" y="4" width="1.02" height="2.02"/><rect x="8" y="6" width="1.02" height="2.02"/><rect x="9" y="6" width="1.02" height="2.02"/><rect x="10" y="4" width="1.02" height="2.02"/><rect x="11" y="4" width="1.02" height="2.02"/><rect x="10" y="6" width="1.02" height="2.02"/><rect x="11" y="6" width="1.02" height="2.02"/><rect x="12" y="4" width="1.02" height="2.02"/><rect x="13" y="4" width="1.02" height="2.02"/><rect x="12" y="6" width="1.02" height="2.02"/><rect x="13" y="6" width="1.02" height="2.02"/><rect x="14" y="4" width="1.02" height="2.02"/><rect x="15" y="4" width="1.02" height="2.02"/><rect x="14" y="6" width="1.02" height="2.02"/><rect x="16" y="4" width="1.02" height="2.02"/></g><g class="l1"><rect x="4" y="8" width="1.02" height="2.02"/><rect x="11" y="8" width="1.02" height="2.02"/></g><g class="l2"><rect x="6" y="8" width="1.02" height="2.02"/><rect x="13" y="8" width="1.02" height="2.02"/></g></svg><span class="tl">Claude</span><span class="n" id="n-cl"></span></button>
       <button class="tab" role="tab" data-v="usage" title="Usage" aria-label="Usage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="tl">Usage</span><span class="n"></span></button>
-      <button class="tab" role="tab" data-v="inbox" title="Notifications" aria-label="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21a2 2 0 004 0"/></svg><em class="rbd" id="n-nt"></em></button>
+      <button class="tab" role="tab" data-v="inbox" hidden title="Notifications" aria-label="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21a2 2 0 004 0"/></svg><em class="rbd" id="n-nt"></em></button>
       <button class="tab gear" role="tab" data-v="settings" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg><span class="tl">Settings</span><span class="n"></span></button>
     </div>
     <div class="vhead" id="vtitle"></div>
@@ -682,13 +703,15 @@ button,a,.chip,.qo,.ni,.rc,.crow,.pchip,.ic,.ib,.vswb,.t tr.r>td,.t th[data-sort
     <section class="view" data-view="inbox"><div class="nsplit"><div class="nsrc" id="nt-src" role="listbox" aria-label="Sources"><div data-skel="opts:6"></div></div>
       <div class="nfeed"><div class="strip nlv" id="nt-lv"></div><div class="fbar" id="nt-bar"></div><div class="vlist" id="nt"><div data-skel="Notification|When:tm|a"></div></div></div></div></section>
     <section class="view" data-view="merge" id="amv">
-      <span class="seg cltabs amtabs" role="tablist" aria-label="Auto-merge">
+      <span class="seg cltabs amtabs" role="tablist" aria-label="GitHub">
         <button class="chip" role="tab" data-ap="rules">Automations<span class="cn" id="n-amr" title="Switched on"></span></button>
+        <button class="chip" role="tab" data-ap="rel">Releases<span class="cn" id="n-amrel" title="Release PRs open"></span></button>
         <button class="chip" role="tab" data-ap="prs">Pull requests<span class="cn" id="n-amp" title="Open"></span></button>
         <button class="chip" role="tab" data-ap="log">Log</button>
       </span>
-      <div class="clp" data-app="rules"><div class="strip" id="am-job"></div><div id="am"><div data-skel="c|Repo|Merges when|Open PRs|Status"></div></div></div>
-      <div class="clp" data-app="prs" hidden><div id="am-prs"></div></div>
+      <div class="clp" data-app="rules"><div class="strip" id="am-job"></div><div id="am"><div data-skel="c|Repo|Does|Open PRs|Status"></div></div></div>
+      <div class="clp" data-app="rel" hidden><div class="strip" id="am-rel-sum"></div><div id="am-rel"><div data-skel="cards:2"></div></div></div>
+      <div class="clp" data-app="prs" hidden><div class="strip" id="am-prsum"></div><div class="fbar" id="am-prbar"></div><div id="am-prs"><div data-skel="Pull request|Author|Review|Checks|Updated:tm"></div></div></div>
       <div class="clp" data-app="log" hidden><div id="am-log"></div></div>
       <div class="clp" data-app="new" hidden><div class="card qz" id="am-quiz"></div></div>
     </section>
@@ -728,6 +751,7 @@ button,a,.chip,.qo,.ni,.rc,.crow,.pchip,.ic,.ib,.vswb,.t tr.r>td,.t th[data-sort
       <span class="seg cltabs" role="tablist" aria-label="Claude">
         <button class="chip" role="tab" data-cp="sessions">Sessions<span class="cn" id="n-cls" title="Running now"></span></button>
         <button class="chip" role="tab" data-cp="tasks">Tasks<span class="cn" id="n-cf" title="Tasks to fix"></span></button>
+        <button class="chip" role="tab" data-cp="team">Team<span class="cn" id="n-tm" title="Cards a session works on now"></span></button>
         <button class="chip" role="tab" data-cp="skills">Skills<span class="cn" id="n-sk" title="Flagged by Claude"></span></button>
         <button class="chip" role="tab" data-cp="usage">Usage</button>
       </span>
@@ -737,10 +761,11 @@ button,a,.chip,.qo,.ni,.rc,.crow,.pchip,.ic,.ib,.vswb,.t tr.r>td,.t th[data-sort
         <div class="clp" data-cpp="tasks" hidden><div class="strip" id="cf-job"></div><div class="strip qbar" data-qbar></div><div class="fbar" id="cf-bar"></div><div id="cf-list"><div data-skel="Card|Status|Repo|Fix round|Automate"></div></div></div>
         <div class="clp" data-cpp="new" hidden><div class="card" id="cf-quiz"></div></div>
       </div>
+      <div class="clp" data-cpp="team" hidden><div class="strip" id="tm-sum"></div><div class="fbar" id="tm-bar"></div><div id="tm-list"><div data-skel="Card|Repo|PR|Status|Moved:tm"></div></div></div>
       <div class="clp" data-cpp="skills" hidden id="skills"><div class="strip" id="sk-sum"></div><div class="fbar" id="sk-bar"></div><div id="sk-list"></div></div>
     </section>
     <section class="view" data-view="settings" id="settings">
-      <nav class="settabs setside" role="tablist" aria-orientation="vertical" aria-label="Settings sections"><button class="sst" role="tab" data-st="general"><i class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></i><span>General</span></button><button class="sst" role="tab" data-st="projects"><i class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></i><span>Projects</span></button><div class="ssep"></div><button class="sst" role="tab" data-st="trello"><i class="si"><svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="4" fill="#0c66e4"/><rect x="5.5" y="5.5" width="5" height="12" rx="1.2" fill="#fff"/><rect x="13.5" y="5.5" width="5" height="7.5" rx="1.2" fill="#fff"/></svg></i><span>Trello</span></button><button class="sst" role="tab" data-st="sentry" data-ico="sentry"><i class="si"></i><span>Sentry</span></button><button class="sst" role="tab" data-st="slack" data-ico="todo"><i class="si"></i><span>Slack</span></button><button class="sst" role="tab" data-st="vercel" data-ico="vercel"><i class="si"></i><span>Deployments</span></button><button class="sst" role="tab" data-st="merge" data-ico="merge"><i class="si"></i><span>Auto-merge</span></button><button class="sst" role="tab" data-st="dev" data-ico="dev"><i class="si"></i><span>Servers</span></button><button class="sst" role="tab" data-st="music" data-ico="music"><i class="si"></i><span>Spotify</span></button></nav>
+      <nav class="settabs setside" role="tablist" aria-orientation="vertical" aria-label="Settings sections"><button class="sst" role="tab" data-st="general"><i class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></i><span>General</span></button><button class="sst" role="tab" data-st="projects"><i class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></i><span>Projects</span></button><button class="sst" role="tab" data-st="notify"><i class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21a2 2 0 004 0"/></svg></i><span>Notifications</span></button><div class="ssep"></div><button class="sst" role="tab" data-st="trello"><i class="si"><svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="4" fill="#0c66e4"/><rect x="5.5" y="5.5" width="5" height="12" rx="1.2" fill="#fff"/><rect x="13.5" y="5.5" width="5" height="7.5" rx="1.2" fill="#fff"/></svg></i><span>Trello</span></button><button class="sst" role="tab" data-st="sentry" data-ico="sentry"><i class="si"></i><span>Sentry</span></button><button class="sst" role="tab" data-st="slack" data-ico="todo"><i class="si"></i><span>Slack</span></button><button class="sst" role="tab" data-st="vercel" data-ico="vercel"><i class="si"></i><span>Deployments</span></button><button class="sst" role="tab" data-st="merge" data-ico="merge"><i class="si"></i><span>GitHub</span></button><button class="sst" role="tab" data-st="dev" data-ico="dev"><i class="si"></i><span>Servers</span></button><button class="sst" role="tab" data-st="music" data-ico="music"><i class="si"></i><span>Spotify</span></button></nav>
       <div class="card set" data-sp="general">
         <div class="srow"><div><div class="name">Open at login</div><div class="meta">Start Dev Notch when you log in to this Mac.</div></div><button class="sw" role="switch" aria-checked="false" id="set-login" aria-label="Open at login"></button></div>
         <div class="srow"><div><div class="name">Layout</div><div class="meta">Over the notch, or as an ordinary window.</div></div><span class="og" role="radiogroup" aria-label="Layout"><button type="button" class="ob r" role="radio" data-mode="notch"><span class="tx">Notch</span></button><button type="button" class="ob r" role="radio" data-mode="window"><span class="tx">Window</span></button></span></div>
@@ -750,6 +775,7 @@ button,a,.chip,.qo,.ni,.rc,.crow,.pchip,.ic,.ib,.vswb,.t tr.r>td,.t th[data-sort
       <div class="card set" data-sp="projects" hidden>
         <div class="srow"><div><div class="name">Projects folder</div><div class="meta">Where Servers, Cleanup, Tasks and Claude look for your repos.</div></div><span class="sline"><input id="set-proj" class="sin" spellcheck="false" autocomplete="off" aria-label="Projects folder"><button class="sm" id="set-save">Save</button></span></div>
       </div>
+      <div class="card set" data-sp="notify" hidden><div id="set-notify"><div data-skel="form:5"></div></div></div>
       <div class="card set" data-sp="trello" data-theme="trello" hidden>
         <div class="srow"><div><div class="name">Trello</div><div class="meta">Tasks links your Trello cards to branches and watches their Status.</div></div></div>
         <div id="tr-body" class="set"><div data-skel="form:3"></div></div>
@@ -770,7 +796,7 @@ button,a,.chip,.qo,.ni,.rc,.crow,.pchip,.ic,.ib,.vswb,.t tr.r>td,.t th[data-sort
         <div class="srow tabtog" data-tabsec="vercel"></div><div class="srow"><div><div class="name">Vercel account</div><div class="meta">Dev Notch reads with the Vercel CLI; signing in opens it in Terminal.</div></div><button class="sm" data-set-vc="login">Sign in to Vercel</button></div>
       </div>
       <div class="card set" data-sp="merge" data-theme="merge" hidden>
-        <div class="srow"><div><div class="name">Auto-merge</div><div class="meta">Merges pull requests when their conditions hold. Automations are made and changed in the tab itself.</div></div></div>
+        <div class="srow"><div><div class="name">GitHub</div><div class="meta">Automations, releases and every open pull request across your GitHub repos. Made and changed in the tab itself.</div></div></div>
         <div class="srow tabtog" data-tabsec="merge"></div>
       </div>
       <div class="card set" data-sp="dev" data-theme="dev" hidden>
@@ -977,7 +1003,7 @@ const https = (u) => (/^https:\/\//.test(u || "") ? u : null);
 // tables: a sortable header (th[data-sort]) and filters (data-f), both kept per screen in localStorage
 const FLT = {}, SORT = {}, RERENDER = {};
 const flt = (v) => (FLT[v] ||= JSON.parse(store.get(`pc-f-${v}`) || "{}"));
-const SORT_DEF = { vercel: ["at", 1] }; // Deployments: newest first until a header is clicked (Dec 2026)
+const SORT_DEF = { vercel: ["at", 1], pulls: ["upd", -1] }; // Deployments: newest first until a header is clicked (Dec 2026)
 const sortOf = (v) => (SORT[v] ||= JSON.parse(store.get(`pc-s-${v}`) || "null") || SORT_DEF[v] || []);
 function sorted(v, list, get) {
   const [k, d] = sortOf(v); if (!get[k]) return list;
@@ -1087,7 +1113,7 @@ async function optimistic(key, apply, run, undo, redraw) {
 }
 
 function applyTabs() {
-  for (const t of document.querySelectorAll(".tab[data-v]")) t.hidden = !tabOn(t.dataset.v) || (t.dataset.v === "sentry" && !SENTRY);
+  for (const t of document.querySelectorAll(".tab[data-v]")) t.hidden = t.dataset.v === "inbox" || !tabOn(t.dataset.v) || (t.dataset.v === "sentry" && !SENTRY); // Notifications opens from the bell (Dec 2026)
   if (TABS[view] && !tabOn(view)) showView("jobs");
   renderTabsSet();
 }
@@ -1103,7 +1129,7 @@ function leaveView(v) {
   for (const e of document.querySelectorAll("section[data-view] .emb")) $("emb-park").append(e); // embedded screens outlive the row they sit in
   for (const el of FILLED) if (el.closest("section[data-view]")?.dataset.view === v) { el.replaceChildren(); el._h = undefined; FILLED.delete(el); }
   for (const i of document.querySelectorAll(`section[data-view="${v}"] input[type=search]`)) i.value = "";
-  expanded = null; draft = null; amDraft = null; amOpen = null; amQ = null; cfOpen = ""; skOpen = ""; snOpen = ""; tdOpen = null; spOpen = null;
+  expanded = null; draft = null; amDraft = null; amOpen = null; amQ = null; cfOpen = ""; tmOpen = ""; skOpen = ""; snOpen = ""; tdOpen = null; spOpen = null;
   if (cfQ.open) cfQ = { step: "card" };
   clPane = "sessions"; usPane = "overview"; usOpen = null; amPane = "rules"; tdPane = "todos"; vcTab = "all"; spKind = "all";
   for (const k in FLT) delete FLT[k]; for (const k in SORT) delete SORT[k];
@@ -1112,8 +1138,8 @@ function leaveView(v) {
 const SHOW = {
   jobs: () => renderJobs(), inbox: () => renderNotes(), usage: () => showUsPane(usPane), dev: () => renderSvcs(), sentry: () => renderSentry(), todo: () => showTdPane(tdPane),
   music: () => { renderSpotify(); renderLib(); }, merge: () => { renderAmJob(); showAmPane(amPane); },
-  claude: () => { renderClList(); renderSkills(); renderCards(); showClPane(clPane); },
-  vercel: () => renderVercel(), settings: () => { renderTabsSet(); return desktop?.fs && loadSettings(); }, // park() empties the Install/Uninstall rows too
+  claude: () => { renderClList(); renderSkills(); renderCards(); renderTeam(); showClPane(clPane); },
+  vercel: () => renderVercel(), settings: () => { renderTabsSet(); renderNotifySet(); return desktop?.fs && loadSettings(); }, // park() empties the Install/Uninstall rows too
 };
 // load what a tab shows, only when it's opened or hovered; each loader skips while its data is fresh
 const WARM = {
@@ -1208,7 +1234,7 @@ const TABS = {
   todo: ["Slack", "Your Slack to-dos and saved-for-later messages, their automations, and your Slack assistant. Needs a Slack app (Settings > Slack)."],
   vercel: ["Deployments", "Vercel projects and their deploys. Frontend: backend ships as a Docker image, the app through the stores."],
   sentry: ["Sentry", "Sentry issues ranked P1–P4, with Fix with Claude. Frontend: the app uses Crashlytics."],
-  merge: ["Auto-merge", "Merges pull requests when their conditions hold. In the app's repo a merge into test starts a store build."],
+  merge: ["GitHub", "Automations, releases and every open pull request across your repos. In the app's repo a merge into test starts a store build."],
   dev: ["Servers", "Run each repo's dev script or Docker Compose services: start, stop, open, phone URL, logs."],
   music: ["Spotify", "Drives the Spotify app and shows your library."],
 };
@@ -1244,7 +1270,29 @@ function renderHead() {
     for (const k of ks) if (isOn(headCfg, k)) $(zone).append(headNode(k));
   for (const k of headCfg.off) $("hpark").append(headNode(k));
 }
-function saveHead() { store.set("pc-head", JSON.stringify(headCfg)); renderHead(); renderPill(); renderEd("head"); }
+// Guard (Dec 2026): in the open notch no header item may sit under the camera or be clipped by its side. Run after every
+// open and header change; an item that fails is named in a toast, once per layout, so a crowded header never hides silently.
+let headBad = "";
+function headCheck() {
+  if (mode !== "notch" || !isOpen || !NW) return [];
+  const nr = $("notch").getBoundingClientRect(), mid = nr.left + nr.width / 2, camL = mid - NW / 2, camR = mid + NW / 2;
+  const bad = [];
+  for (const side of ["hl", "hr"]) {
+    const zr = $(side).getBoundingClientRect();
+    for (const it of $(side).children) {
+      const r = it.getBoundingClientRect();
+      if (it.hidden || !r.width) continue; // not drawn (an empty slot, or display:none)
+      // a square icon drawn narrower than it is tall was squeezed (the Spotify cover, Dec 2026)
+      const squeezed = [...it.querySelectorAll("img,svg")].some((g) => { const b = g.getBoundingClientRect(); return b.width && b.height && b.width < b.height - 1 && g.closest("#awake") == null; });
+      if (squeezed || r.right > camL + 0.5 && r.left < camR - 0.5 || r.left < zr.left - 0.5 || r.right > zr.right + 0.5) bad.push(it.dataset.hk || it.id);
+    }
+  }
+  const key = bad.join(",");
+  if (key && key !== headBad) { console.warn("header items under the camera or clipped:", key); say(`The open panel's header is too full: ${bad.join(", ")} can't be seen. Hide something in Settings > General > Open panel.`, true); }
+  headBad = key;
+  return bad;
+}
+function saveHead() { store.set("pc-head", JSON.stringify(headCfg)); renderHead(); setTimeout(headCheck, 400); renderPill(); renderEd("head"); }
 renderHead();
 if (!store.get("pc-wait")) { // Waiting on you (Dec 2026, Enes's pick D) starts shown, in the bar and the header
   for (const c of [pillCfg, headCfg]) c.off = c.off.filter((k) => k !== "wait");
@@ -1322,6 +1370,15 @@ const hKey = () => ({ claude: `claude:${clPane}`, merge: `merge:${amPane}`, todo
 const subTab = () => { const v = document.querySelector(".panel>.view:not([hidden])"); if (v) v.scrollTop = 0; requestAnimationFrame(fitH); setTimeout(fitH, 220); };
 // fitting the content stays between MIN_H (the old fixed height) and AUTO_MAX_H; a height you drag can go up to the screen's
 const MIN_H = 480, AUTO_MAX_H = 640;
+// the floor follows the rail (Enes's ask, Dec 2026: short tabs left the rail cramped): its visible icons plus RAIL_ROOM empty slots
+// above Settings, measured from the first two icons' spacing (the gear's margin-top:auto would grow with the panel, so it isn't used)
+const RAIL_ROOM = 5;
+function minH() {
+  const b = [...document.querySelectorAll(".tabs > *")].filter((c) => c.offsetParent);
+  if (b.length < 2) return MIN_H;
+  const step = b[1].offsetTop - b[0].offsetTop;
+  return Math.min(AUTO_MAX_H, Math.max(MIN_H, Math.round(PILL.height + (b.length + RAIL_ROOM) * step + 16)));
+}
 const maxH = () => (desktop?.native ? window.innerHeight : Math.min(900, frame?.height || 480));
 function contentH() {
   const v = document.querySelector(".panel>.view:not([hidden])");
@@ -1334,7 +1391,7 @@ function contentH() {
   return inner + PILL.height + $("vtitle").offsetHeight + (last.getBoundingClientRect().bottom - v.getBoundingClientRect().top + v.scrollTop) + 16 + (foot?.offsetHeight || 0);
 }
 function setOpenH(h) {
-  h = Math.round(Math.min(maxH(), Math.max(MIN_H, h)));
+  h = Math.round(Math.min(maxH(), Math.max(minH(), h)));
   document.documentElement.style.setProperty("--oh", `${h}px`);
   if (h === FULL.height) return;
   FULL.height = h;
@@ -1342,7 +1399,7 @@ function setOpenH(h) {
 }
 // an open sheet (a table's opened row) grows the panel to fit all of it (Dec 2026, Enes's pick A), then the panel goes back
 const sheetH = () => { const td = [...document.querySelectorAll(".t tr.dx>td")].find((x) => x.offsetParent); return td ? td.scrollHeight + 56 : 0; };
-function fitH() { if (mode === "notch" && isOpen) setOpenH(Math.max(OH[hKey()] || Math.min(AUTO_MAX_H, contentH() || MIN_H), sheetH())); }
+function fitH() { if (mode === "notch" && isOpen) setOpenH(Math.max(OH[hKey()] || Math.min(AUTO_MAX_H, contentH() || minH()), sheetH())); }
 let fitT = 0;
 const fitSoon = () => { clearTimeout(fitT); fitT = setTimeout(fitH, 120); };
 // content that loads or changes (lists, filters, rows opening) refits the tab, unless you set its height yourself
@@ -1400,6 +1457,7 @@ async function expand() {
   await place(FULL).catch(console.error);
   requestAnimationFrame(fitH);
   morph(true);
+  setTimeout(headCheck, 450); // after the morph has placed the header
   if (Date.now() - fullAt > 5000) fast();
   if (Date.now() - slowAt > 60000) slow();
   revalidate(); // opening the notch refreshes what went stale while it was closed
@@ -1493,6 +1551,12 @@ async function dbCards() {
   if (m !== cardsDbAt) try { cardsDb = JSON.parse((await DB("--cards")).out) || {}; cardsDbAt = m; } catch {}
   return cardsDb;
 }
+// Mark as viewed (Enes's ask, Dec 2026): a wait that only tells you something (a PR opened) leaves the bell once viewed;
+// questions and requests stay until they're answered
+const waitSeen = new Set(JSON.parse(store.get("pc-wait-seen") || "[]"));
+const viewable = (x) => !x.qs && !x.act;
+const SEEN_SVG = svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>');
+const seenBtn = (attr, id) => `<button class="ib nseen" ${attr}="${esc(id)}" title="Mark as viewed" aria-label="Mark as viewed">${SEEN_SVG}</button>`;
 async function loadWaits() {
   const rd = async (n) => { try { return JSON.parse(await desktop.fs.readFile(TD_FILE(n), "utf8")); } catch { return {}; } };
   const [cards, mb, mem] = await Promise.all([dbCards(), rd("muhobot.json"), rd("assistant-memory.json")]), w = [], now = Date.now() / 1000;
@@ -1512,12 +1576,14 @@ async function loadWaits() {
     if (c.pr && c.pr_at && now - c.pr_at < 86400) w.push({ id: `pr${k}`, rank: 3, at: c.pr_at, icon: "merge", where: "the pull request", chip: `#${k.slice(0, 5)} · PR`,
       title: `#${k} opened a pull request`, sub: c.pr.replace("https://github.com/", ""), link: c.pr });
   }
-  waits = w.sort((a, b) => a.rank - b.rank || (b.at || 0) - (a.at || 0));
+  for (const id of waitSeen) if (!w.some((x) => x.id === id)) waitSeen.delete(id);
+  store.set("pc-wait-seen", JSON.stringify([...waitSeen]));
+  waits = w.filter((x) => !waitSeen.has(x.id)).sort((a, b) => a.rank - b.rank || (b.at || 0) - (a.at || 0));
   const mbn = (mb.pending || []).length + (mem.pending || []).length; if ($("n-mb")) $("n-mb").textContent = mbn || "";
   const box = document.querySelector("#notch .inbox");
   renderPill(); if (box && !box.contains(document.activeElement)) waitInbox(true);  // not while you type an answer
 }
-const waitBell = () => `<button class="ib wbell" data-wait title="${bellN() ? `${waits.length} waiting on you, ${unseen().length} new` : "Nothing new"}" aria-label="Waiting on you: ${waits.length}, new: ${unseen().length}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21a2 2 0 004 0"/></svg>${bellN() ? `<em>${bellN()}</em>` : ""}</button>`;
+const waitBell = () => `<button class="ib wbell" data-wait title="Click for all notifications · ${bellN() ? `${waits.length} waiting on you, ${unseen().length} new` : "Nothing new"}" aria-label="Waiting on you: ${waits.length}, new: ${unseen().length}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21a2 2 0 004 0"/></svg>${bellN() ? `<em>${bellN()}</em>` : ""}</button>`;
 function waitInbox(show) {
   let m = document.querySelector("#notch .inbox");
   if (!show) { inboxHover = false; markSeen(inboxNew); inboxNew = []; return m?.remove(); }
@@ -1527,13 +1593,22 @@ function waitInbox(show) {
   inboxNew = [...new Set([...inboxNew, ...news.map((n) => n.id)])]; // what it showed counts as seen once it closes
   m.innerHTML = `<h5>Waiting on you <span>${waits.length + news.length || ""}</span></h5>${!waits.length && !news.length ? `<p class="meta" style="margin:4px 8px 8px">Nothing right now. Claude's questions for you, task requests from Slack, Slack questions waiting on replies, tasks that ended without a PR, new pull requests and new notifications show up here.</p>`
     : (mine.length ? `<h5>Your questions</h5>${mine.map((x) => `<div class="wq" data-wid="${esc(x.id)}"><span><b>${esc(x.title)}</b><small> · ${esc(x.sub)}</small></span>${x.qs.map((y, i) => `<label>${i + 1}. ${esc(y.q)}<textarea data-qa="${esc(x.id)}:${i}" rows="2" placeholder="Your answer (leave empty to skip)"></textarea></label>`).join("")}<span class="bt"><button class="sm go" data-wsend="${esc(x.id)}">Send answers</button></span></div>`).join("")}${rest.length ? "<h5>Other</h5>" : ""}` : "")
-    + rest.map((x) => `<div class="wi" data-wid="${esc(x.id)}">${railIcon(x.icon)}<span><b>${esc(x.title)}</b><small>${esc(x.sub)}</small></span><span class="bt">${x.link ? `<button class="sm" data-wopen="${esc(x.link)}">Open</button>` : ""}${x.act ? `<button class="sm go" data-wact="${esc(x.id)}">${esc(x.act[0])}</button>` : ""}</span></div>`).join("")}`;
-  m.insertAdjacentHTML("beforeend", `${news.length ? `<h5>New</h5>${news.map((n) => `<div class="wi nw" data-nid="${esc(n.id)}">${noteIcon(n)}<span><b>${esc(n.text)}</b><small>${esc(noteSrcName(n.src))} · ${ago(n.at * 1000)}</small></span><span class="bt">${noteBtn(n)}</span></div>`).join("")}` : ""}<button class="sm nall" data-nall>All notifications</button>`);
+    + rest.map((x) => `<div class="wi" data-wid="${esc(x.id)}">${railIcon(x.icon)}<span><b>${esc(x.title)}</b><small>${esc(x.sub)}</small></span><span class="bt">${viewable(x) ? seenBtn("data-wseen", x.id) : ""}${x.link ? `<button class="sm" data-wopen="${esc(x.link)}">Open</button>` : ""}${x.act ? `<button class="sm go" data-wact="${esc(x.id)}">${esc(x.act[0])}</button>` : ""}</span></div>`).join("")}`;
+  m.insertAdjacentHTML("beforeend", `${news.length ? `<h5>New</h5>${news.map((n) => `<div class="wi nw" data-nid="${esc(n.id)}">${noteIcon(n)}<span><b>${esc(n.text)}</b><small>${esc(noteSrcName(n.src))} · ${ago(n.at * 1000)}</small></span><span class="bt">${seenBtn("data-nseen", n.id)}${noteBtn(n)}</span></div>`).join("")}` : ""}<button class="sm nall" data-nall>All notifications</button>`);
   for (const t of m.querySelectorAll("textarea[data-qa]")) t.value = typed[t.dataset.qa] || "";
 }
 document.addEventListener("click", (e) => {
   if (e.target.closest("#notch .inbox")) inboxHover = false; // a click inside a hover preview keeps it open
-  if (e.target.closest("[data-wait]")) { e.stopPropagation(); const o = !!document.querySelector("#notch .inbox"); if (o && inboxHover) { inboxHover = false; return; } return waitInbox(!o); }
+  const sn = e.target.closest("[data-nseen],[data-wseen]");
+  if (sn) {
+    e.stopImmediatePropagation();
+    if (sn.dataset.wseen) { waitSeen.add(sn.dataset.wseen); store.set("pc-wait-seen", JSON.stringify([...waitSeen])); waits = waits.filter((x) => x.id !== sn.dataset.wseen); renderPill(); }
+    else markSeen([sn.dataset.nseen]);
+    if (document.querySelector("#notch .inbox")) waitInbox(true);
+    return;
+  }
+  if (e.target.closest("[data-wait]")) { e.stopPropagation(); return openNotes(); }
+  const ni = e.target.closest("#notch .inbox .wi.nw[data-nid]"); if (ni && !e.target.closest("button")) { e.stopPropagation(); return openNotes(ni.dataset.nid); }
   const o = e.target.closest("[data-wopen]"); if (o) return sh(`open ${q(o.dataset.wopen)}`);
   const sd = e.target.closest("[data-wsend]"); if (sd) { const x = waits.find((w) => w.id === sd.dataset.wsend); if (x) busyBtn(sd, async () => {
     const answers = x.qs.map((_, i) => document.querySelector(`#notch .inbox textarea[data-qa="${CSS.escape(`${x.id}:${i}`)}"]`)?.value || "");
@@ -1545,13 +1620,16 @@ document.addEventListener("click", (e) => {
 });
 // Notifications (Enes's pick B, Dec 2026, design/notifications-options.html): every notify() in the scripts, and each finished
 // job you flag, is a line in dev-notch/notifications.jsonl ({id, at, src, text, go}). Each source has a level in config.json
-// notify.<src>: off, app (logged only) or banner (also a macOS banner). Script sources default to banner (as before), jobs to off.
+// notify.<src>: off or app. No macOS banners (Dec 2026): osascript's belong to Script Editor, so a click opened it. A saved "banner" reads as app.
 // New ones flash in the closed bar and count on the bell; the bell's hover preview and its list mark what they showed as seen
 // once they close (seen is per id, localStorage pc-note-seen). The tab keeps the last 500.
 const NOTE_STAMP = () => TD_FILE("notes.stamp"); // notchdb touches it on each notification: one stat per poll, no database read
 const DB = (args, input) => sh(`${input === undefined ? "" : `printf %s ${q(input)} | `}${q(`${BIN}/notchdb.py`)} ${args}`, 30000);
-const NOTE_SRC = { tasks: ["Claude tasks", "claude"], assistant: ["Slack assistant", "todo"], "todo-rules": ["To-do automations", "todo"], "todo-digest": ["To-do digest", "todo"] };
-const noteLv = (k) => CFG?.notify?.[k] || (NOTE_SRC[k] ? "banner" : "off");
+const NOTE_SRC = { tasks: ["Claude tasks", "claude"], github: ["GitHub", "merge"], assistant: ["Slack assistant", "todo"], "todo-rules": ["To-do automations", "todo"], "todo-digest": ["To-do digest", "todo"], vercel: ["Deployments", "vercel"] };
+const NOTE_HINT = { tasks: "PRs opened, Claude's questions, fix rounds and tasks that ended without a PR", github: "Merges by your automations, auto-merges that ended, automatic release PRs and Claude's verdicts",
+  assistant: "Task and memory requests waiting for you", "todo-rules": "When a to-do automation acts", "todo-digest": "The morning digest", vercel: "When the Vercel CLI's sign-in has expired" };
+const NOTE_QUIET = new Set(["card-flow", "automerge"]); // jobs whose news comes through their own source
+const noteLv = (k) => { const v = CFG?.notify?.[k] || (NOTE_SRC[k] ? "app" : "off"); return v === "banner" ? "app" : v; };
 const noteSrcName = (k) => NOTE_SRC[k]?.[0] || k;
 const noteJob = (k) => jobs.find((j) => jobName(j) === k);
 const noteKey = (j) => (jobName(j) === "card-flow" ? "tasks" : jobName(j)); // card-flow's sheet sets the Claude tasks level
@@ -1565,8 +1643,8 @@ async function loadNotes() {
   const st = await desktop.fs.stat(NOTE_STAMP()).catch(() => null);
   if (st && st.mtimeMs === noteAt) return;
   noteAt = st?.mtimeMs || -1;
-  // on Mondays (switch: config notify_clear, on by default, Enes's ask Dec 2026) drop what you saw before Monday; past 1000 keep 500
-  const mon = mondayMs();
+  // on the clearing day (config notify_clear, on by default; notify_clear_day 0-6, Monday by default; Enes's asks Dec 2026) drop what you saw before it; past 1000 keep 500
+  const mon = clearDayMs();
   if (CFG && CFG.notify_clear !== false && +(store.get("pc-note-clear") || 0) < mon) {
     store.set("pc-note-clear", String(Date.now()));
     const r = await DB(`--notes-trim ${Math.floor(mon / 1000)}`, JSON.stringify([...noteSeen]));
@@ -1581,7 +1659,8 @@ async function loadNotes() {
   noteBadge(); renderPill(); renderNotes();
   if (document.querySelector("#notch .inbox")) waitInbox(true);
 }
-const mondayMs = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return +d; };
+const clearDay = () => (Number.isInteger(CFG?.notify_clear_day) ? CFG.notify_clear_day : 1);
+const clearDayMs = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() - clearDay() + 7) % 7)); return +d; }; // the last clearing day, today included
 function noteBadge() { if ($("n-nt")) $("n-nt").textContent = unseen().length || ""; }
 function markSeen(ids) {
   ids = ids.filter((id) => !noteSeen.has(id)); if (!ids.length) return;
@@ -1591,7 +1670,7 @@ function markSeen(ids) {
   noteBadge(); renderPill(); renderNotes();
 }
 // what a notification's button does: go is "cards:<short>", "todo:<pane>", "jobs:<label>" or "clean"
-const noteAct = (n) => { const k = (n.go || "").split(":")[0]; return { cards: "Open task", todo: n.go === "todo:act" ? "Open Activity" : "Open to-dos", jobs: "Open job", clean: "Cleanup now" }[k] || (https(n.link) ? "Open" : ""); };
+const noteAct = (n) => { const k = (n.go || "").split(":")[0]; return { cards: "Open task", todo: n.go === "todo:act" ? "Open Activity" : "Open to-dos", jobs: "Open job", clean: "Cleanup now", merge: n.go === "merge:rel" ? "Open Releases" : "Open in Pull requests" }[k] || (https(n.link) ? "Open" : ""); };
 const noteBtn = (n) => (noteAct(n) ? `<button class="sm" data-ngo="${esc(n.id)}">${noteAct(n)}</button>` : "");
 async function noteGo(n) {
   markSeen([n.id]); waitInbox(false);
@@ -1601,14 +1680,26 @@ async function noteGo(n) {
   await expand();
   if (k === "cards") { showView("cards"); cfOpen = a; renderCards(); }
   else if (k === "todo") { showView("todo"); showTdPane(a); }
+  else if (k === "vercel") showView("vercel");
   else if (k === "jobs") { showView("jobs"); expanded = a; renderJobs(); showLog().catch(() => {}); }
+  else if (k === "merge") {
+    const m = (n.link || "").match(/github\.com\/([^/]+\/[^/]+)\/pull\/(\d+)/);
+    showView("merge"); if (a === "prs" && m) prOpen = `${m[1]}#${m[2]}`; showAmPane(a || "prs");
+  }
 }
+// the bell and a notification go to the Notifications page (Enes's ask, Dec 2026: hover previews, a click goes to the details)
+async function openNotes(id) {
+  waitInbox(false); await expand();
+  if (id) { noteSrc = "all"; ntOpen = id; markSeen([id]); }
+  showView("inbox"); renderNotes(); requestAnimationFrame(fitH);
+}
+let ntOpen = "";
 // a flagged job that ran since the last look (its heartbeat or log moved and it isn't running) gets a "finished" line
 async function noteJobs(list) {
   const last = JSON.parse(store.get("pc-note-jobs") || "{}"); let ch = false;
   for (const j of list) {
     const k = jobName(j);
-    if (k === "card-flow" || NOTE_SRC[k] || j.state === "running" || !j.lastLog || last[k] === j.lastLog) continue; // those notify themselves
+    if (NOTE_QUIET.has(k) || NOTE_SRC[k] || j.state === "running" || !j.lastLog || last[k] === j.lastLog) continue; // those notify themselves
     const ran = last[k] && j.lastLog > last[k]; last[k] = j.lastLog; ch = true;
     if (ran && noteLv(k) !== "off") await jobDone(j, k);
   }
@@ -1624,49 +1715,71 @@ async function jobDone(j, k) {
   else if (j.interval) return; // an interval job with nothing to say would notify every few minutes
   else text += ", nothing new";
   await DB("--notify", JSON.stringify({ src: k, text, go }));
-  if (noteLv(k) === "banner") sh(`osascript -e ${q(`display notification ${JSON.stringify(text.slice(0, 200))} with title "Dev Notch"`)}`);
   await loadNotes();
 }
 // the sources: Everything, the scripts' own, then every job Dev Notch made (card-flow's lines come as Claude tasks)
 function noteSources() {
   const out = [{ k: "all", name: "Everything", icon: railIcon("inbox") }, ...Object.entries(NOTE_SRC).map(([k, [name, ic]]) => ({ k, name, icon: railIcon(ic) })),
-    ...jobs.filter((j) => jobName(j) !== "card-flow" && !NOTE_SRC[jobName(j)]).map((j) => ({ k: jobName(j), name: jobName(j).replace(/^claude-/, ""), icon: jobIcon(j), job: true }))];
+    ...jobs.filter((j) => !NOTE_QUIET.has(jobName(j)) && !NOTE_SRC[jobName(j)]).map((j) => ({ k: jobName(j), name: jobName(j).replace(/^claude-/, ""), icon: jobIcon(j), job: true }))];
   for (const n of notes) if (!out.some((s) => s.k === n.src)) out.push({ k: n.src, name: n.src, icon: railIcon("jobs") });
   return out;
 }
-const NOTE_LV = [["off", "Off"], ["app", "In Dev Notch"], ["banner", "+ macOS banner"]];
+const NOTE_LV = [["off", "Off"], ["app", "In Dev Notch"]];
 function renderNotes() {
   if (view !== "inbox") return;
   const srcs = noteSources(), cur = srcs.find((x) => x.k === noteSrc) || srcs[0];
   const item = (x) => { const c = x.k === "all" ? unseen().length : unseen().filter((n) => n.src === x.k).length;
-    return `<button class="nsi${x.k === cur.k ? " on" : ""}" data-nsrc="${esc(x.k)}" role="option" aria-selected="${x.k === cur.k}">${x.icon}<span>${esc(x.name)}</span><em${c ? ' class="c"' : ""}>${c || (x.k !== "all" && noteLv(x.k) === "off" ? "off" : "")}</em></button>`; };
+    return `<button class="nsi${x.k === cur.k ? " on" : ""}" data-nsrc="${esc(x.k)}" title="${esc(x.name)}" role="option" aria-selected="${x.k === cur.k}">${x.icon}<span>${esc(x.name)}</span><em${c ? ' class="c"' : ""}>${c || (x.k !== "all" && noteLv(x.k) === "off" ? "off" : "")}</em></button>`; };
   const js = srcs.filter((x) => x.job), own = srcs.filter((x) => !x.job);
-  $("nt-src").html = own.map(item).join("") + (js.length ? `<div class="nsh">Jobs</div>${js.map(item).join("")}` : "")
-    + `<label class="fchk nsf" title="Every Monday, notifications you saw before then are deleted; new ones stay"><input type="checkbox" data-nclear ${CFG?.notify_clear !== false ? "checked" : ""}><span>Clear viewed on Mondays</span></label>`;
+  $("nt-src").html = own.map(item).join("") + (js.length ? `<div class="nsh">Jobs</div>${js.map(item).join("")}` : "");
   const mine = notes.filter((n) => cur.k === "all" || n.src === cur.k), list = mine.filter((n) => found("inbox", n.text, noteSrcName(n.src)));
   const nNew = mine.filter((n) => !noteSeen.has(n.id)).length;
   // two rows: the source and its count with Mark all read, then (not for Everything) how it notifies you
-  $("nt-lv").html = `<div class="nlr"><b>${esc(cur.name)}</b><span>${nNew ? `${nNew} new` : "All seen"}</span><span class="sp"></span>${nNew ? `<button class="sm" data-nread>Mark all read</button>` : ""}</div>${cur.k === "all" ? ""
-    : `<div class="nlr"><small>Notify${cur.job ? " when it finishes" : ""}</small><span class="og" role="radiogroup" aria-label="Notify">${NOTE_LV.map(([v, t]) => ob("r", `data-nlv="${v}"`, noteLv(cur.k) === v, t)).join("")}</span></div>`}`;
+  $("nt-lv").html = `<div class="nlr"><b>${esc(cur.name)}</b><span>${nNew ? `${nNew} new` : "All seen"}${cur.k !== "all" ? ` · ${esc((NOTE_LV.find(([v]) => v === noteLv(cur.k)) || NOTE_LV[0])[1])}` : ""}</span><span class="sp"></span>${nNew ? `<button class="sm" data-nread>Mark all read</button>` : ""}<button class="sm" data-nset>Settings</button></div>`;
   fbar("nt-bar", "inbox", fq("inbox"), mine.length);
   const day = (n) => { const t = new Date(); t.setHours(0, 0, 0, 0); return n.at * 1000 >= +t ? "today" : n.at * 1000 >= +t - 86400000 ? "yday" : "older"; };
-  const row = (n) => `<tr class="r${noteSeen.has(n.id) ? "" : " unread"}" data-nid="${esc(n.id)}"><td class="x"><div class="nrow"><span class="ndot"></span><span class="ji">${noteIcon(n)}</span><span class="ntx" title="${esc(n.text)}">${esc(n.text)}${cur.k === "all" ? `<small>${esc(noteSrcName(n.src))}</small>` : ""}</span></div></td><td class="tm">${ago(n.at * 1000)}</td><td>${noteBtn(n)}</td></tr>`;
+  const row = (n) => `<tr class="r${noteSeen.has(n.id) ? "" : " unread"}" data-key="${esc(n.id)}" data-nid="${esc(n.id)}"><td class="x"><div class="nrow"><span class="ndot"></span><span class="ji">${noteIcon(n)}</span><span class="ntx" title="${esc(n.text)}">${esc(n.text)}${cur.k === "all" ? `<small>${esc(noteSrcName(n.src))}</small>` : ""}</span></div></td><td class="tm">${ago(n.at * 1000)}</td><td class="nact">${noteSeen.has(n.id) ? "" : seenBtn("data-nseen", n.id)}${noteBtn(n)}</td></tr>`
+    + (ntOpen === n.id ? `<tr class="dx" data-key="d${esc(n.id)}"><td colspan="3"><p class="ntfull">${esc(n.text)}</p><div class="ukv"><span>From</span>${esc(noteSrcName(n.src))}<span>When</span>${new Date(n.at * 1000).toLocaleString()} · ${ago(n.at * 1000)}
+      <span>Notifies</span>${esc((NOTE_LV.find(([v]) => v === noteLv(n.src)) || NOTE_LV[0])[1])}</div>
+      <div class="jbtns">${noteBtn(n)}${https(n.link) && noteAct(n) !== "Open" ? `<button class="sm" data-nlink="${esc(n.link)}">Open on GitHub</button>` : ""}<span style="flex:1"></span>${noteSeen.has(n.id) ? "" : `<button class="sm" data-nseen="${esc(n.id)}">Mark as viewed</button>`}<button class="sm" data-nset>Notification settings</button></div></td></tr>` : "");
   $("nt").html = !mine.length ? `<p class="msg">${cur.k === "all" ? "No notifications yet. Claude tasks, the Slack assistant, to-do automations and the jobs you switch on here show up as they happen."
       : noteLv(cur.k) === "off" ? `${esc(cur.name)} doesn't notify you. Pick In Dev Notch to keep a line here${cur.job ? " each time it finishes" : ""}.` : `Nothing from ${esc(cur.name)} yet.`}</p>`
     : !list.length ? `<p class="msg">Nothing matches the search.</p>`
     : `<table class="t"><thead><tr><th>Notification</th><th class="tm">When</th><th><span class="sr">Actions</span></th></tr></thead>${grouped("inbox", list, day, [["today", "Today"], ["yday", "Yesterday"], ["older", "Earlier"]], 3, row)}</table>`;
 }
 RERENDER.inbox = renderNotes;
-document.addEventListener("change", async (e) => {
-  if (!e.target.matches?.("[data-nclear]") || !CFG) return;
-  CFG.notify_clear = e.target.checked; const r = await saveConfig();
-  say(r.code ? "Couldn't save it" : e.target.checked ? "Viewed notifications clear every Monday" : "Viewed notifications stay until you clear them", !!r.code);
+// Settings > Notifications (moved from the Notifications page, Enes's ask, Dec 2026): each source's level, and keeping
+function renderNotifySet() {
+  const el = $("set-notify"); if (!el) return;
+  const lv = (k) => `<div class="fc og" role="radiogroup" aria-label="Notify">${NOTE_LV.map(([v, t]) => ob("r", `data-nset-lv="${esc(k)}:${v}"`, noteLv(k) === v, t)).join("")}</div>`;
+  const row = (k, name, hint) => `<div class="frow"><div class="fl"><b>${esc(name)}</b><small>${esc(hint)}</small></div>${lv(k)}</div>`;
+  const js = jobs.filter((j) => !NOTE_QUIET.has(jobName(j)) && !NOTE_SRC[jobName(j)]);
+  el.html = `<p class="meta nsetp">Off keeps nothing; In Dev Notch keeps a line on the bell and flashes new ones in the notch bar.</p>`
+    + fsec("Dev Notch", Object.entries(NOTE_SRC).map(([k, [name]]) => row(k, name, NOTE_HINT[k] || "")).join(""))
+    + (js.length ? fsec("Jobs", js.map((j) => row(jobName(j), jobName(j).replace(/^claude-/, ""), j.interval ? "When a run has news" : "When it finishes")).join("")) : "")
+    + fsec("Keeping", `<div class="frow"><div class="fl"><b>Clear viewed weekly</b><small>Every ${DAYS[clearDay()]}, notifications you saw before then are deleted; new ones stay</small></div><div class="fc og nsetday">${ob("c", "data-nset-clear", CFG?.notify_clear !== false, "On")}<select data-nset-day aria-label="Clearing day" ${CFG?.notify_clear === false ? "disabled" : ""}>${DAYS.map((d, i) => `<option value="${i}"${i === clearDay() ? " selected" : ""}>${d}</option>`).join("")}</select></div></div>`);
+}
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-nset-lv],[data-nset-clear]"); if (!b || !CFG) return;
+  if (b.dataset.nsetLv) {
+    const [k, v] = b.dataset.nsetLv.split(":"), was = noteLv(k);
+    return optimistic(`nlv:${k}`, () => { CFG.notify = { ...(CFG.notify || {}), [k]: v }; }, async () => !(await saveConfig()).code, () => { CFG.notify = { ...(CFG.notify || {}), [k]: was }; }, () => { renderNotifySet(); renderNotes(); });
+  }
+  const on = CFG.notify_clear === false;
+  optimistic("nclear", () => { CFG.notify_clear = on; }, async () => !(await saveConfig()).code, () => { CFG.notify_clear = !on; }, renderNotifySet);
 });
+document.addEventListener("change", (e) => {
+  if (!e.target.matches?.("[data-nset-day]") || !CFG) return;
+  const v = +e.target.value, was = CFG.notify_clear_day;
+  store.set("pc-note-clear", String(Date.now())); // a new day starts counting from now, not from the last clearing
+  optimistic("nclearday", () => { CFG.notify_clear_day = v; }, async () => !(await saveConfig()).code, () => { CFG.notify_clear_day = was; }, renderNotifySet);
+});
+
 // the bell's preview in the closed bar: what waits on you, then what's new (what it shows is seen once it closes)
 function notePreview() {
   const news = unseen().slice(0, 4), w = waits.slice(0, 3); tipNew = news.map((n) => n.id);
-  if (!w.length && !news.length) return "<small>Nothing new · click for the bell</small>";
-  return `${w.length ? `<h6>Waiting on you · ${waits.length}</h6>${w.map((x) => `<p>${railIcon(x.icon)}<span>${esc(x.title)}</span></p>`).join("")}` : ""}${news.length ? `<h6>New · ${unseen().length}</h6>${news.map((n) => `<p>${noteIcon(n)}<span>${esc(n.text)}</span><i>${ago(n.at * 1000)}</i></p>`).join("")}` : ""}<small>Click to open</small>`;
+  if (!w.length && !news.length) return "<small>Nothing new · click for all notifications</small>";
+  return `${w.length ? `<h6>Waiting on you · ${waits.length}</h6>${w.map((x) => `<p>${railIcon(x.icon)}<span>${esc(x.title)}</span></p>`).join("")}` : ""}${news.length ? `<h6>New · ${unseen().length}</h6>${news.map((n) => `<p>${noteIcon(n)}<span>${esc(n.text)}</span><i>${ago(n.at * 1000)}</i></p>`).join("")}` : ""}<small>Click for all notifications</small>`;
 }
 // the open header's bell shows its list on hover and hides it when the pointer leaves; a click keeps it open
 function bellHover(on) {
@@ -1674,21 +1787,22 @@ function bellHover(on) {
   clearTimeout(inboxT);
   const open = !!document.querySelector("#notch .inbox");
   if (on && !open) inboxT = setTimeout(() => { inboxHover = true; waitInbox(true); }, 250);
-  else if (!on && open && inboxHover) inboxT = setTimeout(() => waitInbox(false), 350);
+  else if (!on && open && inboxHover) inboxT = setTimeout(() => { if (!document.querySelector("#notch .inbox")?.contains(document.activeElement)) waitInbox(false); }, 350); // not while you type an answer
 }
-document.addEventListener("mouseover", (e) => { if (!desktop?.native && (isOpen || mode !== "notch")) bellHover(!!e.target.closest?.("[data-wait],#notch .inbox")); });
+document.addEventListener("mouseover", (e) => { if ((!desktop?.native || mode === "window") && (isOpen || mode !== "notch")) bellHover(!!e.target.closest?.("[data-wait],#notch .inbox")); });
 document.addEventListener("click", async (e) => {
   const g = e.target.closest("[data-ngo]"); if (g) { e.stopPropagation(); const n = notes.find((x) => x.id === g.dataset.ngo); return n && noteGo(n); }
   if (e.target.closest("[data-nall]")) { waitInbox(false); return showView("inbox"); }
   const sr = e.target.closest("[data-nsrc]"); if (sr) { noteSrc = sr.dataset.nsrc; renderNotes(); return subTab(); }
-  const lv = e.target.closest("[data-nlv]"); if (lv && CFG) { CFG.notify = { ...(CFG.notify || {}), [noteSrc]: lv.dataset.nlv }; renderNotes(); const r = await saveConfig(); return r.code && say("Couldn't save the notify setting", true); }
   if (e.target.closest("[data-nread]")) return markSeen(notes.filter((n) => noteSrc === "all" || n.src === noteSrc).map((n) => n.id));
-  const tr = e.target.closest("#nt tr[data-nid]"); if (tr) markSeen([tr.dataset.nid]);
+  if (e.target.closest("[data-nset]")) { showView("settings"); return showSetTab("notify"); }
+  const nl = e.target.closest("[data-nlink]"); if (nl && https(nl.dataset.nlink)) return sh(`open ${q(nl.dataset.nlink)}`);
+  const tr = e.target.closest("#nt tr.r[data-nid]"); if (tr && !e.target.closest("button")) { ntOpen = ntOpen === tr.dataset.nid ? "" : tr.dataset.nid; markSeen([tr.dataset.nid]); renderNotes(); requestAnimationFrame(fitH); }
 });
 function tipFor(k) {
   if (k === "spotify") return sp.state === "off" ? "Spotify isn't open · click to open the player" : `${$("pnp").title} · click to ${sp.state === "playing" ? "pause" : "play"}`;
   if (k === "awake") return `Keep awake is ${awake.length ? "on" : "off"} · click to turn it ${awake.length ? "off" : "on"}`;
-  if (k === "wait") return waits.length ? `${waits.length} thing${waits.length > 1 ? "s" : ""} waiting on you · click to see them` : "Nothing is waiting on you";
+  if (k === "wait") return waits.length ? `${waits.length} thing${waits.length > 1 ? "s" : ""} waiting on you · click for all notifications` : "Nothing is waiting on you";
   const t = $("pl").querySelector(`[data-pk="${k}"] [title]`)?.title || $("pright").querySelector(`[data-pk="${k}"] [title]`)?.title || PILL_ITEMS[k];
   return `${t} · click to open ${{ claude: "Claude", tasks: "Tasks", jobs: "Jobs", servers: "Servers" }[k]}`;
 }
@@ -1715,7 +1829,7 @@ function hideTip(seen = true) {
 async function pillClick(k, el) {
   hideTip(k !== "wait");
   if (k === "awake") return desktop?.fs && busyBtn(el, toggleAwake).then(renderPill);
-  if (k === "wait") { await expand(); return waitInbox(true); }
+  if (k === "wait") return openNotes();
   if (k === "spotify" && sp.state !== "off") { sp.state = sp.state === "playing" ? "paused" : "playing"; spAt = Date.now(); renderSpotify(); renderPill(); return spCmd("playpause"); }
   await expand();
   showView(PILL_GO[k] || "music");
@@ -2192,8 +2306,8 @@ function renderSvcs() {
   const list = [...rows.sort((a, b) => !!b.run.length - !!a.run.length), ...other];
   $("devs").html = !list.length ? (svcAt ? `<p class="msg">Nothing to run in ${esc(PROJ.replace(home, "~"))}: no package.json with a dev script or compose file.</p>` : skel("Service|Status|Port:tm|a"))
     : `<div class="strip"><span><b>${devs.length}</b> running · ${svcs.length} services in ${esc(PROJ.replace(home, "~"))}</span><span class="sp"></span><button class="sm" data-sv="rescan">Rescan</button></div>
-    <table class="t"><thead><tr><th>Service</th><th>Status</th><th class="tm">Port</th><th><span class="sr">Actions</span></th></tr></thead>
-    ${grouped("dev", list, (x) => x.d ? "~other" : x.s.repo, [["~other", "Other running servers"]].concat(svcRepos(rows).map((r) => [r, r])), 4, row)}</table>`;
+    <div><table class="t"><thead><tr><th>Service</th><th>Status</th><th class="tm">Port</th><th><span class="sr">Actions</span></th></tr></thead>
+    ${grouped("dev", list, (x) => x.d ? "~other" : x.s.repo, [["~other", "Other running servers"]].concat(svcRepos(rows).map((r) => [r, r])), 4, row)}</table></div>`;
 }
 // Servers' repo order (Dec 2026): repos with something running, then the ones worked in most recently
 const svcRepos = (rows) => { const up = new Set(rows.filter((x) => x.run.length).map((x) => x.s.repo));
@@ -2230,12 +2344,20 @@ $("devs").addEventListener("click", (e) => {
    run by the built-in automerge job, free). Panes: Automations | Pull requests | Log, and New automation (a step-by-step quiz).
    Rules sit in dev-notch/automerge.json; --check shows what each open PR still waits for, merging nothing. */
 const AMF = () => `${home}/Library/Application Support/dev-notch/automerge.json`;
+async function loadGh() {
+  if (amGh && !amGh.error) return amGh;
+  const r = await sh(`gh api 'user/repos?per_page=100&sort=pushed&affiliation=owner,collaborator,organization_member' --paginate --jq '.[] | select(.archived | not) | [.full_name, .pushed_at, .private] | @tsv'`, 60000);
+  return (amGh = r.code !== 0 ? { error: /auth|login/i.test(r.err) ? "gh isn't signed in: run gh auth login in Terminal." : (r.err || "Couldn't read your GitHub repos").trim().slice(0, 200) }
+    : r.out.trim().split("\n").filter(Boolean).map((l) => { const [repo, at, priv] = l.split("\t"); return { repo, at, priv: priv === "true" }; }));
+}
 let amGh = null; // repos your GitHub account can reach (gh), newest push first: [{repo, at, priv}] or {error}
+let amRel = [], relData = null, relAt = 0, relBusy = "", relArm = "", relArmT = 0;
+let amLoaded = false;
 let amRules = [], amCheck = {}, amAt = 0, amDel = null, amDelT = 0, amOpen = null, amPane = store.get("pc-am-pane") || "rules", amQ = null, amStatuses = null;
 async function loadAM() {
   if (!desktop?.fs) return; // the view can open before boot has the desktop API; renderAmJob loads it once it does
   amAt = Date.now();
-  const read = async () => { try { amRules = JSON.parse(await desktop.fs.readFile(AMF(), "utf8")).rules || []; } catch { amRules = []; } };
+  const read = async () => { try { const o = JSON.parse(await desktop.fs.readFile(AMF(), "utf8")); amRules = o.rules || []; amRel = o.releases || []; } catch { amRules = []; } amLoaded = true; };
   await read(); renderAM();
   const r = await sh(`${q(BIN + "/automerge.py")} --check`, 120000);
   try { const o = JSON.parse(r.out); amCheck = o.error ? { error: o.error } : Object.fromEntries(o.map((x) => [x.id, x])); }
@@ -2248,9 +2370,12 @@ function showAmPane(k) {
   for (const p of document.querySelectorAll("[data-app]")) p.hidden = p.dataset.app !== k;
   if (k === "new" && !amQ) amQ = { step: "repo" };
   if (k === "log") loadAmLog();
+  if (k === "rel" && Date.now() - relAt > 120000) loadRel();
+  if (k === "prs" && Date.now() - prAt > 120000) loadPulls();
   renderAM(); requestAnimationFrame(fitH);
 }
 const amCond = (r) => [r.card && `card ${r.card}`, r.checks && "checks pass", r.reviewed && "reviewed", r.head && `branch ${r.head}`, r.authors?.length && `by ${r.authors.join(", ")}`, r.label && `label ${r.label}`].filter(Boolean).join(" · ") || "any PR";
+const amActs = (r) => [r.merge !== false && "merges", r.reviewers?.length && `asks ${r.reviewers.map((x) => (x === "@copilot" ? "Copilot" : x)).join(", ")}`, r.labels && "labels by type", r.update && "updates branches"].filter(Boolean).join(" · ") || "nothing yet";
 const amOpt = (v, cur, t) => `<option value="${esc(v)}" ${v === cur ? "selected" : ""}>${esc(t)}</option>`;
 const amReady = (r) => amCheck[r.id]?.prs?.filter((p) => !p.waits.length).length || 0;
 function amWord(r, c) {
@@ -2313,7 +2438,7 @@ function amDetail(r, c) {
   const row = (k, label, hint, ctl) => `<div class="frow${v[k]?.[0] === "err" ? " bad" : ""}" data-f="${k}"><div class="fl"><b>${label}</b>${hint ? `<small>${hint}</small>` : ""}</div><div class="fc">${ctl}</div>${msg(k)}</div>`;
   const cb = (k, src, val, ph, label, multi) => `<span class="cb"><input class="sin" data-am="${k}" data-cb="${src}:${esc(r.repo)}"${multi ? " data-multi" : ""} value="${esc(val || "")}" placeholder="${ph}" aria-label="${label}" spellcheck="false" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false"><ul class="cbl" role="listbox" hidden data-own data-keepa="hidden"></ul></span>`;
   const tick = (k, t, hint) => `<label class="frow"><span class="fl"><b>${t}</b>${hint ? `<small>${hint}</small>` : ""}</span><input type="checkbox" data-am="${k}" ${d[k] ? "checked" : ""}></label>`;
-  const prs = !c ? `<span class="dim">${amCheck.error ? "—" : "Checking…"}</span>` : c.error ? `<span class="err">${esc(c.error)}</span>`
+  const prs = !c ? (amCheck.error ? `<span class="dim">—</span>` : `<div class="skw">${[0, 1].map((i) => `<i style="width:${[70, 52][i]}%;margin:6px 0"></i>`).join("")}</div>`) : c.error ? `<span class="err">${esc(c.error)}</span>`
     : c.prs.map((p) => `<div class="ln"><span class="dot ${p.waits.length ? "" : "ok"}"></span><span class="t">${prLink(p)}</span>${https(p.url) ? qrBtn(p.url, `#${p.n} ${p.title}`) : ""}<span class="sz">${p.waits.length ? `waits for ${esc(p.waits.join(", "))}` : r.on ? "merges next run" : "ready (switched off)"}</span></div>`).join("") || `<span class="dim">None open into ${esc(r.base)}.</span>`;
   const sec = (t, body, cls = "") => `<div class="fsec"><h4>${t}</h4><div class="fgrp ${cls}">${body}</div></div>`;
   return `${m?.error ? `<p class="err">${esc(m.error)}</p>` : ""}
@@ -2321,6 +2446,10 @@ function amDetail(r, c) {
       + row("head", "Which branches", "Every PR, or branches matching a pattern like #*", cb("head", "head", d.head, "Any branch", "Only PR branches matching this pattern"))
       + row("authors", "Authors", "Only PRs by these people", cb("authors", "au", (d.authors || []).join(", "), "Anyone", "Only PRs by these authors, comma-separated", true))
       + row("label", "Label", "Only PRs with this label", cb("label", "lb", d.label, "Any", "Only PRs with this label")))}
+    ${sec("Actions", `<label class="frow"><span class="fl"><b>Merge it</b><small>When the conditions below hold</small></span><input type="checkbox" data-am="merge" ${d.merge !== false ? "checked" : ""}></label>`
+      + row("reviewers", "Ask to review", "Requested once per PR; @copilot for Copilot", cb("reviewers", "au", (d.reviewers || []).join(", "), "Nobody", "Reviewers, comma-separated", true))
+      + tick("labels", "Label by title type", "fix → bug, feat → enhancement, test → testing; only labels the repo has")
+      + tick("update", "Update branch when behind", "GitHub's Update branch, when its base moved on"))}
     ${sec("When it merges", row("card", "Trello card", "The Status its #card branch's card must have", cb("card", "st", d.card, "Any status", "Trello Status"))
       + tick("checks", "Every check passed") + tick("reviewed", "A reviewer approved it") + tick("approve", "Approve it as me if needed", "Never your own PRs: those need a teammate"))}
     ${sec("After it merges", row("method", "Merge as", "", `<select class="fsel" data-am="method" aria-label="Merge method">${amOpt("merge", d.method || "merge", "Merge commit")}${amOpt("squash", d.method, "Squash")}${amOpt("rebase", d.method, "Rebase")}</select>`)
@@ -2342,15 +2471,16 @@ function renderAmJob() {
 const amSchedJ = (r) => ({ interval: r.sched?.times ? 0 : r.sched?.every || 300, times: r.sched?.times || [], extra: [] });
 const amSchedText = (r) => schedText(amSchedJ(r));
 function renderAM() {
-  const ready = amRules.reduce((n, r) => n + (r.on ? amReady(r) : 0), 0), open = amRules.reduce((n, r) => n + (amCheck[r.id]?.prs?.length || 0), 0);
+  const ready = amRules.reduce((n, r) => n + (r.on ? amReady(r) : 0), 0), open = prData?.prs?.length || 0;
   $("n-am").textContent = ready || ""; $("n-amr").textContent = amRules.filter((r) => r.on).length || ""; $("n-amp").textContent = open || "";
   renderAmJob();
-  const markup = `${amCheck.error ? `<p class="err">${esc(amCheck.error)}</p>` : ""}${!amRules.length ? `<p class="msg">No automations yet. New automation walks you through one: a repo, the branch its PRs go into, which PRs, and when to merge them.</p>`
-    : `<table class="t"><thead><tr><th><span class="sr">On</span></th><th>Repo</th><th>Merges when</th><th>Open PRs</th><th>Status</th></tr></thead><tbody>${amRules.map((r, i) => {
+  const markup = !amLoaded ? skel("c|Repo|Does|Open PRs|Status") : `${amCheck.error ? `<p class="err">${esc(amCheck.error)}</p>` : ""}${!amRules.length ? `<p class="msg">No automations yet. New automation walks you through one: a repo, the branch its PRs go into, which PRs, and when to merge them.</p>`
+    : `<table class="t"><thead><tr><th><span class="sr">On</span></th><th>Repo</th><th>Does</th><th>Open PRs</th><th>Status</th></tr></thead><tbody>${amRules.map((r, i) => {
       const c = amCheck[r.id], open = amOpen === r.id, n = c?.prs?.length || 0, ok = amReady(r);
+      if (r.done) return "";
       return `<tr class="r${open ? " on" : ""}" data-i="${i}" aria-expanded="${open}"><td><button class="sw" role="switch" aria-checked="${!!r.on}" data-am="on" aria-label="${r.on ? "Switch off" : "Switch on"} ${esc(r.repo)} into ${esc(r.base)}"></button></td>
-        <td class="x amn">${esc(r.repo.split("/").pop())}<small>into ${esc(r.base)}</small></td><td class="x amc">${esc(amCond(r))}${r.approve ? " · approves" : ""}<small>checks ${esc(amSchedText(r))}</small></td>
-        <td class="dim">${c ? (n ? `${n}${ok ? `, ${ok} ready` : ""}` : "none") : "…"}</td><td>${amWord(r, c)}</td></tr>
+        <td class="x amn">${esc(r.repo.split("/").pop())}<small>into ${esc(r.base)}${r.pr ? ` · #${r.pr} only` : ""}</small></td><td class="x amc">${esc(amActs(r))}<small>${r.merge !== false ? `when ${esc(amCond(r))}${r.approve ? " · approves" : ""} · ` : ""}checks ${esc(amSchedText(r))}</small></td>
+        <td class="dim">${c ? (n ? `${n}${ok ? `, ${ok} ready` : ""}` : "none") : `<span class="skw"><i style="width:28px"></i></span>`}</td><td>${amWord(r, c)}</td></tr>
         ${open ? `<tr class="dx" data-i="${i}"><td colspan="5">${amDetail(r, c)}</td></tr>` : ""}`;
     }).join("")}</tbody></table>`}`;
   if ($("am")._h !== markup) { // Porta's production line sits in its rule's row; park it before the table is redrawn
@@ -2358,10 +2488,7 @@ function renderAM() {
     $("am").html = markup;
     $("am").querySelector("[data-am-slot]")?.append($("emb-porta"));
   }
-  const prs = amRules.flatMap((r) => (amCheck[r.id]?.prs || []).map((p) => ({ r, p })));
-  $("am-prs").html = !prs.length ? `<p class="msg">${amRules.length ? "No open PRs into the branches your automations watch." : "Make an automation first: its PRs show here."}</p>`
-    : `<table class="t"><thead><tr><th>Pull request</th><th>Repo</th><th>Waiting for</th><th><span class="sr">Actions</span></th></tr></thead>${grouped("am-prs", prs, ({ r, p }) => (p.waits.length ? "wait" : r.on ? "ready" : "off"), [["ready", "Merges next run"], ["wait", "Waiting"], ["off", "Ready, but its automation is off"]], 4,
-      ({ r, p }) => `<tr><td class="x">${prLink(p)}<small><span class="bch">${esc(p.branch)}</span> ${esc(p.author)}</small></td><td class="dim">${esc(r.repo.split("/").pop())} → ${esc(r.base)}</td><td class="dim">${esc(p.waits.join(", ") || "—")}</td><td>${https(p.url) ? qrBtn(p.url, `#${p.n} ${p.title}`) : ""}</td></tr>`)}</table>`;
+  if (prData) renderPulls();
   if (amPane === "new" && amQ) $("am-quiz").html = amQuiz();
 }
 async function loadAmLog() {
@@ -2370,16 +2497,210 @@ async function loadAmLog() {
   $("am-log").html = !rows.length ? `<p class="msg">Nothing merged yet. Each merge, approval and deploy shows here.</p>`
     : `<table class="t"><thead><tr><th>When</th><th>What happened</th></tr></thead><tbody>${rows.map((x) => `<tr><td class="tm">${esc(x.t.slice(5, 16))}</td><td style="white-space:normal">${/fail|not merged/.test(x.s) ? st("Failed", "bad") : /merged/.test(x.s) ? st("Merged", "ok") : /deploy/.test(x.s) ? st("Deploy", "run") : st("Approved")} ${esc(x.s)}</td></tr>`).join("")}</tbody></table>`;
 }
+// ---- Releases (Enes's pick C, Dec 2026): one card per repo; scripts do the work, Claude only reviews when asked ----
+async function loadRel() {
+  relAt = Date.now(); renderRel();
+  const r = await sh(`${q(BIN + "/automerge.py")} --releases`, 180000);
+  try { relData = JSON.parse(r.out); } catch { relData = { error: (r.err || r.out).trim().slice(0, 200) || "Couldn't read the releases" }; }
+  renderRel();
+}
+const relCheck = { ok: '<span class="ok">✓</span>', failed: '<span class="err">✗</span>', pending: "●" };
+function renderRel() {
+  const list = Array.isArray(relData) ? relData : [];
+  $("n-amrel").textContent = list.filter((x) => x.open).length || "";
+  $("am-rel-sum").html = `${relData ? `<span>${list.length} repo${list.length === 1 ? "" : "s"} · ${list.filter((x) => x.open).length} release PR${list.filter((x) => x.open).length === 1 ? "" : "s"} open</span>` : skel("strip:28")}<span class="sp"></span>
+    <button class="sm go" data-rel="add">Add repo</button><button class="sm" data-rel="re">Refresh</button>`;
+  if (!relData) return void ($("am-rel").html = relFormHtml() + skel("cards:2"));
+  if (relData.error) return void ($("am-rel").html = `<p class="err">${esc(relData.error)}</p>`);
+  const form = relFormHtml();
+  if (!list.length) return void ($("am-rel").html = form + (form ? "" : `<p class="msg">No release repos yet. Add one: pick the repo and it suggests the branches and title from its last release PR into main.</p>`));
+  $("am-rel").html = form + list.map((x) => {
+    const o = x.open, key = `${x.repo}:${o?.n}`, busy = (a) => relBusy === `${a}:${x.repo}`, cl = x.claude, name = x.repo.split("/").pop();
+    const notes = cl ? `<div class="relnotes"><b class="${cl.verdict === "block" ? "err" : cl.verdict === "ok" ? "ok" : "warn"}">Claude: ${cl.verdict === "ok" ? "nothing to raise" : cl.verdict === "block" ? "shouldn't ship as is" : `${cl.notes.length} note${cl.notes.length === 1 ? "" : "s"}`}</b> · ${ago(cl.at * 1000)}${cl.cut ? " · diff was cut short" : ""}
+      ${cl.notes.map((n) => `<div class="ln"><span class="dot ${n.severity === "block" ? "bad" : n.severity === "warn" ? "warn" : ""}"></span><span class="t">${n.file ? `<span class="mono">${esc(n.file)}</span> ` : ""}${esc(n.note)}</span></div>`).join("")}</div>` : "";
+    return `<div class="relc" data-relrepo="${esc(x.repo)}"><div class="relh"><div><b>${esc(name)} · ${esc(x.base)} ← ${esc(x.head)}</b>${o ? ` <a class="chip" data-relurl="${esc(o.url)}">#${o.n} open</a>` : ""}
+      <small>${o ? `${esc(o.title)} · ${x.prs.length} PRs · checks ${relCheck[o.checks] || "—"}${o.review === "APPROVED" ? " · approved" : ""}${o.mergeable === "CONFLICTING" ? ' · <span class="err">conflicts</span>' : ""}`
+        : x.prs.length ? `${x.prs.length} PR${x.prs.length === 1 ? "" : "s"} waiting · next ${esc(x.prefix)}${esc(x.next)}` : "Up to date: nothing to release"}</small>
+      <small>${x.last ? `Last release ${esc(x.last.title)} · ${ago(Date.parse(x.last.at))}` : "No release yet"}</small></div>
+      <button class="sm" data-rel="edit">Edit</button></div>
+      ${notes}
+      ${x.prs.length || o ? `<div class="jbtns relact"><select class="fsel" data-relbump aria-label="Version bump">${["patch", "minor", "major"].map((v) => `<option ${relBump[x.repo] === v ? "selected" : ""}>${v}</option>`).join("")}</select>
+        <button class="sm${o ? "" : " go"}" data-rel="open"${busy("open") || busy("claude") ? " disabled" : ""} title="A script, free: the summary comes from the PRs' own titles">${busy("open") ? "Working…" : o ? "Update summary" : "Open release PR"}</button>
+        <button class="sm" data-rel="claude"${busy("open") || busy("claude") ? " disabled" : ""} title="Claude with the release-pr skill reads the diffs and writes one line per task. Capped at $1.">${busy("claude") ? "Claude is writing…" : `Write with Claude <span class="dim">~$0.50</span>`}</button>
+        <span style="flex:1"></span>${o ? `<button class="sm" data-rel="review"${busy("review") ? " disabled" : ""} title="One Claude call over the diff, capped at $0.60. Nothing is posted to GitHub.">${busy("review") ? "Claude is reading…" : `Review <span class="dim">~$0.40</span>`}</button>
+        <button class="sm${relArm === key ? " armed" : ""}" data-rel="merge"${o.checks !== "ok" || busy("merge") ? " disabled" : ""} title="${o.checks !== "ok" ? "Waits for the checks to pass" : `Merges into ${esc(x.base)}: this deploys production`}">${relArm === key ? "Press again to merge" : "Merge…"}</button>` : ""}</div>` : ""}
+      <div class="og relo">${ob("c", 'data-relopt="auto"', x.auto, "Open or update it on weekdays at 10:00 when 5+ PRs wait")}${ob("c", 'data-relopt="review"', x.review, "Then review it with Claude (~$0.40 each)")}</div></div>`;
+  }).join("");
+}
+// Add repo / Edit: pick a repo your account reaches, then its release branches; the title prefix is suggested from its last release
+let relForm = null, relDel = "", relBump = {};
+function relFormHtml() {
+  const f = relForm; if (!f) return "";
+  const m = f.repo && amMeta[f.repo], br = m?.branches || [], gh = Array.isArray(amGh) ? amGh : [];
+  const sel = (k, label, list, cur) => `<select class="fsel" data-relf="${k}" aria-label="${label}"><option value="">${label}</option>${list.map((b) => `<option value="${esc(b)}" ${b === cur ? "selected" : ""}>${esc(b)}</option>`).join("")}${cur && !list.includes(cur) ? `<option selected>${esc(cur)}</option>` : ""}</select>`;
+  const row = (label, hint, ctl) => `<div class="frow"><div class="fl"><b>${label}</b><small>${hint}</small></div><div class="fc">${ctl}</div></div>`;
+  const ok = f.repo && f.base && f.head && f.base !== f.head && f.prefix?.trim();
+  return `<div class="relf">${amGh?.error ? `<p class="err">${esc(amGh.error)}</p>` : ""}${fsec(f.edit ? `Edit ${esc(f.repo.split("/").pop())}` : "Add a repo's releases",
+    row("Repo", "Repos your GitHub account reaches, newest push first", f.edit ? `<span class="mono">${esc(f.repo)}</span>` : !amGh ? `<span class="skw"><b class="skp" style="width:100%"></b></span>` : sel("repo", "Pick a repo", gh.map((r) => r.repo), f.repo))
+    + (f.repo ? row("Release into", "The production branch", m?.branches ? sel("base", "Branch", br, f.base) : `<span class="skw"><b class="skp" style="width:100%"></b></span>`)
+      + row("From", "The branch that collects the work", m?.branches ? sel("head", "Branch", br, f.head) : `<span class="skw"><b class="skp" style="width:100%"></b></span>`)
+      + row("Title", f.learning ? "Reading its last release…" : `Before the version: ${esc(f.prefix || "Web v")}1.2.3`, `<input class="sin" data-relf="prefix" value="${esc(f.prefix || "")}" placeholder="Name v" spellcheck="false" autocomplete="off">`)
+      + (f.base && f.base === f.head ? `<p class="fmsg err">Pick two different branches.</p>` : "") : ""))}
+    <div class="jbtns">${f.edit ? `<button class="sm rm${relDel === f.repo ? " armed" : ""}" data-rel="fdel">${I.x}${relDel === f.repo ? "Press again to remove" : "Remove"}</button>` : ""}<span style="flex:1"></span><button class="sm" data-rel="fcancel">Cancel</button><button class="sm go" data-rel="fsave" ${ok ? "" : "disabled"}>Save</button></div></div>`;
+}
+async function relPick(repo) {
+  relForm = { repo, learning: true }; renderRel();
+  amMetaLoad(repo).then(renderRel);
+  const r = await sh(`${q(BIN + "/automerge.py")} --release-learn ${q(repo)}`, 90000); let o = {}; try { o = JSON.parse(r.out); } catch {}
+  if (relForm?.repo !== repo) return;
+  relForm = { ...relForm, learning: false, ...(o.error ? {} : { base: relForm.base || o.base, head: relForm.head || o.head, prefix: relForm.prefix || o.prefix }) };
+  if (!relForm.base && amMeta[repo]?.def) relForm.base = amMeta[repo].def;
+  renderRel();
+}
+$("amv").addEventListener("change", (e) => {
+  if (e.target.matches?.("[data-prf=method]")) { prOpt.method = e.target.value; return; }
+  const bs = e.target.closest("[data-relbump]"); if (bs) { relBump[bs.closest("[data-relrepo]").dataset.relrepo] = bs.value; return; }
+  const f = e.target.closest("[data-relf]"); if (!f || !relForm) return;
+  if (f.dataset.relf === "repo") return f.value && relPick(f.value);
+  relForm[f.dataset.relf] = f.value; renderRel();
+});
+$("amv").addEventListener("input", (e) => { const f = e.target.closest("input[data-relf]"); if (f && relForm) { relForm.prefix = f.value; $("am-rel").querySelector("[data-rel=fsave]")?.toggleAttribute("disabled", !(relForm.repo && relForm.base && relForm.head && relForm.base !== relForm.head && f.value.trim())); } });
+// ---- Pull requests: every open PR in your account's and organisations' repos, filtered like GitHub's Pulls (Dec 2026) ----
+let prData = null, prAt = 0, prOpen = "", prBusy = "";
+async function loadPulls() {
+  prAt = Date.now(); if (!prData?.prs) prData = null; renderPulls();
+  const r = await sh(`${q(BIN + "/automerge.py")} --pulls`, 120000);
+  try { prData = JSON.parse(r.out); } catch { prData = { error: (r.err || r.out).trim().slice(0, 200) || "Couldn't read your pull requests" }; }
+  renderAM();
+}
+const PR_REV = { APPROVED: ["Approved", "ok"], CHANGES_REQUESTED: ["Changes requested", "warn"], REVIEW_REQUIRED: ["Review required", ""], "": ["No review", ""] };
+const prKey = (x) => `${x.repo}#${x.n}`;
+const prRule = (x) => amRules.find((r) => r.pr === x.n && r.repo === x.repo && !r.done);
+function renderPulls() {
+  if (!prData) { $("am-prsum").html = skel("strip:34"); return void ($("am-prs").html = skel("Pull request|Author|Review|Checks|Updated:tm")); }
+  if (prData.error) { $("am-prsum").html = ""; return void ($("am-prs").html = `<p class="err">${esc(prData.error)}</p>`); }
+  const { me, prs } = prData, f = flt("pulls");
+  $("n-amp").textContent = prs.length || "";
+  const mine = { created: (x) => x.author === me, review: (x) => x.requested.includes(me), assigned: (x) => x.assignees.includes(me), auto: (x) => !!prRule(x) };
+  const list = sorted("pulls", prs.filter((x) => (!f.who || mine[f.who]?.(x)) && (!f.repo || x.repo === f.repo) && (!f.author || x.author === f.author) && (!f.label || x.labels.includes(f.label))
+    && (!f.review || x.review === (f.review === "none" ? "" : f.review)) && (!f.checks || x.checks === f.checks) && (!f.draft || (f.draft === "draft") === x.draft)
+    && found("pulls", x.title, x.repo, x.author, x.head, x.base, `#${x.n}`, ...x.labels)),
+    { title: (x) => x.title.toLowerCase(), author: (x) => x.author, review: (x) => x.review, checks: (x) => x.checks, upd: (x) => x.updated });
+  fbar("am-prbar", "pulls", fq("pulls") + fsel("pulls", "who", "Everyone's", [["created", "Created by you"], ["review", "Review requested from you"], ["assigned", "Assigned to you"], ["auto", "Automated here"]])
+    + fsel("pulls", "repo", "Repo", opts(prs.map((x) => x.repo))) + fsel("pulls", "author", "Author", opts(prs.map((x) => x.author))) + fsel("pulls", "label", "Label", opts(prs.flatMap((x) => x.labels)))
+    + fsel("pulls", "review", "Review", [["APPROVED", "Approved"], ["CHANGES_REQUESTED", "Changes requested"], ["REVIEW_REQUIRED", "Review required"], ["none", "No review"]])
+    + fsel("pulls", "checks", "Checks", [["ok", "Passing"], ["failed", "Failing"], ["pending", "Running"]]) + fsel("pulls", "draft", "Draft", [["ready", "Ready"], ["draft", "Draft"]]));
+  $("am-prsum").html = `<span>${prs.length} open · ${prs.filter((x) => x.requested.includes(me)).length} waiting for your review · ${prs.filter((x) => x.author === me).length} yours</span><span class="sp"></span><span class="dim">${ago(prAt)}</span><button class="sm" data-pr="re">Refresh</button>`;
+  const row = (x) => { const k = prKey(x), on = prOpen === k, rl = prRule(x), [rt, rc] = PR_REV[x.review] || PR_REV[""];
+    return `<tr data-key="${esc(k)}" data-pr-row="${esc(k)}"><td class="x">${x.draft ? '<span class="dim">Draft · </span>' : ""}${esc(x.title)}<small>${esc(x.repo.split("/").pop())} #${x.n} · <span class="bch">${esc(x.base)}</span> ← <span class="bch">${esc(x.head)}</span>${x.labels.map((l) => ` <span class="chip">${esc(l)}</span>`).join("")}${rl ? ' · <span class="ok">auto-merge</span>' : ""}${x.conflict ? ' · <span class="err">conflicts</span>' : ""}</small></td>
+      <td>${esc(x.author)}</td><td>${st(rt, rc)}</td><td>${x.checks ? `<span class="${TM_PR[x.checks]?.[1] || ""}" title="Checks ${x.checks}">${TM_PR[x.checks]?.[0] || ""}</span>` : '<span class="dim">—</span>'}</td><td class="tm">${ago(Date.parse(x.updated))}</td></tr>`
+      + (on ? `<tr class="dx" data-key="d${esc(k)}"><td colspan="5">${prSheet(x, rl)}</td></tr>` : ""); };
+  $("am-prs").html = !prs.length ? `<p class="msg">No open pull requests in your repos.</p>` : !list.length ? `<p class="msg">Nothing matches.</p>`
+    : `<table class="t"><thead><tr>${th("pulls", "title", "Pull request")}${th("pulls", "author", "Author")}${th("pulls", "review", "Review")}${th("pulls", "checks", "Checks")}${th("pulls", "upd", "Updated", "tm")}</tr></thead><tbody>${list.map(row).join("")}</tbody></table>`;
+}
+function prSheet(x, rl) {
+  const busy = (a) => prBusy === `${a}:${prKey(x)}`, cl = x.claude, w = rl && amCheck[rl.id]?.prs?.find((p) => p.n === x.n);
+  const watch = amRules.filter((r) => !r.pr && r.on && r.repo === x.repo && r.base === x.base);
+  const notes = cl ? `<div class="relnotes"><b class="${cl.verdict === "block" ? "err" : cl.verdict === "ok" ? "ok" : "warn"}">Claude: ${cl.verdict === "ok" ? "nothing to raise" : cl.verdict === "block" ? "shouldn't merge as is" : `${cl.notes.length} note${cl.notes.length === 1 ? "" : "s"}`}</b> · ${ago(cl.at * 1000)}
+    ${cl.notes.map((n) => `<div class="ln"><span class="dot ${n.severity === "block" ? "bad" : n.severity === "warn" ? "warn" : ""}"></span><span class="t">${n.file ? `<span class="mono">${esc(n.file)}</span> ` : ""}${esc(n.note)}</span></div>`).join("")}</div>` : "";
+  return `<div class="ukv"><span>Repo</span>${esc(x.repo)} #${x.n}<span>Branches</span><span><span class="bch">${esc(x.head)}</span> into <span class="bch">${esc(x.base)}</span></span>
+    <span>Author</span>${esc(x.author)}${x.assignees.length ? ` · assigned to ${esc(x.assignees.join(", "))}` : ""}
+    <span>Review</span>${esc((PR_REV[x.review] || PR_REV[""])[0])}${x.requested.length ? ` · asked ${esc(x.requested.join(", "))}` : ""}
+    <span>Changes</span><span><span class="ok">+${x.add}</span> <span class="err">−${x.del}</span> · ${x.comments} comment${x.comments === 1 ? "" : "s"} · checks ${esc(x.checks || "none")}</span>
+    ${watch.length ? `<span>Automations</span>${watch.map((r) => esc(amActs(r))).join("; ")}` : ""}</div>${notes}
+    ${fsec("Automate this PR", (rl
+      ? `<div class="frow"><div class="fl"><b>Auto-merge</b><small>${w ? (w.waits.length ? `Waits for ${esc(w.waits.join(", "))}` : "Merges at the next check") : `When ${esc(amCond(rl))}`}</small></div><div class="fc prc">${st("On", "ok")}<button class="sm" data-pr="unauto">Cancel</button></div></div>`
+      : `<div class="frow"><div class="fl"><b>Auto-merge</b><small>Checks every minute; ends once it's merged or closed</small></div><div class="fc prc"><button class="sm go" data-pr="auto"${x.draft ? ' disabled title="Drafts are never merged"' : ""}>Auto-merge when ready</button></div></div>
+        <div class="frow"><div class="fl"><b>Waits for</b></div><div class="fc og">${ob("c", 'data-prt="checks"', prOpt.checks, "Checks pass")}${ob("c", 'data-prt="reviewed"', prOpt.reviewed, "Approved")}</div></div>
+        <div class="frow"><div class="fl"><b>Merge as</b></div><div class="fc"><select class="fsel" data-prf="method" aria-label="Merge as">${amOpt("merge", prOpt.method, "Merge commit")}${amOpt("squash", prOpt.method, "Squash")}${amOpt("rebase", prOpt.method, "Rebase")}</select></div></div>`)
+      + `<div class="frow"><div class="fl"><b>Ask for review</b><small>GitHub logins, comma-separated</small></div><div class="fc prc"><input class="sin" data-prf="who" placeholder="deniz, ali" spellcheck="false" autocomplete="off"><button class="sm" data-pr="ask">Request</button></div></div>
+      <div class="frow"><div class="fl"><b>Copilot</b><small>GitHub's Copilot review</small></div><div class="fc prc"><button class="sm" data-pr="copilot">Ask Copilot</button></div></div>
+      <div class="frow"><div class="fl"><b>Branch</b><small>Merge ${esc(x.base)} into it when it's behind</small></div><div class="fc prc"><button class="sm" data-pr="update"${busy("update") ? " disabled" : ""}>Update branch</button></div></div>
+      <div class="frow"><div class="fl"><b>Claude</b><small>Reads the diff; nothing is posted to GitHub. Capped at $0.60</small></div><div class="fc prc"><button class="sm" data-pr="review"${busy("review") ? " disabled" : ""}>${busy("review") ? "Claude is reading…" : `Review <span class="dim">~$0.40</span>`}</button></div></div>`)}
+    <div class="jbtns"><span style="flex:1"></span><button class="sm" data-pr="open">Open PR</button>${qrBtn(x.url, `#${x.n} ${x.title}`)}</div>`;
+}
+let prOpt = { checks: true, reviewed: true, method: "merge" };
+RERENDER.pulls = () => renderPulls();
+$("amv").addEventListener("click", async (e) => {
+  const t = e.target.closest("[data-prt]"); if (t) { prOpt[t.dataset.prt] = !prOpt[t.dataset.prt]; return renderPulls(); }
+  const b = e.target.closest("button[data-pr]");
+  if (!b) {
+    const r = e.target.closest("tr[data-pr-row]");
+    if (r && !e.target.closest("a,button,input,select,label")) { prOpen = prOpen === r.dataset.prRow ? "" : r.dataset.prRow; renderPulls(); requestAnimationFrame(fitH); }
+    return;
+  }
+  const a = b.dataset.pr; if (a === "re") return loadPulls();
+  const x = prData?.prs?.find((p) => prKey(p) === prOpen); if (!x) return;
+  const dx = b.closest("tr.dx"), val = (k) => dx.querySelector(`[data-prf=${k}]`);
+  const gh = (args, ok) => busyBtn(b, async () => { const r = await sh(`gh ${args}`, 60000); say(r.code ? (r.err || "GitHub refused").trim().slice(-160) : ok, !!r.code); if (!r.code) loadPulls(); });
+  if (a === "open") return sh(`open ${q(x.url)}`);
+  if (a === "ask") { const who = val("who").value.split(/[\s,]+/).filter((v) => /^@?[\w.-]+(\/[\w.-]+)?$/.test(v)); if (!who.length) return say("Type a GitHub login", true);
+    return gh(`pr edit ${x.n} -R ${q(x.repo)} --add-reviewer ${q(who.join(","))}`, `Asked ${who.join(", ")} to review`); }
+  if (a === "copilot") return gh(`pr edit ${x.n} -R ${q(x.repo)} --add-reviewer @copilot`, "Asked Copilot to review");
+  if (a === "update") return gh(`pr update-branch ${x.n} -R ${q(x.repo)}`, "Branch updated from its base");
+  if (a === "review") {
+    prBusy = `review:${prKey(x)}`; renderPulls();
+    const r = await sh(`DEV_NOTCH_JOB=automerge ${q(BIN + "/automerge.py")} --pr-review ${q(x.repo)} ${x.n}`, 960000); let o; try { o = JSON.parse(r.out); } catch { o = { error: (r.err || r.out).trim().slice(-200) }; }
+    prBusy = ""; say(o.error || `Claude's review: ${o.verdict === "ok" ? "nothing to raise" : `${o.notes.length} notes`}`, !!o.error); return loadPulls();
+  }
+  if (a === "auto") return busyBtn(b, async () => {
+    amRules.push({ id: `p${Date.now().toString(36)}`, on: true, repo: x.repo, base: x.base, pr: x.n, merge: true, checks: prOpt.checks, reviewed: prOpt.reviewed, method: prOpt.method, sched: { every: 60 } });
+    if (await saveAM()) say(`Auto-merge on for #${x.n}: it checks every minute`);
+  });
+  if (a === "unauto") { const r = prRule(x); r.on = false; r.done = true; return busyBtn(b, async () => { if (await saveAM()) say(`Auto-merge off for #${x.n}`); }); }
+});
+async function relSet(repo, k, v) {
+  const x = amRel.find((r) => r.repo === repo); if (!x) return false;
+  x[k] = v; return saveAM(true);
+}
+$("amv").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-rel]"), u = e.target.closest("[data-relurl]");
+  if (u) return sh(`open ${q(u.dataset.relurl)}`);
+  if (!b || b.type === "checkbox") return;
+  const a = b.dataset.rel, repo = b.closest("[data-relrepo]")?.dataset.relrepo, x = (relData || []).find?.((r) => r.repo === repo);
+  const run = async (what, cmd, ok, ms = 180000) => {
+    relBusy = `${what}:${repo}`; renderRel();
+    const r = await sh(`DEV_NOTCH_JOB=automerge ${q(BIN + "/automerge.py")} ${cmd}`, ms); let o; try { o = JSON.parse(r.out); } catch { o = { error: (r.err || r.out).trim().slice(-200) }; }
+    relBusy = ""; say(o.error ? o.error : ok(o), !!o.error); loadRel(); return o;
+  };
+  if (a === "re") return loadRel();
+  if (a === "add") { relForm = {}; renderRel(); await loadGh(); return renderRel(); }
+  if (a === "edit") { const c = amRel.find((r) => r.repo === repo); relForm = { ...c, edit: true }; amMetaLoad(repo).then(renderRel); return renderRel(); }
+  if (a === "fcancel") { relForm = null; return renderRel(); }
+  if (a === "fdel") {
+    if (relDel !== relForm.repo) { relDel = relForm.repo; setTimeout(() => { relDel = ""; renderRel(); }, 4000); return renderRel(); }
+    amRel = amRel.filter((r) => r.repo !== relForm.repo); relForm = null; relDel = ""; await saveAM(true); return loadRel();
+  }
+  if (a === "fsave") {
+    const f = relForm, old = amRel.find((r) => r.repo === f.repo) || { auto: false, review: false };
+    amRel = [...amRel.filter((r) => r.repo !== f.repo), { ...old, repo: f.repo, base: f.base, head: f.head, prefix: f.prefix.trim() }];
+    relForm = null; return busyBtn(b, async () => { if (await saveAM(true)) { say(`Saved ${f.repo}: ${f.base} ← ${f.head}`); loadRel(); } });
+  }
+  const bump = relBump[repo] || "patch";
+  if (a === "open") return run("open", `--release-open ${q(repo)}${bump !== "patch" ? ` ${bump}` : ""}`, (o) => (o.updated ? `Updated ${o.title}` : `Opened ${o.title}`));
+  if (a === "claude") return run("claude", `--release-claude ${q(repo)} ${bump}`, (o) => (o.url ? `Claude's release PR is ready: ${o.url.split("/").pop()}` : "Claude finished: nothing to change"), 1260000);
+  if (a === "review") return run("review", `--release-review ${q(repo)} ${x.open.n}`, (o) => `Claude's review: ${o.verdict === "ok" ? "nothing to raise" : `${o.notes.length} notes`}`, 960000);
+  if (a === "merge") {
+    const key = `${repo}:${x.open.n}`;
+    if (relArm !== key) { relArm = key; clearTimeout(relArmT); relArmT = setTimeout(() => { relArm = ""; renderRel(); }, 6000); return renderRel(); }
+    relArm = ""; return run("merge", `--release-merge ${q(repo)} ${x.open.n}`, (o) => `Merged ${o.title}`);
+  }
+});
+$("amv").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-relopt]"); if (!b) return;
+  const repo = b.closest("[data-relrepo]").dataset.relrepo, k = b.dataset.relopt, x = relData.find((r) => r.repo === repo), v = !x[k];
+  optimistic(`rel:${repo}:${k}`, () => { x[k] = v; }, () => relSet(repo, k, v), () => { x[k] = !v; }, renderRel);
+});
 async function saveAM(removedLast = false) {
   if (!amRules.length && !removedLast) return say("Didn't save: the automations hadn't loaded", true);
-  const r = await sh(`mkdir -p ${q(AMF().replace(/\/[^/]+$/, ""))} && printf '%s\n' ${q(JSON.stringify({ rules: amRules }, null, 1))} > ${q(AMF())}`);
+  const r = await sh(`mkdir -p ${q(AMF().replace(/\/[^/]+$/, ""))} && printf '%s\n' ${q(JSON.stringify({ rules: amRules, releases: amRel }, null, 1))} > ${q(AMF())}`);
   if (r.code !== 0) { say("Couldn't save the automations", true); return false; }
   await amSync(); renderAM(); loadAM(); return true;
 }
 
 // the automerge job isn't listed in Jobs: it runs while any automation is on and stops when none is
 async function amSync() {
-  const j = jobs.find((x) => x.label === `${PREFIX}automerge`), want = amRules.some((r) => r.on);
+  const j = jobs.find((x) => x.label === `${PREFIX}automerge`), want = amRules.some((r) => r.on) || amRel.some((x) => x.auto);
   if (j && want !== j.loaded) await jobAct(j, want ? "start" : "stop");
 }
 function amSetSched(r, act, el) {
@@ -2388,12 +2709,19 @@ function amSetSched(r, act, el) {
   renderAM();
 }
 /* New automation: one question per step, a step bar on top, big option tiles, Back / Next at the bottom */
-const AM_STEPS = [["repo", "Repo"], ["base", "Branch"], ["which", "Which PRs"], ["when", "When"], ["merge", "Merge"], ["sched", "Schedule"], ["done", "Review"]];
+const AM_STEPS = [["repo", "Repo"], ["base", "Branch"], ["which", "Which PRs"], ["then", "Actions"], ["when", "When"], ["merge", "Merge"], ["sched", "Schedule"], ["done", "Review"]];
 const AM_EVERY = [[60, "Every minute", "Merges land within a minute"], [300, "Every 5 minutes", "The usual pace"], [900, "Every 15 minutes", ""], [3600, "Every hour", ""]];
 const qzBar = (steps, cur) => { const i = steps.findIndex(([k]) => k === cur); return `<ol class="qzbar">${steps.map(([k, t], n) => `<li class="${n < i ? "done" : n === i ? "now" : ""}"><span>${n < i ? "✓" : n + 1}</span>${t}</li>`).join("")}</ol>`; };
 // a tile is a div (role=button), so a field can sit inside it; Enter or Space picks it like a click
 const tile = (attr, on, title, sub, extra = "") => `<div class="qo" role="button" tabindex="0" ${attr} aria-pressed="${!!on}"><b>${title}</b>${sub ? `<small>${sub}</small>` : ""}${extra}</div>`;
 function amSentence(x) {
+  const extra = [x.rv && x.reviewers?.trim() && `ask <b>${esc(x.reviewers)}</b> to review`, x.labels && "label it by its title's type", x.update && "update its branch when it falls behind"].filter(Boolean);
+  const which = { all: "every PR", cards: "card PRs (#card branches)", authors: `PRs by ${esc(x.authors || "…")}`, label: `PRs labelled ${esc(x.label || "…")}` }[x.which || "all"];
+  const also = extra.length ? `On ${which} into <b>${esc(x.base)}</b> on <b>${esc(x.repo)}</b>: ${extra.join(", ")}. ` : "";
+  if (x.merge === false) return `${also}It checks <b>${x.times ? `${DAYWORD(x.times[0].d).toLowerCase()} at ${esc(x.times[0].t)}` : `every ${human(x.every || 300)}`}</b>.`;
+  return also + amMergeSentence(x);
+}
+function amMergeSentence(x) {
   const which = { all: "every PR", cards: "card PRs (#card branches)", authors: `PRs by ${esc(x.authors || "…")}`, label: `PRs labelled ${esc(x.label || "…")}` }[x.which || "all"];
   const when = [x.card && `its Trello card is <b>${esc(x.card)}</b>`, x.checks && "<b>every check passed</b>", x.reviewed && "<b>a reviewer approved it</b>"].filter(Boolean);
   return `Merge ${which} into <b>${esc(x.base)}</b> on <b>${esc(x.repo)}</b> ${when.length ? `once ${when.join(" and ")}` : "as soon as it's open and not a draft"}${x.approve ? ", approving it as you first" : ""}, as a ${{ merge: "merge commit", squash: "squash", rebase: "rebase" }[x.method || "merge"]}${x.deploy && x.hook ? `, then trigger the deploy hook in <b>${esc(x.hook)}</b>` : ""}. It checks <b>${x.times ? `${DAYWORD(x.times[0].d).toLowerCase()} at ${esc(x.times[0].t)}` : `every ${human(x.every || 300)}`}</b>.`;
@@ -2403,7 +2731,7 @@ function amQuiz() {
   let h = "", f = "";
   if (s === "repo") {
     h = `<h3>Which repo?</h3><p class="meta">The repos your GitHub account can reach (gh), most recently pushed first. Nothing needs to be cloned.</p>`
-      + (!amGh ? `<p class="msg">Reading your GitHub repos…</p>` : amGh.error ? `<p class="err">${esc(amGh.error)}</p>`
+      + (!amGh ? `<div class="qgrid" aria-busy="true">${'<div class="qo skq"></div>'.repeat(6)}</div>` : amGh.error ? `<p class="err">${esc(amGh.error)}</p>`
         : `${amGh.length > 10 ? `<input class="sin" data-qi="rq" value="${esc(x.rq || "")}" placeholder="Search ${amGh.length} repos" aria-label="Search repos" spellcheck="false" autocomplete="off">` : ""}<div class="qgrid" id="am-repos">${amRepoTiles(x)}</div>`);
     f = foot("");
   } else if (s === "base") {
@@ -2413,12 +2741,19 @@ function amQuiz() {
         <div class="sline"><span class="dim">Or another:</span><input class="sin" data-qi="base" value="${esc(x.branches.includes(x.base) ? "" : x.base || "")}" placeholder="branch name" spellcheck="false" autocomplete="off"></div>` : "");
     f = foot("Next", !!x.base);
   } else if (s === "which") {
-    h = `<h3>Which PRs should it merge?</h3><p class="meta">Drafts are never merged.</p><div class="qgrid">
+    h = `<h3>Which PRs?</h3><p class="meta">Drafts are left alone.</p><div class="qgrid">
       ${tile('data-qw="all"', x.which === "all", "Every PR", "Anything opened into " + esc(x.base))}
       ${tile('data-qw="cards"', x.which === "cards", "Card branches only", "Branches named #&lt;card id&gt;-…, as Tasks makes them")}
       ${tile('data-qw="authors"', x.which === "authors", "From certain people", "GitHub usernames", x.which === "authors" ? `<input class="sin" data-qi="authors" value="${esc(x.authors || "")}" placeholder="e.g. dana, ali" spellcheck="false" autocomplete="off">` : "")}
       ${tile('data-qw="label"', x.which === "label", "With a label", "Only PRs carrying it", x.which === "label" ? `<input class="sin" data-qi="label" value="${esc(x.label || "")}" placeholder="e.g. automerge" spellcheck="false" autocomplete="off">` : "")}</div>`;
     f = foot("Next", x.which && (x.which !== "authors" || x.authors?.trim()) && (x.which !== "label" || x.label?.trim()));
+  } else if (s === "then") {
+    h = `<h3>What should it do with them?</h3><p class="meta">Pick any. Each runs as a script with your gh login, free, once per PR.</p><div class="qgrid">
+      ${tile('data-qt="merge"', x.merge !== false, "Merge them", "When the conditions you pick next hold")}
+      ${tile('data-qt="rv"', x.rv, "Ask for reviews", "Requested once per PR", x.rv ? `<input class="sin" data-qi="reviewers" value="${esc(x.reviewers || "")}" placeholder="e.g. deniz, @copilot" spellcheck="false" autocomplete="off">` : "")}
+      ${tile('data-qt="labels"', x.labels, "Label by title type", "fix → bug, feat → enhancement; only labels the repo has")}
+      ${tile('data-qt="update"', x.update, "Update branch when behind", "GitHub's Update branch, when the base moved on")}</div>`;
+    f = foot("Next", (x.merge !== false || x.rv || x.labels || x.update) && (!x.rv || x.reviewers?.trim()));
   } else if (s === "when") {
     const sts = amStatuses?.length ? amStatuses : ["Approved"];
     h = `<h3>When is a PR ready to merge?</h3><p class="meta">Pick any; all of them must hold. With none, it merges as soon as the PR is open.</p><div class="qgrid">
@@ -2449,12 +2784,7 @@ function amRepoTiles(x) {
 }
 async function amStep(step) {
   amQ.step = step; renderAM();
-  if (step === "repo" && (!amGh || amGh.error)) {
-    const r = await sh(`gh api 'user/repos?per_page=100&sort=pushed&affiliation=owner,collaborator,organization_member' --paginate --jq '.[] | select(.archived | not) | [.full_name, .pushed_at, .private] | @tsv'`, 60000);
-    amGh = r.code !== 0 ? { error: /auth|login/i.test(r.err) ? "gh isn't signed in: run gh auth login in Terminal." : (r.err || "Couldn't read your GitHub repos").trim().slice(0, 200) }
-      : r.out.trim().split("\n").filter(Boolean).map((l) => { const [repo, at, priv] = l.split("\t"); return { repo, at, priv: priv === "true" }; });
-    renderAM();
-  }
+  if (step === "repo" && (!amGh || amGh.error)) { await loadGh(); renderAM(); }
   if (step === "base" && !amQ.branches) {
     // its branches and default branch from GitHub; the base its AGENTS.md names ("Base branch: `origin/x`") comes first
     const R = q(`repos/${amQ.repo}`);
@@ -2469,7 +2799,8 @@ async function amStep(step) {
 }
 async function amFinish(on) {
   const x = amQ, id = `r${Date.now().toString(36)}`;
-  amRules.push({ id, on, repo: x.repo, base: x.base, checks: !!x.checks, reviewed: !!x.reviewed, approve: !!x.approve, method: x.method || "merge",
+  amRules.push({ id, on, repo: x.repo, base: x.base, merge: x.merge !== false, labels: !!x.labels, update: !!x.update,
+    ...(x.rv && x.reviewers?.trim() ? { reviewers: x.reviewers.split(/[\s,]+/).filter(Boolean) } : {}), checks: !!x.checks, reviewed: !!x.reviewed, approve: !!x.approve, method: x.method || "merge",
     ...(x.card ? { card: x.card } : {}), ...(x.which === "cards" ? { head: "#*" } : {}), ...(x.which === "authors" ? { authors: x.authors.split(/[\s,]+/).filter(Boolean) } : {}),
     ...(x.which === "label" ? { label: x.label.trim() } : {}), ...(x.deploy && x.hook ? { hook: x.hook.trim() } : {}), sched: x.times ? { times: x.times } : { every: x.every || 300 } });
   say(on ? "Automation on: it checks every 5 minutes" : "Automation saved, switched off");
@@ -2482,7 +2813,7 @@ function amField(el) {
   el = el.closest?.("[data-am]"); const row = el?.closest("tr.dx[data-i]"); if (!row || el.tagName === "BUTTON") return false;
   const d = amD(amRules[+row.dataset.i]), k = el.dataset.am;
   if (el.type === "checkbox") d[k] = el.checked;
-  else if (k === "authors") d[k] = el.value.split(/[\s,]+/).filter(Boolean);
+  else if (k === "authors" || k === "reviewers") d[k] = el.value.split(/[\s,]+/).filter(Boolean);
   else if (el.value.trim()) d[k] = el.value.trim(); else delete d[k];
   clearTimeout(amField.t); amField.t = setTimeout(renderAM, 120); return true;
 }
@@ -2500,16 +2831,18 @@ $("amv").addEventListener("click", async (e) => {
   if (z && amQ) {
     const d = z.dataset, i = AM_STEPS.findIndex(([k]) => k === amQ.step);
     if (d.qrepo) {
-      if (amQ.repo !== d.qrepo) amQ = { step: "repo", repo: d.qrepo, rq: amQ.rq, which: "all", checks: true, method: "merge" };
+      if (amQ.repo !== d.qrepo) amQ = { step: "repo", repo: d.qrepo, rq: amQ.rq, which: "all", checks: true, method: "merge", merge: true };
       return amStep("base");
     }
     if (d.qb) { amQ.base = d.qb; return amStep("which"); }
     if (d.qw) { amQ.which = d.qw; return renderAM(); }
     if (d.qm) { amQ.method = d.qm; return renderAM(); }
     if (d.qe) { if (d.qe === "times") amQ.times ||= [{ d: "wkd", t: "10:00" }]; else { amQ.every = +d.qe; delete amQ.times; } return renderAM(); }
-    if (d.qt) { amQ[d.qt] = d.qt === "card" ? (amQ.card ? "" : "Approved") : !amQ[d.qt]; return renderAM(); }
-    if (d.qz === "next") return amStep(AM_STEPS[i + 1][0]);
-    if (d.qz === "back") return amStep(AM_STEPS[Math.max(0, i - 1)][0]);
+    if (d.qt) { amQ[d.qt] = d.qt === "card" ? (amQ.card ? "" : "Approved") : d.qt === "merge" ? amQ.merge === false : !amQ[d.qt]; return renderAM(); }
+    // with merging off, the When and Merge steps don't apply
+    const go = (n, dir) => { while (amQ.merge === false && ["when", "merge"].includes(AM_STEPS[n][0])) n += dir; return amStep(AM_STEPS[n][0]); };
+    if (d.qz === "next") return go(i + 1, 1);
+    if (d.qz === "back") return go(Math.max(0, i - 1), -1);
     if (d.qz === "cancel") { amQ = null; return showAmPane("rules"); }
     if (d.qz === "save" || d.qz === "start") return busyBtn(z, () => amFinish(d.qz === "start"));
     return;
@@ -2768,7 +3101,21 @@ const vcDep = (d, team, project) => d && ({ state: d.state || d.readyState || ""
 // "TypeError: fetch failed" is the CLI's own network request failing (offline, waking from sleep, a VPN switching):
 // retry it twice before showing anything
 const VC_NET = /fetch failed|ECONN|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|ENETUNREACH|socket hang up|network/i;
+// The CLI's sign-in is an 8 h access token plus a refresh token that changes on every refresh, and each vercel process
+// refreshes on its own with no lock: parallel calls after expiry all spent the same refresh token, the losers were refused
+// and the sign-in was lost hours after `vercel login`. So the refresh runs once, alone, and every call waits for it.
+let vcRefresh = null;
+async function vcFresh() {
+  let exp = 0;
+  try { exp = JSON.parse(await desktop.fs.readFile(`${home}/Library/Application Support/com.vercel.cli/auth.json`, "utf8")).expiresAt * 1000 || 0; } catch {}
+  if (!exp || exp > Date.now() + 15000) return; // a classic token (no expiry), or still good for this round
+  await (vcRefresh ??= (async () => {
+    await new Promise((ok) => setTimeout(ok, Math.max(0, exp + 1000 - Date.now()))); // the CLI refreshes only once it has expired
+    await sh("vercel whoami", 30000);
+  })().finally(() => { vcRefresh = null; }));
+}
 async function vcSh(cmd) {
+  await vcFresh();
   for (let n = 0; ; n++) {
     const r = await sh(cmd, 30000);
     if (r.code === 0 || n === 2 || !VC_NET.test(r.err + r.out)) return r;
@@ -2821,7 +3168,7 @@ async function loadVercel() {
 async function loadVcDeps(p) {
   const r = await vcSh(`vercel api ${q(`/v6/deployments?projectId=${p.id}&teamId=${p.teamId}&limit=50`)}`);
   try { vcDeps[p.id] = { at: Date.now(), list: vcJson(r).deployments.map((d) => vcDep(d, p.team, p.name)) }; }
-  catch { const old = vcDeps[p.id]; vcDeps[p.id] = { at: Date.now(), list: old?.list || [], error: vcErr(r).text }; }
+  catch { const old = vcDeps[p.id], e = vcErr(r); vcDeps[p.id] = { at: Date.now(), list: old?.list || [], error: e.text }; if (e.kind === "auth" && vcData) vcData.warn = e; }
   renderVercel();
 }
 const VC_DST = { READY: ["Ready", "ok"], ERROR: ["Failed", "bad"], BUILDING: ["Building", "run"], INITIALIZING: ["Starting", "run"], QUEUED: ["Queued", "run"], CANCELED: ["Canceled", ""], BLOCKED: ["Blocked", "warn"] };
@@ -2859,7 +3206,14 @@ const vcState = (p) => p.now === "READY" ? ["Live", "ok"] : p.now === "ERROR" ? 
 const VC_GROUPS = [["bad", "Needs attention"], ["run", "Deploying"], ["ok", "Live"], ["", "Not deployed yet"]];
 const vcGroup = (p) => { const t = vcState(p)[1]; return t === "warn" ? "bad" : t; };
 // projects whose newest production deployment failed: the rail badge, red; otherwise how many are deploying
+let vcAuthNoted = store.get("pc-vc-auth") === "1"; // one notification per lost sign-in, not one a minute
 function vcBadge() {
+  const auth = [vcData?.error, vcData?.warn].some((e) => e?.kind === "auth");
+  if (auth !== vcAuthNoted) {
+    vcAuthNoted = auth; store.set("pc-vc-auth", auth ? "1" : "");
+    if (auth && noteLv("vercel") !== "off") DB("--notify", JSON.stringify({ src: "vercel", text: "Vercel's sign-in has expired: Deployments can't be read until you sign in again", go: "vercel" })).then(loadNotes).catch(() => {});
+  }
+  if (auth) { const n = $("n-vc"); n.textContent = "!"; n.classList.add("bad"); n.title = "Vercel sign-in expired: open Deployments to sign in"; return; }
   const all = vcData?.list || [], bad = all.filter((p) => p.now === "ERROR"), busy = all.filter((p) => vcState(p)[1] === "run").length, n = $("n-vc");
   n.textContent = bad.length || busy || ""; n.classList.toggle("bad", !!bad.length);
   n.title = bad.length ? `Production failed: ${bad.map((p) => p.name).join(", ")}` : busy ? `${busy} deploying` : "";
@@ -2953,6 +3307,7 @@ async function vcRedeploy(t) {
   vcArm = "";
   const b = $("vcv").querySelector(`[data-dep="${CSS.escape(d.id)}"] [data-vc="redeploy"]`) || t;
   await busyBtn(b, async () => {
+    await vcFresh();
     const r = await sh(`vercel redeploy ${q(d.url)} --scope ${q(p.team)} --no-wait`, 120000);
     if (r.code !== 0) return say(`Redeploy failed: ${(r.err || r.out).trim().split("\n").pop().slice(0, 160)}`, true);
     say(`Redeploying ${p.name} to ${where}`);
@@ -2977,7 +3332,7 @@ function spTint(src) {
 
 async function loadPorta() {
   if (!PORTA) return;
-  const dep = await sh(`vercel api ${q(`/v6/deployments?projectId=${PORTA.project}&teamId=${PORTA.team}&target=production&limit=1`)}`);
+  const dep = await vcSh(`vercel api ${q(`/v6/deployments?projectId=${PORTA.project}&teamId=${PORTA.team}&target=production&limit=1`)}`);
   let d = null;
   try { d = JSON.parse(dep.out.slice(0, dep.out.lastIndexOf("}") + 1)).deployments?.[0]; } catch {}
   const st = d ? d.state || d.readyState : "unknown";
@@ -3250,6 +3605,8 @@ function skel(spec) {
   if (spec === "perm") return `<div class="mbrf skw" aria-busy="true" aria-label="Loading"><div class="mbroles">${[0, 1, 2, 3].map((i) => `<div class="mbrole">${bar(W[i] - 10, "h")}${bar(88)}${bar(60)}<span class="skav">${"<b></b>".repeat(3 - (i % 2))}</span></div>`).join("")}</div><div class="mbmem">${[0, 1, 2].map((i) => `<div class="mbli"><b class="skc"></b><span>${bar(W[i], "h")}${bar(W[i + 2] - 20)}</span></div>`).join("")}</div></div>`;
   const [kind, n] = spec.split(":");
   if (kind === "form") return `<div class="skw" aria-busy="true" aria-label="Loading">${Array.from({ length: +n }, (_, i) => `<div class="srow"><div style="flex:1">${bar(28, "h")}${bar(W[i] + 10)}</div><b class="skp"></b></div>`).join("")}</div>`;
+  if (kind === "cards") return `<div class="skw" aria-busy="true" aria-label="Loading">${Array.from({ length: +n }, (_, i) => `<div class="relc"><div class="relh"><div style="flex:1">${bar(34, "h")}${bar(W[i] - 8)}${bar(W[i + 2] - 20)}</div><b class="skp" style="width:42px"></b></div><div class="sline skw" style="margin-top:12px">${[64, 118, 140].map((w) => `<b class="skp" style="width:${w}px;border-radius:6px"></b>`).join("")}</div></div>`).join("")}</div>`;
+  if (kind === "strip") return `<span class="skw" aria-busy="true" aria-label="Loading" style="flex:1">${bar(+n || 40)}</span>`;
   if (kind === "opts") return `<div class="sline skw" aria-busy="true" aria-label="Loading">${Array.from({ length: +n }, (_, i) => `<b class="skp" style="width:${70 + i * 18}px"></b>`).join("")}</div>`;
   const cols = spec.split("|").map((c) => c.split(":"));
   const head = cols.map(([t, f]) => t === "c" ? `<th class="ck"></th>` : t === "a" ? `<th><span class="sr">Actions</span></th>` : `<th${f ? ` class="${f}"` : ""}>${esc(t)}</th>`).join("");
@@ -3502,6 +3859,25 @@ async function switchMode() {
 }
 $("mode").onclick = switchMode;
 
+/* the window: Dev Notch's menu commands, ⌘1-9 for the rail's tabs, and the header as its title bar */
+for (const b of document.querySelectorAll(".sst")) b.title ||= b.textContent.trim(); // the narrow window shows only their icons
+const railTabs = () => [...document.querySelectorAll(".tabs .tab[data-v]")].filter((t) => t.offsetParent && t.dataset.v !== "settings");
+window.pcCmd = (c) => {
+  if (c === "settings") return document.querySelector(".tab[data-v=settings]").click();
+  if (c === "refresh") return $("refresh").click();
+  if (c === "mode") return switchMode();
+  if (c === "find") { const f = [...document.querySelectorAll(".panel>.view:not([hidden]) .fq")].find((x) => x.offsetParent); return f ? (f.focus(), f.select()) : say("Nothing to search here"); }
+};
+document.addEventListener("keydown", (e) => {
+  if (mode !== "window" || !e.metaKey || e.altKey || e.ctrlKey || !/^[1-9]$/.test(e.key)) return;
+  const t = railTabs()[+e.key - 1]; if (t) { e.preventDefault(); t.click(); }
+});
+// a press on the header's empty part moves the window (native app; the artifact app uses app-region), a double click zooms
+document.addEventListener("mousedown", (e) => {
+  if (mode !== "window" || !desktop?.native || e.button !== 0 || !e.target.closest(".ears") || e.target.closest("button,a,input,select,[role],[data-go],[data-wait],.pit,.pnp,.tog,.hi")) return;
+  desktop.window.drag(e.detail === 2).catch(() => {});
+});
+
 let repos = [];
 // the git repos in the projects folder, for a Claude Code session's working folder
 async function fillRepoSelect(sel, key) {
@@ -3530,6 +3906,50 @@ AS`);
 /* claude: sessions and token use from claude-sessions.py, which only reads ~/.claude; nothing here calls Claude */
 const SID = /^[0-9a-f-]{36}$/;
 let clAt = 0, clSessions = [];
+/* Team (Enes's pick A, Dec 2026, design/team-options.html): every card in your Trello lists grouped by member, with its PR, checks
+   and whether a Dev Notch session works on it now (the 🤖 working label card-flow keeps). Read from Trello and GitHub (card-flow.py
+   --team, about 10 s), on opening and then at most every 2 minutes. Actions only open the card or the PR. */
+let tmAt = 0, tmData = null, tmOpen = "";
+async function loadTeam() {
+  if (!desktop?.fs) return;
+  tmAt = Date.now();
+  const r = await sh(`${q(CF())} --team`, 180000);
+  try { tmData = JSON.parse(r.out); } catch { tmData = { error: (r.err || r.out).trim().slice(0, 160) || "no answer" }; }
+  $("n-tm").textContent = (tmData.cards || []).filter((c) => c.working).length || "";
+  renderTeam();
+}
+const TM_PR = { ok: ["✓", "ok"], failed: ["✗", "bad"], pending: ["●", "warn"] };
+function renderTeam() {
+  if (!tmData) { $("tm-list").html = skel("Card|Repo|PR|Status|Moved:tm"); return; }
+  if (tmData.error) { $("tm-sum").html = ""; $("tm-list").html = `<p class="err">${tmData.error === "no-board" ? "Pick your Trello board in Settings > Projects first." : `Couldn't read the team's cards. ${esc(tmData.error)}`}</p>`; return; }
+  const { me, people, cards } = tmData, name = (id) => (id === me ? "You" : people[id] || "Someone");
+  // a card with several members shows under each; one with none under No one
+  const rows = cards.flatMap((c) => (c.members.length ? c.members : [""]).map((who) => ({ ...c, who, key: `${who}:${c.short}` })));
+  const list = rows.filter((x) => (!flt("team").who || x.who === flt("team").who) && (!flt("team").repo || x.repo === flt("team").repo) && (!flt("team").on || x.working)
+    && found("team", x.short, x.title, x.list, x.status, x.repo, name(x.who)));
+  const whos = [...new Set(rows.map((x) => x.who))].sort((a, b) => (a === me ? -1 : b === me ? 1 : !a ? 1 : !b ? -1 : name(a).localeCompare(name(b))));
+  fbar("tm-bar", "team", fq("team") + fsel("team", "who", "Everyone", whos.map((w) => [w, w ? name(w) : "No one"])) + fsel("team", "repo", "All repos", [...new Set(rows.map((x) => x.repo).filter(Boolean))].sort().map((r) => [r, r]))
+    + fsel("team", "on", "Any state", [["1", "Working now"]]), rows.length);
+  const working = cards.filter((c) => c.working).length;
+  $("tm-sum").html = `<span>${whos.filter(Boolean).length} people · ${cards.length} cards${working ? ` · <span class="run">${working} session${working > 1 ? "s" : ""} working</span>` : ""}</span><span class="sp"></span><span class="dim">Read from Trello and GitHub · ${ago(tmAt)}</span><button class="sm" data-tm-re>Refresh</button>`;
+  const state = (x) => x.working ? st("Working", "run") : x.pr?.state === "merged" ? st("Merged", "ok") : x.pr?.draft ? st("Draft") : st(x.status || x.list, /not approved/i.test(x.status || x.list) ? "warn" : "");
+  const prCell = (x) => !x.pr ? `<span class="dim">—</span>` : `${x.pr.draft ? "draft " : ""}#${x.pr.n}${x.pr.checks && x.pr.state === "open" ? ` <span class="${TM_PR[x.pr.checks][1]}" title="Checks ${x.pr.checks}">${TM_PR[x.pr.checks][0]}</span>` : ""}`;
+  const row = (x) => `<tr data-key="${esc(x.key)}" data-tm="${esc(x.key)}"><td class="x">#${esc(x.short)} ${esc(x.title)}<small>${esc(x.list)}</small></td><td>${esc(x.repo) || `<span class="dim">—</span>`}</td><td>${prCell(x)}</td><td>${state(x)}</td><td class="tm">${x.moved ? ago(x.moved * 1000) : ""}</td></tr>`
+    + (tmOpen === x.key ? `<tr class="dx" data-key="d${esc(x.key)}"><td colspan="5"><div class="ukv"><span>List · status</span>${esc(x.list)}${x.status ? ` · ${esc(x.status)}` : ""}
+      <span>Members</span>${x.members.length ? x.members.map((m) => esc(name(m))).join(", ") : "No one"}
+      <span>PR</span>${x.pr ? `${esc(x.repo)} #${x.pr.n} · ${esc(x.pr.draft ? "draft" : x.pr.state || "unknown")}${x.pr.checks ? ` · checks ${esc(x.pr.checks)}` : ""}` : "None yet"}
+      <span>Session</span>${x.working ? "A Dev Notch session works on it now" : "None running"}</div>
+      <div class="sline">${https(x.url) ? `<button class="sm" data-tm-url="${esc(x.url)}">Open card</button>` : ""}${https(x.pr?.url) ? `<button class="sm" data-tm-url="${esc(x.pr.url)}">Open PR</button>` : ""}</div></td></tr>` : "");
+  $("tm-list").html = !cards.length ? `<p class="msg">No cards in your lists.</p>` : !list.length ? `<p class="msg">Nothing matches.</p>`
+    : `<table class="t"><thead><tr><th>Card</th><th>Repo</th><th>PR</th><th>Status</th><th class="tm">Moved</th></tr></thead>${grouped("team", list, (x) => x.who, whos.map((w) => [w, w ? name(w) : "No one"]), 5, row)}</table>`;
+}
+RERENDER.team = () => renderTeam();
+$("claude").addEventListener("click", (e) => {
+  if (e.target.closest("[data-tm-re]")) { tmAt = 0; return loadTeam(); }
+  const u = e.target.closest("[data-tm-url]"); if (u && https(u.dataset.tmUrl)) return sh(`open ${q(u.dataset.tmUrl)}`);
+  const r = e.target.closest("tr[data-tm]");
+  if (r) { tmOpen = tmOpen === r.dataset.tm ? "" : r.dataset.tm; renderTeam(); requestAnimationFrame(fitH); }
+});
 // the Claude section: a prompt box on top, then Sessions, Skills (was its own tab) and Scheduled prompts behind one switch
 let clPane = store.get("pc-cl-pane") || "sessions";
 function showClPane(k) {
@@ -3539,6 +3959,7 @@ function showClPane(k) {
   for (const p of document.querySelectorAll("[data-cpp]")) p.hidden = p.dataset.cpp !== k;
   if ((k === "sessions" || k === "usage") && Date.now() - clAt > 30000) loadClaude();
   if (k === "skills" && Date.now() - skAt > 300000) loadSkills();
+  if (k === "team" && Date.now() - tmAt > 120000) loadTeam();
   if (k === "new" && !cfQ.open) cfQ = { step: "card", open: true };
   if ((k === "tasks" || k === "new") && Date.now() - cfAt > 60000) loadCards(); else if (k === "new") renderCards();
 }
@@ -3565,7 +3986,7 @@ const tok = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.r
 
 /* Usage (Enes's pick A, Dec 2026): every Claude call Dev Notch makes, from notchdb.py (SQLite, dev-notch.db).
    Sessions you start yourself are in Claude > Usage. Cost is Claude's own total_cost_usd. */
-const US_SRC = { "card-task": ["Card tasks", "#d77757"], assistant: ["Slack assistant", "#e5b84b"], "sentry-fix": ["Sentry fixes", "#6fa8dc"], "card-fix": ["Fix rounds", "#8d7fe0"],
+const US_SRC = { "card-task": ["Card tasks", "#d77757"], "release-review": ["Release reviews", "#3fb950"], assistant: ["Slack assistant", "#e5b84b"], "sentry-fix": ["Sentry fixes", "#6fa8dc"], "card-fix": ["Fix rounds", "#8d7fe0"],
   "card-review": ["PR review fixes", "#7fbf7f"], "card-flow": ["Card one-shots", "#c9a27e"], "sentry-rank": ["Sentry ranking", "#9b8fd6"], "cleanup-review": ["Cleanup review", "#8a8780"], "skills-review": ["Skills review", "#6b6a65"] };
 const usName = (k) => (k === "assistant" && CFG.slack?.nick) || US_SRC[k]?.[0] || k, usCol = (k) => US_SRC[k]?.[1] || "#555";
 const usd = (n) => `$${(+n || 0) < 100 ? (+n || 0).toFixed(2) : Math.round(+n)}`;

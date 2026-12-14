@@ -1,0 +1,123 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>GitHub automations: options</title><style>
+:root{--bg:#0d1117;--card:#161b22;--line:#30363d;--ink:#e6edf3;--mute:#8d96a0;--acc:#f78166;--go:#238636;--ok:#3fb950;--warn:#d29922;--bad:#f85149;--blue:#4493f8;--pur:#ab7df8}
+*{box-sizing:border-box}
+body{margin:0;background:#1a1a1a;color:#f5f5f7;font:13px -apple-system,"SF Pro Text",sans-serif;padding:28px;display:flex;flex-direction:column;align-items:center;gap:44px}
+header.top{max-width:1000px}header.top h1{font-size:20px;margin:0 0 6px}header.top h2{font-size:15px;margin:18px 0 6px}header.top p,header.top li{color:#aaa;margin:5px 0;line-height:1.55}header.top b{color:#fff}header.top a{color:#f78166}
+header.top table{border-collapse:collapse;margin:6px 0}header.top td{padding:3px 12px 3px 0;color:#ccc;vertical-align:top}header.top td:first-child{color:#fff;white-space:nowrap}
+section.opt{width:1000px;display:grid;grid-template-columns:680px 1fr;gap:24px;align-items:start}
+.opt h2{grid-column:1/-1;margin:0;font-size:16px}.opt h2 small{color:#aaa;font-weight:400;margin-left:8px}.opt h2 em{font-style:normal;color:#3fb950;font-size:12px;margin-left:8px;border:1px solid #3fb950;border-radius:4px;padding:1px 6px}
+.note{color:#aaa;line-height:1.55;font-size:12.5px}.note b{color:#fff}.note ul{padding-left:18px;margin:6px 0}
+.frame{width:680px;height:640px;border-radius:0 0 26px 26px;background:var(--bg);color:var(--ink);overflow:hidden;display:grid;grid-template-columns:48px 1fr;box-shadow:0 0 0 1px #30363d;font:12px -apple-system,"SF Pro Text",sans-serif}
+.rail{background:#010409;border-right:1px solid var(--line);padding:12px 8px;display:flex;flex-direction:column;gap:8px;align-items:center}
+.rail i{width:30px;height:30px;border-radius:6px;display:grid;place-items:center;color:var(--mute);font-style:normal;font-size:14px}.rail i.sel{background:#21262d;color:var(--ink)}.rail i.gear{margin-top:auto}
+.main{padding:14px 16px;overflow:hidden;display:flex;flex-direction:column;gap:10px;min-width:0}
+.hd{display:flex;align-items:center;gap:8px}.hd h3{margin:0;font-size:15px;flex:1}
+.tabs{display:flex;gap:16px;border-bottom:1px solid var(--line)}.tabs span{padding:6px 2px;color:var(--mute)}.tabs span.on{color:var(--ink);box-shadow:inset 0 -2px var(--acc)}.tabs span b{background:#30363d;border-radius:10px;padding:0 6px;font-weight:400;margin-left:4px;font-size:10.5px}
+.btn{background:var(--go);color:#fff;border-radius:6px;padding:4px 10px;font-size:11.5px;white-space:nowrap}.btn.o{background:#21262d;border:1px solid var(--line);color:var(--ink)}
+.box{border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--bg)}
+table{width:100%;border-collapse:collapse}th{text-align:left;color:var(--mute);font-weight:400;padding:6px 8px;border-bottom:1px solid var(--line);background:var(--card)}td{padding:6px 8px;border-bottom:1px solid #21262d;vertical-align:top}
+td small{display:block;color:var(--mute);font-size:10.5px;margin-top:2px}.tm{text-align:right;color:var(--mute);white-space:nowrap}
+tr.g td{color:var(--mute);background:var(--card);font-size:11px;padding:4px 8px}
+.sw{width:26px;height:15px;border-radius:8px;background:#30363d;display:inline-block;position:relative}.sw:after{content:"";position:absolute;width:11px;height:11px;border-radius:50%;background:#fff;top:2px;left:2px}.sw.on{background:var(--go)}.sw.on:after{left:13px}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:10px;padding:0 6px;font-size:10.5px;color:var(--mute);margin:2px 3px 0 0}
+.act{display:inline-block;border-radius:10px;padding:0 6px;font-size:10.5px;margin:2px 3px 0 0;border:1px solid}
+.a-merge{color:var(--pur);border-color:#ab7df866}.a-rev{color:var(--blue);border-color:#4493f866}.a-lab{color:var(--warn);border-color:#d2992266}.a-upd{color:var(--ok);border-color:#3fb95066}.a-rel{color:var(--acc);border-color:#f7816666}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:var(--mute)}.ok{color:var(--ok)}.ok .dot{background:var(--ok)}.warn{color:var(--warn)}.warn .dot{background:var(--warn)}.bad{color:var(--bad)}
+.relc{border:1px solid var(--line);border-radius:6px;padding:10px;display:grid;grid-template-columns:1fr auto;gap:4px 10px;background:var(--card)}
+.relc h4{margin:0;font-size:13px}.relc small{color:var(--mute)}.relc .r{display:flex;gap:6px;align-items:center;grid-row:span 3;flex-direction:column;align-items:end}
+.wh{border:1px solid var(--line);border-radius:6px;padding:10px;display:flex;flex-direction:column;gap:6px;background:var(--card)}
+.wh .row{display:flex;gap:8px;align-items:baseline}.wh .k{color:var(--mute);width:44px;flex:none;font-size:11px}
+.cost{color:var(--warn);font-size:10.5px}
+</style></head><body>
+<header class="top">
+  <h1>GitHub automations: what you do most, and options for the Auto-merge tab</h1>
+  <p><b style="color:#3fb950">Enes picked C (Dec 2026)</b>, with one rule: most of it runs as scripts (gh, free), and Claude is the last resort, used only for the release review.</p>
+  <h2>Your last 90 days on GitHub (read with gh, Dec 15)</h2>
+  <table>
+    <tr><td>Your PRs</td><td>487 opened, 447 merged (median 30 min to merge). Mostly into <b>test</b> (186) and into feature <b>-preview</b> branches (99 sub-PRs into two redesign branches). Types: fix 112, feat 84, refactor 36, chore 22.</td></tr>
+    <tr><td>Reviewing</td><td>368 teammates' PRs reviewed: <b>358 approvals</b>, 31 change requests; <b>236 of their PRs merged by you</b>. One teammate's PRs are 316 of them.</td></tr>
+    <tr><td>Releases</td><td><b>154 release PRs</b> (web main ← test 89, admin main ← staging 33, chat main ← prep 15); you opened 73 and merged 72. Roughly one release PR per working day.</td></tr>
+    <tr><td>Reviewers</td><td>The same reviewer on 442 of your PRs, Copilot's reviewer on 280. Requesting them is done by hand each time.</td></tr>
+    <tr><td>Labels</td><td>Only ~100 of 487 PRs have labels (testing, refactor, bug, enhancement): set by hand, unevenly.</td></tr>
+  </table>
+  <h2>What to automate, most time saved first</h2>
+  <ol>
+    <li><b>Release PRs:</b> open (or update) "web vX.Y.Z" main ← test with the next version and a grouped summary, and review its diff with Claude before you merge. Merging a release stays a two-press click: it deploys production.</li>
+    <li><b>Reviewers:</b> request the usual reviewer (and Copilot) on PRs that match a rule, e.g. "into test in web, not by them".</li>
+    <li><b>Merging:</b> what Auto-merge does today, plus sub-PRs into a -preview branch once approved and green.</li>
+    <li><b>Labels:</b> from the title's type (fix → bug, feat → enhancement, test → testing), only labels the repo has.</li>
+    <li><b>Update branch:</b> bring a PR's branch up to date with its base when it falls behind (GitHub's Update branch).</li>
+  </ol>
+  <p><b>Ground rules all options keep:</b> rules act only on what you set, with your gh login; Dev Notch sessions and the Slack assistant still never approve or merge. Approving stays a per-rule switch (as Porta's rule does today). Release PRs into main are never merged by a rule. Claude costs are shown on the buttons that spend tokens. Polling stays free.</p>
+  <p><b>Looked at:</b> <a href="https://docs.mergify.com/workflow/">Mergify's pull_request_rules</a> (conditions + actions: merge, queue, label, request reviews), <a href="https://github.com/googleapis/release-please-action">release-please</a> (a standing release PR kept up to date), GitHub's own auto-merge, CODEOWNERS review requests and Update branch, and GitHub Primer for the look.</p>
+</header>
+
+<section class="opt">
+  <h2>A · One rule list: "when … then …"<small>Mergify's rules</small></h2>
+  <div class="frame">
+    <div class="rail"><i>⚡</i><i>△</i><i class="sel">⌥</i><i>▤</i><i>♫</i><i>#</i><i>✻</i><i>▥</i><i>🔔</i><i class="gear">⚙</i></div>
+    <div class="main">
+      <div class="hd"><h3>GitHub</h3><span class="btn">New automation</span></div>
+      <div class="tabs"><span class="on">Automations <b>5</b></span><span>Pull requests <b>12</b></span><span>Log</span></div>
+      <div class="box"><table>
+        <thead><tr><th></th><th>When</th><th>Then</th><th class="tm">Last ran</th></tr></thead>
+        <tr><td><span class="sw on"></span></td><td>web · into test<small>not by Deniz · not draft</small></td><td><span class="act a-rev">Request Deniz, Copilot</span></td><td class="tm">4m</td></tr>
+        <tr><td><span class="sw on"></span></td><td>web, admin · any base<small>title starts fix/feat/test</small></td><td><span class="act a-lab">Label by type</span></td><td class="tm">4m</td></tr>
+        <tr><td><span class="sw on"></span></td><td>web · into #*-preview<small>approved · checks pass</small></td><td><span class="act a-merge">Merge</span><span class="act a-upd">Update branch</span></td><td class="tm">1h</td></tr>
+        <tr><td><span class="sw on"></span></td><td>porta · by a teammate<small>checks pass</small></td><td><span class="act a-merge">Approve + merge</span><span class="act a-rel">Deploy hook</span></td><td class="tm">2d</td></tr>
+        <tr><td><span class="sw"></span></td><td>web · test ahead of main<small>weekdays 10:00</small></td><td><span class="act a-rel">Open release PR</span><span class="act a-rel">Claude review</span> <span class="cost">~$0.40</span></td><td class="tm">—</td></tr>
+      </table></div>
+    </div>
+  </div>
+  <div class="note"><b>Borrows:</b> Mergify's one list of rules, each with conditions and actions.
+    <ul><li>Today's rules become rules with a Merge action; New automation's quiz gets a "Then" step with the actions as checkboxes.</li>
+    <li>Everything in one place, but releases are just a row: no view of what a release would carry.</li>
+    <li><b>New code:</b> small to medium. automerge.py learns request-reviewers, label, update-branch and release actions; the table and quiz exist.</li></ul></div>
+</section>
+
+<section class="opt">
+  <h2>B · A pane per kind<small>GitHub's repo Settings sections</small></h2>
+  <div class="frame">
+    <div class="rail"><i>⚡</i><i>△</i><i class="sel">⌥</i><i>▤</i><i>♫</i><i>#</i><i>✻</i><i>▥</i><i>🔔</i><i class="gear">⚙</i></div>
+    <div class="main">
+      <div class="hd"><h3>GitHub</h3><span class="btn">New reviewer rule</span></div>
+      <div class="tabs"><span>Merge <b>2</b></span><span class="on">Reviewers <b>1</b></span><span>Labels</span><span>Releases</span><span>Pull requests</span><span>Log</span></div>
+      <div class="box"><table>
+        <thead><tr><th></th><th>Repo · base</th><th>Who gets asked</th><th>Skip when</th><th class="tm">Asked</th></tr></thead>
+        <tr><td><span class="sw on"></span></td><td>web · test</td><td>Deniz, Copilot</td><td>author is Deniz · draft</td><td class="tm">31 this week</td></tr>
+        <tr><td><span class="sw"></span></td><td>admin · staging</td><td>Ali</td><td>draft</td><td class="tm">—</td></tr>
+      </table></div>
+      <div class="box" style="padding:10px;color:var(--mute);font-size:11.5px;line-height:1.6">Labels pane: one switch per repo, "Label PRs by their title's type", with the type → label map (fix → bug, feat → enhancement, test → testing).<br>Releases pane: the repos' release branches and a schedule.</div>
+    </div>
+  </div>
+  <div class="note"><b>Borrows:</b> GitHub's Settings, one page per feature.
+    <ul><li>Each kind gets a form shaped for it, so it's the easiest to read.</li>
+    <li>Six panes in a 680-wide tab; the same repo and branch picked again in each.</li>
+    <li><b>New code:</b> the most: four new panes and forms.</li></ul></div>
+</section>
+
+<section class="opt">
+  <h2>C · Rules (as A) plus a Releases pane <em>Recommended</em><small>Mergify's rules + release-please's standing release PR</small></h2>
+  <div class="frame">
+    <div class="rail"><i>⚡</i><i>△</i><i class="sel">⌥</i><i>▤</i><i>♫</i><i>#</i><i>✻</i><i>▥</i><i>🔔</i><i class="gear">⚙</i></div>
+    <div class="main">
+      <div class="hd"><h3>GitHub</h3><span class="btn o">New automation</span></div>
+      <div class="tabs"><span>Automations <b>4</b></span><span class="on">Releases <b>2</b></span><span>Pull requests <b>12</b></span><span>Log</span></div>
+      <div class="relc"><div><h4>web · main ← test</h4><small>14 PRs ahead · 9 fix, 4 feat, 1 refactor · next v8.26.16</small></div>
+        <div class="r"><span class="btn">Open release PR</span></div>
+        <div><small>Last release v8.26.15 · 1 day ago</small></div></div>
+      <div class="relc"><div><h4>admin · main ← staging <span class="chip">#412 open</span></h4><small>Release PR v3.12.30 · 6 PRs · checks <span class="ok">✓</span> · approved by Ali</small></div>
+        <div class="r"><span class="btn o">Review with Claude <span class="cost">~$0.40</span></span><span class="btn o">Merge… (2 presses)</span></div>
+        <div><small>Claude's review: 2 notes, 0 blockers · 20m ago · <span style="color:var(--blue)">Open review</span></small></div></div>
+      <div class="relc"><div><h4>chat · main ← prep</h4><small>Up to date: nothing to release</small></div><div class="r"><span class="btn o" style="opacity:.5">Open release PR</span></div><div></div></div>
+      <div class="wh"><div class="row"><span class="k">Auto</span><span>Open or update a release PR when the base is 5+ PRs ahead, weekdays at 10:00 <span class="sw"></span></span></div>
+        <div class="row"><span class="k">Review</span><span>Claude reviews each new release PR (one session, ~$0.40) <span class="sw"></span></span></div></div>
+    </div>
+  </div>
+  <div class="note"><b>Borrows:</b> Mergify's rules for everything per-PR (reviewers, labels, merge, update branch) and release-please's idea of a standing release PR, shown per repo.
+    <ul><li>Releases get their own view because they're your most frequent repeated chore (154 in 90 days) and the riskiest: what's in it, the next version, Claude's review, then a guarded merge.</li>
+    <li>The release PR follows each repo's own release rules (title prefix, branches, version) as the team's release-pr skill does; the review runs the repo's review skill in a session, so it costs tokens and says so.</li>
+    <li>Merging a release stays two presses, never a rule: it deploys production.</li>
+    <li><b>New code:</b> medium. A's rule actions, plus one Releases pane and <code>automerge.py --releases</code> (git ahead counts, open release PRs).</li></ul></div>
+</section>
+</body></html>

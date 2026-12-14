@@ -1,0 +1,132 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Team: options</title><style>
+:root{--bg:#000;--ink:#e8e6df;--mute:#8a8780;--dim:#555;--line:#222;--acc:#d77757;--ok:#7fbf7f;--warn:#e5b84b;--bad:#e0675a;--run:#6fa8dc}
+*{box-sizing:border-box}
+body{margin:0;background:#1a1a1a;color:#f5f5f7;font:13px -apple-system,"SF Pro Text",sans-serif;padding:28px;display:flex;flex-direction:column;align-items:center;gap:44px}
+header.top{max-width:1000px}header.top h1{font-size:20px;margin:0 0 6px}header.top p{color:#aaa;margin:6px 0;line-height:1.55}header.top b{color:#fff}header.top a{color:#d77757}
+section.opt{width:1000px;display:grid;grid-template-columns:680px 1fr;gap:24px;align-items:start}
+.opt h2{grid-column:1/-1;margin:0;font-size:16px}.opt h2 small{color:#aaa;font-weight:400;margin-left:8px}.opt h2 em{font-style:normal;color:#d77757;font-size:12px;margin-left:8px;border:1px solid #d77757;border-radius:4px;padding:1px 6px}
+.note{color:#aaa;line-height:1.55;font-size:12.5px}.note b{color:#fff}.note ul{padding-left:18px;margin:6px 0}
+.frame{width:680px;height:620px;border-radius:0 0 26px 26px;background:var(--bg);color:var(--ink);overflow:hidden;display:grid;grid-template-columns:48px 1fr;box-shadow:0 0 0 1px #d7775766;font:12px ui-monospace,"SF Mono",Menlo,monospace}
+.rail{border-right:1px solid #1a1a1a;padding:12px 8px;display:flex;flex-direction:column;gap:8px;align-items:center}
+.rail i{width:30px;height:30px;border-radius:6px;display:grid;place-items:center;color:var(--mute);font-style:normal;font-size:14px}.rail i.sel{background:#1a1a1a;color:var(--acc)}.rail i.gear{margin-top:auto}
+.main{padding:14px 16px;overflow:hidden;display:flex;flex-direction:column;gap:10px;min-width:0}
+.hd{display:flex;align-items:center;gap:8px}.hd h3{margin:0;font-size:14px;flex:1}.hd h3:before{content:"✻ ";color:var(--acc)}
+.seg{display:inline-flex;border:1px solid #333;border-radius:4px;padding:2px;gap:2px}.seg span{padding:3px 10px;border-radius:3px;color:var(--mute)}.seg span.on{background:var(--acc);color:#000}
+.box{border:1px solid #d7775766;border-radius:6px;overflow:hidden}
+table{width:100%;border-collapse:collapse}th{text-align:left;color:var(--mute);font-weight:400;padding:6px 8px;border-bottom:1px solid var(--line)}td{padding:6px 8px;border-bottom:1px dashed #1c1c1c;vertical-align:top}
+td small{display:block;color:var(--mute);font-size:10.5px;margin-top:2px}.tm{text-align:right;color:var(--mute);white-space:nowrap}
+tr.g td{color:var(--acc);border-bottom:none;padding-top:10px}tr.g td span{color:var(--mute)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--mute);margin-right:5px}.ok .dot{background:var(--ok)}.run .dot{background:var(--run)}.warn .dot{background:var(--warn)}.bad .dot{background:var(--bad)}
+.ok{color:var(--ok)}.run{color:var(--run)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.bot{display:inline-block;border:1px solid var(--run);color:var(--run);border-radius:3px;padding:0 4px;font-size:10px;margin-left:4px}
+.av{width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;font-size:10px;color:#000;font-weight:600;flex:none}
+.split{display:grid;grid-template-columns:170px 1fr;gap:10px;min-height:0;flex:1}
+.ppl{border:1px solid #d7775766;border-radius:6px;padding:6px;display:flex;flex-direction:column;gap:2px}
+.pp{display:flex;align-items:center;gap:8px;padding:6px;border-radius:4px}.pp.sel{background:#1a1a1a}.pp b{font-weight:400;flex:1}.pp small{color:var(--mute);font-size:10.5px}
+.bar{height:3px;background:#222;border-radius:2px;margin-top:3px}.bar i{display:block;height:3px;border-radius:2px;background:var(--acc)}
+.now{display:flex;gap:10px}.np{flex:1;border:1px solid #d7775744;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:4px}
+.np .who{display:flex;align-items:center;gap:6px}.np .who b{font-weight:400;flex:1}.np .live{width:7px;height:7px;border-radius:50%;background:var(--run);box-shadow:0 0 0 3px #6fa8dc33}
+.np small{color:var(--mute);font-size:10.5px}
+.strip{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:11px}
+</style></head><body>
+<header class="top">
+  <h1>Team: who runs what (options)</h1>
+  <p><b style="color:#d77757">Enes picked A (Dec 2026).</b> Built without the inline 🤖 chip (the Status column already says Working).</p>
+  <p><b>What it does:</b> a pane in the Claude tab (Sessions | Tasks | <b>Team</b> | Skills | Usage) that shows, for everyone on your Trello lists, which cards they're on, each card's PR and its checks, and whether a Dev Notch session is working on it right now.</p>
+  <p><b>Shared by every option:</b> nothing new is hosted and no account is needed. The pane reads Trello (the board's cards in your lists, their members and list) and GitHub (each card's PR and checks), both free and both already signed in. The one new write: card-flow puts a <b>🤖 working</b> label on a card while one of its sessions runs and takes it off after, so teammates' panels can show it. No prompts, costs or logs leave the Mac. Actions only open things (the card, the PR); nothing here starts, stops or changes someone else's work.</p>
+  <p><b>Looked at:</b> <a href="https://linear.app/docs/user-views">Linear's cycle sidebar and user views</a> (work broken down per teammate, hover to filter), Trello's member filter and Table view, GitHub's PR list (author, checks), and Slack's member list (who's active).</p>
+</header>
+
+<section class="opt">
+  <h2>A · One table, grouped by person <em>Recommended</em><small>Trello's Table view and Linear's group-by-assignee</small></h2>
+  <div class="frame">
+    <div class="rail"><i class="sel">✻</i><i>⚡</i><i>△</i><i>♫</i><i>⛬</i><i>⌥</i><i>#</i><i>▤</i><i>▥</i><i>🔔</i><i class="gear">⚙</i></div>
+    <div class="main">
+      <div class="hd"><h3>Claude</h3></div>
+      <div class="seg"><span>Sessions</span><span>Tasks</span><span class="on">Team</span><span>Skills</span><span>Usage</span></div>
+      <div class="strip"><span>4 people · 9 cards · <span class="run">2 sessions working</span></span><span style="flex:1"></span><span>Read from Trello and GitHub · 1m ago</span></div>
+      <div class="box"><table>
+        <thead><tr><th>Card</th><th>Repo</th><th>PR</th><th>Status</th><th class="tm">Moved</th></tr></thead>
+        <tbody>
+          <tr class="g"><td colspan="5">You <span>3</span></td></tr>
+          <tr><td>#aB12cD34 Sort the offers list<span class="bot">🤖 working</span><small>In Sprint</small></td><td>web-app</td><td>—</td><td class="run"><span class="dot"></span>Working</td><td class="tm">12m</td></tr>
+          <tr><td>#eF56gH78 Guard Show more<small>Code Review</small></td><td>web-app</td><td>#120 <span class="ok">✓</span></td><td class="ok"><span class="dot"></span>Review</td><td class="tm">1h</td></tr>
+          <tr><td>#iJ90kL12 Fix flaky CI stories<small>Not Approved</small></td><td>web-app</td><td>#118 <span class="bad">✗</span></td><td class="warn"><span class="dot"></span>Fixes</td><td class="tm">3h</td></tr>
+          <tr class="g"><td colspan="5">Deniz <span>3</span></td></tr>
+          <tr><td>#mN34oP56 Loan calculator copy<span class="bot">🤖 working</span><small>In Sprint</small></td><td>web-app</td><td>—</td><td class="run"><span class="dot"></span>Working</td><td class="tm">25m</td></tr>
+          <tr><td>#qR78sT90 Admin export button<small>Testing</small></td><td>admin</td><td>#64 <span class="ok">✓</span></td><td class="ok"><span class="dot"></span>Testing</td><td class="tm">2h</td></tr>
+          <tr><td>#uV12wX34 Partner logo sizes<small>Code Review</small></td><td>web-app</td><td>#119 <span class="warn">●</span></td><td><span class="dot"></span>Checks</td><td class="tm">5h</td></tr>
+          <tr class="g"><td colspan="5">Ali <span>2</span></td></tr>
+          <tr><td>#yZ56aB78 Rate limit offers API<small>In Sprint</small></td><td>api</td><td>draft #41</td><td><span class="dot"></span>Draft</td><td class="tm">1d</td></tr>
+          <tr><td>#cD90eF12 Retry webhooks<small>Approved</small></td><td>api</td><td>#40 <span class="ok">✓</span></td><td class="ok"><span class="dot"></span>Merged</td><td class="tm">1d</td></tr>
+          <tr class="g"><td colspan="5">Ece <span>1</span></td></tr>
+          <tr><td>#gH34iJ56 Onboarding screens<small>In Sprint</small></td><td>mobile</td><td>—</td><td><span class="dot"></span>No PR</td><td class="tm">2d</td></tr>
+        </tbody></table></div>
+    </div>
+  </div>
+  <div class="note"><b>Borrows:</b> Trello's Table view and Linear's grouping by assignee.
+    <ul><li>Same table, <code>grouped()</code> blocks, filters and sheet as Tasks. A row's sheet shows the card's timeline-lite (list moves, PR, checks) with Open card and Open PR.</li>
+    <li>You come first. Cards with several members show under each of them.</li>
+    <li><b>Trade-off:</b> long with a big team; the filter bar (person, repo, working only) covers that.</li>
+    <li><b>New code:</b> small. One <code>card-flow.py --team</code> read plus the label write; the page reuses everything.</li></ul></div>
+</section>
+
+<section class="opt">
+  <h2>B · People list on the left, their cards on the right<small>Linear's cycle sidebar, Discord's member list</small></h2>
+  <div class="frame">
+    <div class="rail"><i class="sel">✻</i><i>⚡</i><i>△</i><i>♫</i><i>⛬</i><i>⌥</i><i>#</i><i>▤</i><i>▥</i><i>🔔</i><i class="gear">⚙</i></div>
+    <div class="main">
+      <div class="hd"><h3>Claude</h3></div>
+      <div class="seg"><span>Sessions</span><span>Tasks</span><span class="on">Team</span><span>Skills</span><span>Usage</span></div>
+      <div class="split">
+        <div class="ppl">
+          <div class="pp sel"><span class="av" style="background:#d77757">Y</span><div style="flex:1"><b>You</b><small> 3 · 1 working</small><div class="bar"><i style="width:33%"></i></div></div></div>
+          <div class="pp"><span class="av" style="background:#6fa8dc">D</span><div style="flex:1"><b>Deniz</b><small> 3 · 1 working</small><div class="bar"><i style="width:50%"></i></div></div></div>
+          <div class="pp"><span class="av" style="background:#e5b84b">A</span><div style="flex:1"><b>Ali</b><small> 2</small><div class="bar"><i style="width:50%"></i></div></div></div>
+          <div class="pp"><span class="av" style="background:#7fbf7f">E</span><div style="flex:1"><b>Ece</b><small> 1</small><div class="bar"><i style="width:0"></i></div></div></div>
+        </div>
+        <div class="box"><table>
+          <thead><tr><th>Card</th><th>PR</th><th>Status</th><th class="tm">Moved</th></tr></thead>
+          <tbody>
+            <tr><td>#aB12cD34 Sort the offers list<span class="bot">🤖</span><small>web-app · In Sprint</small></td><td>—</td><td class="run"><span class="dot"></span>Working</td><td class="tm">12m</td></tr>
+            <tr><td>#eF56gH78 Guard Show more<small>web-app · Code Review</small></td><td>#120 <span class="ok">✓</span></td><td class="ok"><span class="dot"></span>Review</td><td class="tm">1h</td></tr>
+            <tr><td>#iJ90kL12 Fix flaky CI stories<small>web-app · Not Approved</small></td><td>#118 <span class="bad">✗</span></td><td class="warn"><span class="dot"></span>Fixes</td><td class="tm">3h</td></tr>
+          </tbody></table></div>
+      </div>
+    </div>
+  </div>
+  <div class="note"><b>Borrows:</b> Linear's per-teammate breakdown (count and share done) and Discord's member list, the same split as User permissions.
+    <ul><li>The bar under a name is how much of their cards is past Code Review.</li>
+    <li>Easy to see one person; harder to see the whole team at once.</li>
+    <li><b>New code:</b> medium. The split layout exists (User permissions), plus the same read and label.</li></ul></div>
+</section>
+
+<section class="opt">
+  <h2>C · "Now" cards on top, then the table<small>Dynamic Island live activities, Slack's active dots</small></h2>
+  <div class="frame">
+    <div class="rail"><i class="sel">✻</i><i>⚡</i><i>△</i><i>♫</i><i>⛬</i><i>⌥</i><i>#</i><i>▤</i><i>▥</i><i>🔔</i><i class="gear">⚙</i></div>
+    <div class="main">
+      <div class="hd"><h3>Claude</h3></div>
+      <div class="seg"><span>Sessions</span><span>Tasks</span><span class="on">Team</span><span>Skills</span><span>Usage</span></div>
+      <div class="now">
+        <div class="np"><div class="who"><span class="av" style="background:#d77757">Y</span><b>You</b><span class="live"></span></div><span>#aB12cD34 Sort the offers list</span><small>card task · 12m</small></div>
+        <div class="np"><div class="who"><span class="av" style="background:#6fa8dc">D</span><b>Deniz</b><span class="live"></span></div><span>#mN34oP56 Loan calculator copy</span><small>card task · 25m</small></div>
+        <div class="np" style="opacity:.5"><div class="who"><span class="av" style="background:#e5b84b">A</span><b>Ali</b></div><span>Nothing running</span><small>2 cards</small></div>
+      </div>
+      <div class="box"><table>
+        <thead><tr><th>Card</th><th>Who</th><th>PR</th><th>Status</th><th class="tm">Moved</th></tr></thead>
+        <tbody>
+          <tr><td>#eF56gH78 Guard Show more<small>web-app · Code Review</small></td><td>You</td><td>#120 <span class="ok">✓</span></td><td class="ok"><span class="dot"></span>Review</td><td class="tm">1h</td></tr>
+          <tr><td>#qR78sT90 Admin export button<small>admin · Testing</small></td><td>Deniz</td><td>#64 <span class="ok">✓</span></td><td class="ok"><span class="dot"></span>Testing</td><td class="tm">2h</td></tr>
+          <tr><td>#iJ90kL12 Fix flaky CI stories<small>web-app · Not Approved</small></td><td>You</td><td>#118 <span class="bad">✗</span></td><td class="warn"><span class="dot"></span>Fixes</td><td class="tm">3h</td></tr>
+          <tr><td>#uV12wX34 Partner logo sizes<small>web-app · Code Review</small></td><td>Deniz</td><td>#119 <span class="warn">●</span></td><td><span class="dot"></span>Checks</td><td class="tm">5h</td></tr>
+          <tr><td>#yZ56aB78 Rate limit offers API<small>api · In Sprint</small></td><td>Ali</td><td>draft #41</td><td><span class="dot"></span>Draft</td><td class="tm">1d</td></tr>
+        </tbody></table></div>
+    </div>
+  </div>
+  <div class="note"><b>Borrows:</b> Dynamic Island's live activities (one tile per running thing) and Slack's active dots.
+    <ul><li>What's running right now is the first thing you see; the table below is everyone's cards, newest move first.</li>
+    <li>Tiles get crowded past 3–4 people (they'd scroll sideways).</li>
+    <li><b>New code:</b> medium. A new tile component, plus the same read and label.</li></ul></div>
+</section>
+</body></html>

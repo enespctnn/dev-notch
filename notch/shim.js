@@ -26,6 +26,7 @@
       getOptions: async () => ({ options: {}, applied: {} }),
       setBounds: (b) => call("setBounds", { b }), getBounds: () => call("getBounds"),
       show: () => call("show"), hide: () => call("hide"),
+      drag: (double = false) => call("drag", { double }), // Dev Notch only: the header moves the window like a title bar
       open: (name) => call("openWindow", { name }), // Dev Notch only: the page again with #name, in its own window (Cleanup)
       setVisibleOnAllWorkspaces: ok, setIgnoreMouseEvents: ok,
     },

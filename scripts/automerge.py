@@ -1,10 +1,20 @@
 #!/usr/bin/env -S python3 -I
-"""Merges open PRs that meet your rules, in any GitHub repo. Free: gh and Trello only, never Claude.
+"""Your GitHub automations (Enes's pick C, Dec 2026, design/github-options.html): rules that request reviewers, label PRs by type,
+update branches that fell behind and merge PRs that meet their conditions, and release PRs per repo. Everything runs as a script
+(gh and Trello, free); Claude is the last resort, only for --release-review, which you press (or switch on per repo).
 
   (no flag)      the automerge job: for each rule that is on, merge every PR that meets all of its conditions
   --now          the job run, but every automation that is on checks now, whatever its schedule (Check now)
   --check        the same, but only reports each open PR and what it still waits for, as JSON (merges nothing)
   --deploy [ID]  triggers every rule's deploy hook, or just that rule's (the Auto-merge view's Deploy now)
+  --releases                  each release repo: how far its head is ahead, the PRs it carries, the next version, its open release PR
+  --release-learn REPO        guesses the repo's release PRs (base, head, title prefix) from its last merged one; the panel saves them
+  --pulls                     every open PR in your account's and organisations' repos, with review and check state (the Pull requests pane)
+  --pr-review REPO N          the same Claude review as a release's, for any PR (the PR sheet's Review with Claude)
+  --release-open REPO [BUMP]  opens the release PR, or updates the open one's title and summary (script, no Claude); BUMP patch|minor|major
+  --release-claude REPO [BUMP] the same with Claude and the release-pr skill: it reads the diffs and writes one line per task (about $0.50)
+  --release-merge REPO N      merges release PR N once its checks pass (the panel's two-press Merge; it deploys production)
+  --release-review REPO N     the last resort: one tool-less Claude call reads the release PR's diff (about $0.40, capped)
   --test         self-check
 
 Rules live in ~/Library/Application Support/dev-notch/automerge.json, edited in the automerge job's row:
@@ -16,7 +26,13 @@ Rules live in ~/Library/Application Support/dev-notch/automerge.json, edited in 
               "approve": bool,           # approve the PR as you first, when it isn't yet (never your own PRs)
               "method": "merge" | "squash" | "rebase",
               "hook": "Keychain service",  # a deploy hook URL in Keychain, POSTed once after a run's merges
-              "sched": {"every": seconds} | {"times": [{"d", "t"}]}}]}  # when it checks (default every 5 min)
+              "sched": {"every": seconds} | {"times": [{"d", "t"}]},  # when it checks (default every 5 min)
+              "merge": bool,             # merge when the conditions above hold (default on: the rules before Dec 2026 only merged)
+              "reviewers": [..],         # request these reviewers ("@copilot" for Copilot) on each matching PR, once
+              "labels": bool,            # label each matching PR by its title's type (fix → bug, …), only labels the repo has
+              "update": bool,            # update a matching PR's branch when it falls behind its base
+              "pr": N}],                 # this PR only (a PR sheet's Auto-merge); switched off with "done" once it's merged or closed
+   "releases": [{"repo", "base": "main", "head": "test", "prefix": "Name v", "auto": bool, "review": bool}]}
 The job wakes every minute; each automation checks only when its own schedule says so (last checks in automerge-state.json).
 Drafts are never merged. Merged branches are left in place (tg-cleanup offers them later).
 """
@@ -47,6 +63,15 @@ OK_CHECKS = {"SUCCESS", "NEUTRAL", "SKIPPED"}
 
 def log(msg):
     notchdb.log(msg)
+
+
+def notify(msg, go="merge:prs", link=None):
+    """Only what needs you (Enes's ask, Dec 2026): merges, ended one-PR automations, automatic releases and Claude's verdicts.
+    Level: config notify.github (off or app), like every script source."""
+    try:
+        card_flow().notify(msg[:300], src="github", go=go, link=link)
+    except Exception as e:  # a lost notification never fails the run
+        log(f"notification not sent: {e}")
 
 
 def gh(*args):
@@ -116,6 +141,98 @@ def checks_state(rollup):
     return "pending" if pending else "ok"
 
 
+TYPE_LABELS = {"fix": ["bug"], "feat": ["enhancement"], "test": ["testing"], "refactor": ["refactor"], "ci": ["ci/cd"], "style": ["ui"], "perf": ["enhancement"]}
+TITLE_TYPE = re.compile(r"^(\w+)(\([^)]*\))?!?:")
+
+
+def in_scope(rule, pr):
+    """The rule's own filters (branch, authors, label); drafts are left alone."""
+    author = (pr.get("author") or {}).get("login", "")
+    return (not pr.get("isDraft") and (not rule.get("head") or fnmatch.fnmatchcase(pr.get("headRefName", ""), rule["head"]))
+            and (not rule.get("authors") or author in rule["authors"])
+            and (not rule.get("label") or rule["label"] in [l.get("name") for l in pr.get("labels") or []]))
+
+
+def want_reviewers(rule, pr):
+    """Reviewers still to ask: not the author, not already asked, not already reviewed (Copilot under any of its logins)."""
+    seen = {(x.get("login") or x.get("name") or x.get("slug") or "").lower() for x in pr.get("reviewRequests") or []}
+    seen |= {((x.get("author") or {}).get("login") or "").lower() for x in pr.get("latestReviews") or []}
+    seen.add(((pr.get("author") or {}).get("login") or "").lower())
+    bot = any("copilot" in x for x in seen)
+    return [r for r in rule.get("reviewers") or [] if r.lower() not in seen and not (r.lower() == "@copilot" and bot)]
+
+
+def want_labels(pr, have):
+    """The type labels the PR's title asks for, that the repo has and the PR lacks."""
+    m = TITLE_TYPE.match(pr.get("title", ""))
+    on = {l.get("name") for l in pr.get("labels") or []}
+    return [l for l in TYPE_LABELS.get(m.group(1).lower() if m else "", []) if l in have and l not in on]
+
+
+def pr_actions(rule, pr, labels_of):
+    """The free per-PR actions a rule takes; each is skipped once done, so a run repeats nothing."""
+    if not in_scope(rule, pr):
+        return []
+    n, repo, done = str(pr["number"]), rule["repo"], []
+    who = want_reviewers(rule, pr)
+    if who:
+        gh("pr", "edit", n, "--repo", repo, "--add-reviewer", ",".join(who))
+        done.append(f"asked {', '.join(who)} to review")
+    lab = want_labels(pr, labels_of(repo)) if rule.get("labels") else []
+    if lab:
+        gh("pr", "edit", n, "--repo", repo, "--add-label", ",".join(lab))
+        done.append(f"labelled {', '.join(lab)}")
+    if rule.get("update") and pr.get("mergeStateStatus") == "BEHIND":
+        gh("pr", "update-branch", n, "--repo", repo)
+        done.append("updated its branch")
+    return done
+
+
+def done_rule(rid):
+    c = config_all()
+    for r in c.get("rules") or []:
+        if r.get("id") == rid:
+            r["on"], r["done"] = False, True
+    RULES.write_text(json.dumps(c, indent=1))
+
+
+PULLS_Q = """query($q:String!,$endCursor:String){search(query:$q,type:ISSUE,first:100,after:$endCursor){pageInfo{hasNextPage endCursor}
+nodes{... on PullRequest{number title url isDraft createdAt updatedAt baseRefName headRefName reviewDecision additions deletions mergeable
+repository{nameWithOwner} author{login} labels(first:10){nodes{name}} assignees(first:5){nodes{login}} comments{totalCount}
+reviewRequests(first:10){nodes{requestedReviewer{... on User{login} ... on Team{slug}}}}
+commits(last:1){nodes{commit{statusCheckRollup{state}}}}}}}}"""
+ROLLUP = {"SUCCESS": "ok", "FAILURE": "failed", "ERROR": "failed", "PENDING": "pending", "EXPECTED": "pending"}
+
+
+def pulls():
+    """Every open PR in repos of your account and your organisations (GitHub's own search, newest updated first, at most 300)."""
+    me = gh("api", "user", "--jq", ".login").strip()
+    owners = [me] + [x for x in gh("api", "user/orgs", "--jq", ".[].login").split() if x]
+    q = "is:pr is:open archived:false sort:updated-desc " + " ".join(f"user:{o}" for o in owners)
+    out, cur = [], None
+    for _ in range(3):
+        args = ["api", "graphql", "-f", f"query={PULLS_Q}", "-f", f"q={q}"] + (["-f", f"endCursor={cur}"] if cur else [])
+        d = json.loads(gh(*args))["data"]["search"]
+        for n in d["nodes"]:
+            if not n:
+                continue
+            roll = ((n["commits"]["nodes"] or [{}])[0].get("commit") or {}).get("statusCheckRollup") or {}
+            out.append({"repo": n["repository"]["nameWithOwner"], "n": n["number"], "title": n["title"], "url": n["url"], "draft": n["isDraft"],
+                        "author": (n["author"] or {}).get("login", ""), "base": n["baseRefName"], "head": n["headRefName"],
+                        "created": n["createdAt"], "updated": n["updatedAt"], "review": n.get("reviewDecision") or "", "checks": ROLLUP.get(roll.get("state"), ""),
+                        "labels": [x["name"] for x in n["labels"]["nodes"]], "assignees": [x["login"] for x in n["assignees"]["nodes"]],
+                        "requested": [(x["requestedReviewer"] or {}).get("login") or (x["requestedReviewer"] or {}).get("slug") or "" for x in n["reviewRequests"]["nodes"]],
+                        "comments": n["comments"]["totalCount"], "add": n["additions"], "del": n["deletions"], "conflict": n.get("mergeable") == "CONFLICTING"})
+        if not d["pageInfo"]["hasNextPage"]:
+            break
+        cur = d["pageInfo"]["endCursor"]
+    rv = reviews()
+    for x in out:
+        r = rv.get(f"{x['repo']}#{x['n']}")
+        x["claude"] = r and {"verdict": r["verdict"], "notes": r["notes"], "at": r["at"], "cut": r.get("cut"), "sha": r.get("sha")}
+    return {"me": me, "prs": out}
+
+
 def waits(rule, pr, me, card_status):
     """What this PR still waits for under the rule: [] means merge it."""
     w = []
@@ -142,7 +259,29 @@ def waits(rule, pr, me, card_status):
         w.append("review")
     elif not approved and pr.get("reviewDecision") == "REVIEW_REQUIRED" and (not rule.get("approve") or author == me):
         w.append("approval" if author != me else "a teammate's approval")
+    others = claimants(pr, me) - {me}
+    if others:
+        w.append(f"assigned to {', '.join(sorted(others))}")
     return w
+
+
+def claimants(pr, me):
+    """Several developers (Enes's pick, Dec 2026): a PR's assignees other than its author are who handles it. Two Macs with a rule
+    for the same repo both add themselves before approving or merging; the login that sorts first goes on, the other leaves it.
+    Your own PR counts as yours with no assignee needed."""
+    author = (pr.get("author") or {}).get("login", "")
+    got = {a.get("login") for a in pr.get("assignees") or []} - {author, None, ""}
+    return got | ({me} if author == me else set())
+
+
+def claim(rule, pr, me):
+    """Add yourself as assignee, read the assignees back, and go on only if you sort first among them."""
+    n = str(pr["number"])
+    if (pr.get("author") or {}).get("login") != me:
+        gh("pr", "edit", n, "--repo", rule["repo"], "--add-assignee", "@me")
+    got = json.loads(gh("pr", "view", n, "--repo", rule["repo"], "--json", "author,assignees"))
+    c = claimants(got, me)
+    return bool(c) and min(c) == me
 
 
 def is_due(rule, last, now, due):
@@ -161,39 +300,279 @@ def run(act=True, force=False):
     if not rules:
         return []
     me = gh("api", "user", "--jq", ".login").strip()
-    cards, out, hooks = Cards(), [], set()
+    cards, out, hooks, have = Cards(), [], set(), {}
+    labels_of = lambda repo: have.setdefault(repo, set(json.loads(gh("label", "list", "--repo", repo, "--limit", "200", "--json", "name", "--jq", "[.[].name]")) or []))
     for rule in rules:
         res = {"id": rule.get("id"), "repo": rule["repo"], "base": rule["base"], "prs": []}
         out.append(res)
         try:
             prs = json.loads(gh("pr", "list", "--repo", rule["repo"], "--base", rule["base"], "--state", "open", "--limit", "50",
-                                "--json", "number,title,url,author,isDraft,headRefName,labels,reviewDecision,statusCheckRollup"))
+                                "--json", "number,title,url,author,assignees,isDraft,headRefName,labels,reviewDecision,statusCheckRollup,mergeStateStatus,reviewRequests,latestReviews"))
         except RuntimeError as e:
             res["error"] = str(e)
             log(f"{rule['repo']}: gh pr list failed: {e}")
             continue
+        if rule.get("pr"):
+            prs = [x for x in prs if x["number"] == rule["pr"]]
+            if not prs and act:  # merged or closed: this one-PR automation is done
+                done_rule(rule["id"])
+                log(f"{rule['repo']}#{rule['pr']} is no longer open; its automation is done")
+                if not any(f"#{rule['pr']}" in (x.get("text") or "") and "Merged" in (x.get("text") or "") for x in notchdb.notes(30)):
+                    notify(f"{rule['repo'].split('/')[-1]} #{rule['pr']} closed without a merge: its auto-merge ended",
+                           link=f"https://github.com/{rule['repo']}/pull/{rule['pr']}")
         for pr in prs:
-            w = waits(rule, pr, me, cards.status)
+            if act:
+                try:
+                    for d in pr_actions(rule, pr, labels_of):
+                        log(f"{rule['repo']}#{pr['number']} {d}")
+                except RuntimeError as e:
+                    log(f"{rule['repo']}#{pr['number']} action failed: {e}")
+            w = ["merging is off"] if rule.get("merge") is False else waits(rule, pr, me, cards.status)
             res["prs"].append({"n": pr["number"], "title": pr["title"], "url": pr["url"], "author": (pr.get("author") or {}).get("login", ""), "branch": pr.get("headRefName", ""), "waits": w})
             if w or not act:
                 continue
             tag = f"{rule['repo']}#{pr['number']}"
             try:
+                if not claim(rule, pr, me):
+                    log(f"{tag} another developer's automerge has it; left to them")
+                    continue
                 if pr.get("reviewDecision") != "APPROVED" and rule.get("approve") and pr["author"]["login"] != me:
                     gh("pr", "review", str(pr["number"]), "--repo", rule["repo"], "--approve", "--body", "Auto-approved by Dev Notch automerge.")
                     log(f"{tag} approved")
                 gh("pr", "merge", str(pr["number"]), "--repo", rule["repo"], f"--{rule.get('method') if rule.get('method') in ('merge', 'squash', 'rebase') else 'merge'}")
                 log(f"{tag} merged into {rule['base']} (author {pr['author']['login']})")
+                notify(f"Merged {rule['repo'].split('/')[-1]} #{pr['number']} into {rule['base']}: {pr['title']}", link=pr.get("url"))
                 if rule.get("hook"):
                     hooks.add(rule["hook"])
             except RuntimeError as e:
                 log(f"{tag} not merged, retrying next run: {e}")
-    if act:
+    if act:  # re-read first: a release review from the panel may have written meanwhile
+        try:
+            last = json.loads(LAST.read_text())
+        except (OSError, ValueError):
+            last = {}
         last.update({r.get("id"): int(now) for r in rules})
         LAST.write_text(json.dumps(last))
     for h in hooks:  # one deploy per run covers every PR merged in it
         deploy(h, "after merges")
     return out
+
+
+# ---- release PRs: one per repo from its head branch (test, staging, prep) into main, titled "<prefix><version>" -------------
+
+VERSION = re.compile(r"^(.*?)(\d+)\.(\d+)\.(\d+)\s*$")
+REVIEW_BUDGET = 0.60  # dollars: the most one release review may spend
+REVIEW_RUBRIC = """You review a pull request before it is merged (often a release into the production branch). You get its title,
+its description (for a release, the PRs it carries) and its diff (cut short when long). Report only what should stop or worry the release: a bug, a broken contract between
+parts, leftover debug or test code, secrets or keys, a migration or env change that needs a step, risky config. Not style, naming
+or nits. verdict: "ok" when nothing is worth raising, "notes" for things to look at, "block" when it shouldn't ship as is.
+Each note names its file and says what and why in one or two sentences."""
+REVIEW_SCHEMA = {"type": "object", "properties": {"verdict": {"enum": ["ok", "notes", "block"]}, "notes": {"type": "array", "items": {
+    "type": "object", "properties": {"file": {"type": "string"}, "note": {"type": "string"}, "severity": {"enum": ["block", "warn", "info"]}},
+    "required": ["note", "severity"]}}}, "required": ["verdict", "notes"]}
+SECTIONS = ("feat", "fix", "refactor", "style", "chore", "dependencies", "other")  # the release-pr skill's order
+TASK = re.compile(r"#([A-Za-z0-9]{8})\b")
+RELEASE_BUDGET = 1.0  # dollars: the most one release-pr session may spend
+RELEASE_TOOLS = ["Read", "Write", "Bash(gh repo clone:*)", "Bash(gh pr list:*)", "Bash(gh pr view:*)", "Bash(gh pr create:*)", "Bash(gh pr edit:*)",
+                 "Bash(git -C rel fetch:*)", "Bash(git -C rel log:*)", "Bash(git -C rel diff:*)", "Bash(git -C rel show:*)"]
+
+
+def config_all():
+    try:
+        return json.loads(RULES.read_text())
+    except (OSError, ValueError):
+        return {"rules": load_rules()}
+
+
+def releases():
+    return [r for r in config_all().get("releases") or [] if REPO.match(r.get("repo", "")) and r.get("base") and r.get("head")]
+
+
+def release_of(repo):
+    rel = next((r for r in releases() if r["repo"] == repo), None)
+    if not rel:
+        raise RuntimeError(f"{repo} has no release settings: add it in Releases first")
+    return rel
+
+
+def release_learn(repo):
+    """Guesses the repo's release PRs from its last merged one into main: base, head and the title before the version."""
+    if not REPO.match(repo):
+        raise RuntimeError("bad repo")
+    prs = json.loads(gh("pr", "list", "--repo", repo, "--state", "merged", "--limit", "200", "--json", "number,title,baseRefName,headRefName"))
+    last = next((x for x in prs if VERSION.match(x["title"]) and x["baseRefName"] in ("main", "master")), None)
+    if not last:
+        raise RuntimeError("no merged release PR (a title ending in a version, into main) to learn from")
+    return {"repo": repo, "base": last["baseRefName"], "head": last["headRefName"], "prefix": VERSION.match(last["title"]).group(1)}
+
+
+def next_version(v, bump="patch"):
+    if not v:
+        return "1.0.0"
+    return {"major": f"{v[0] + 1}.0.0", "minor": f"{v[0]}.{v[1] + 1}.0"}.get(bump, f"{v[0]}.{v[1]}.{v[2] + 1}")
+
+
+def summary(rel, prs, version):
+    """The release PR's body in the release-pr skill's format, from PR titles alone: one line per task, grouped by type."""
+    tasks = {}
+    for x in reversed(prs):  # oldest first
+        m, t = TITLE_TYPE.match(x["title"]), TASK.search(x["title"])
+        kind = m.group(1).lower() if m else ""
+        kind = "dependencies" if kind == "chore" and "deps" in (m.group(2) or "") or x["title"].lower().startswith("bump ") else kind if kind in SECTIONS else "other"
+        key = t.group(1) if t else f"pr{x['number']}"
+        text = re.sub(r"^\s*" + re.escape(f"#{t.group(1)}") + r"[:\s]*", "", TITLE_TYPE.sub("", x["title"]).strip()) if t else TITLE_TYPE.sub("", x["title"]).strip()
+        tasks.setdefault(key, {"kind": kind, "id": t and t.group(1), "text": text[:1].upper() + text[1:], "prs": []})["prs"].append(x["number"])
+    out = ["## Summary"]
+    for kind in SECTIONS:
+        got = [v for v in tasks.values() if v["kind"] == kind]
+        if got:
+            out.append(f"### {kind}:\n" + "\n".join(f"- {'**#' + v['id'] + '** ' if v['id'] else ''}{v['text']} ({', '.join('#' + str(n) for n in v['prs'])})" for v in got))
+    return "\n\n".join(out)
+
+
+def release_state(rel, bump="patch"):
+    """Free: the last release, the PRs merged into the head branch since, the next version and the open release PR."""
+    repo = rel["repo"]
+    merged = json.loads(gh("pr", "list", "--repo", repo, "--state", "merged", "--base", rel["base"], "--limit", "100", "--json", "number,title,headRefName,mergedAt"))
+    last = next((x for x in merged if x["headRefName"] == rel["head"] and VERSION.match(x["title"])), None)
+    ver = tuple(int(x) for x in VERSION.match(last["title"]).groups()[1:]) if last else None
+    since = f"merged:>{last['mergedAt']}" if last else ""
+    prs = json.loads(gh("pr", "list", "--repo", repo, "--state", "merged", "--base", rel["head"], "--limit", "100", "--search", since, "--json", "number,title"))
+    opened = json.loads(gh("pr", "list", "--repo", repo, "--state", "open", "--base", rel["base"], "--head", rel["head"], "--json",
+                           "number,title,url,isDraft,reviewDecision,mergeable,statusCheckRollup,headRefOid"))
+    o = opened[0] if opened else None
+    return {**rel, "last": last and {"n": last["number"], "title": last["title"], "at": last["mergedAt"]}, "next": next_version(ver, bump), "prs": prs,
+            "open": o and {"n": o["number"], "title": o["title"], "url": o["url"], "draft": o["isDraft"], "review": o.get("reviewDecision") or "",
+                           "mergeable": o.get("mergeable"), "checks": checks_state(o.get("statusCheckRollup")), "sha": o.get("headRefOid")},
+            "claude": review_of(repo, o["number"], o.get("headRefOid")) if o else None}
+
+
+def release_open(repo, bump=None):
+    rel = release_of(repo)
+    st = release_state(rel, bump or "patch")
+    om = st["open"] and VERSION.match(st["open"]["title"])
+    version = ".".join(om.groups()[1:]) if om and not bump else st["next"]  # an open PR keeps its version unless a bump is asked
+    if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+        raise RuntimeError(f"bad version {version}")
+    if not st["prs"] and not st["open"]:
+        raise RuntimeError(f"nothing to release: no PRs merged into {rel['head']} since the last release")
+    title, body = f"{rel['prefix']}{version}", summary(rel, st["prs"], version)
+    if st["open"]:
+        gh("pr", "edit", str(st["open"]["n"]), "--repo", repo, "--title", title, "--body", body)
+        log(f"{repo}#{st['open']['n']} release PR updated: {title}, {len(st['prs'])} PRs")
+        return {"ok": True, "n": st["open"]["n"], "url": st["open"]["url"], "title": title, "updated": True}
+    url = gh("pr", "create", "--repo", repo, "--base", rel["base"], "--head", rel["head"], "--title", title, "--body", body, "--assignee", "@me").strip().splitlines()[-1]
+    log(f"{repo} release PR opened: {title}, {len(st['prs'])} PRs ({url})")
+    return {"ok": True, "url": url, "title": title}
+
+
+def release_merge(repo, n):
+    """Merges the open release PR once it can be merged and its checks passed. Only from the panel's two presses: it deploys production."""
+    rel = release_of(repo)
+    pr = json.loads(gh("pr", "view", str(n), "--repo", repo, "--json", "baseRefName,headRefName,state,isDraft,mergeable,statusCheckRollup,title"))
+    if (pr["baseRefName"], pr["headRefName"]) != (rel["base"], rel["head"]) or pr["state"] != "OPEN" or pr["isDraft"]:
+        raise RuntimeError(f"#{n} isn't the open release PR {rel['base']} ← {rel['head']}")
+    if pr["mergeable"] != "MERGEABLE":
+        raise RuntimeError(f"#{n} can't be merged ({pr['mergeable'].lower()})")
+    if checks_state(pr.get("statusCheckRollup")) != "ok":
+        raise RuntimeError(f"#{n}'s checks haven't passed")
+    gh("pr", "merge", str(n), "--repo", repo, "--merge")
+    log(f"{repo}#{n} release merged: {pr['title']}")
+    return {"ok": True, "title": pr["title"]}
+
+
+def release_claude(repo, bump="patch"):
+    """Claude with the release-pr skill, in a temporary folder (its blobless clone goes there and is removed after)."""
+    import tempfile, shutil
+    rel = release_of(repo)
+    if bump not in ("patch", "minor", "major"):
+        raise RuntimeError("bump is patch, minor or major")
+    cf = card_flow()
+    tmp = tempfile.mkdtemp(prefix="release-pr-")
+    try:
+        prompt = (f"Use the release-pr skill. Repo: {repo}. Production branch: {rel['base']}. Release branch: {rel['head']}. "
+                  f"Title prefix: {rel['prefix']}. Bump: {bump}.")
+        cmd = [cf.CLAUDE, "-p", *cf.ONE_SHOT, "--output-format", "json", "--max-budget-usd", str(RELEASE_BUDGET), "--strict-mcp-config",
+               "--settings", json.dumps({"disableAllHooks": True}), "--allowedTools", *RELEASE_TOOLS, "--", prompt]
+        raw = cf.run(tmp, *cmd, timeout=1200)
+        notchdb.usage("release-pr", f"release PR {repo}", raw, repo)
+        out = json.loads(raw)
+        if out.get("is_error"):
+            raise RuntimeError((out.get("result") or "Claude stopped")[-300:])
+        text = out.get("result") or ""
+        log(f"{repo} release PR by Claude: {text[:200]}")
+        return {"ok": True, "report": text[-1200:], "url": next(iter(re.findall(r"https://github\.com/\S+/pull/\d+", text)), "")}
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def reviews():
+    try:
+        return json.loads(LAST.read_text()).get("reviews") or {}
+    except (OSError, ValueError):
+        return {}
+
+
+DIFF_MAX = 150_000  # characters of diff Claude reads; past that it's cut and the review says so
+
+
+def review_of(repo, n, sha):
+    """Claude's notes on this PR, while they still match its head commit."""
+    r = reviews().get(f"{repo}#{n}") or {}
+    return r if r.get("sha") == sha else None
+
+
+def release_review(repo, n):
+    """The last resort: one tool-less Claude call over a PR's diff. Nothing is posted to GitHub; the notes stay here."""
+    if not REPO.match(repo):
+        raise RuntimeError("bad repo")
+    pr = json.loads(gh("pr", "view", str(n), "--repo", repo, "--json", "title,headRefOid,body"))
+    diff = gh("pr", "diff", str(n), "--repo", repo)
+    if not diff.strip():
+        raise RuntimeError(f"#{n} has no changes to review")
+    cut = len(diff) > DIFF_MAX
+    prompt = (f"{REVIEW_RUBRIC}\n\nPR: {pr['title']}\n\nDescription:\n{(pr.get('body') or '')[:4000]}\n\n"
+              f"Diff{' (cut short: the first ' + str(DIFF_MAX) + ' characters)' if cut else ''}:\n{diff[:DIFF_MAX]}")
+    out = card_flow().ask_claude(prompt, REVIEW_SCHEMA, timeout=900, what=f"review #{n}", src="release-review", budget=REVIEW_BUDGET, ref=f"{repo}#{n}")
+    rec = {"n": n, "sha": pr["headRefOid"], "at": int(time.time()), "verdict": out.get("verdict", "notes"), "notes": (out.get("notes") or [])[:20], "cut": cut}
+    try:
+        st = json.loads(LAST.read_text())
+    except (OSError, ValueError):
+        st = {}
+    st.setdefault("reviews", {})[f"{repo}#{n}"] = rec
+    LAST.write_text(json.dumps(st))
+    log(f"{repo}#{n} Claude release review: {rec['verdict']}, {len(rec['notes'])} notes")
+    return rec
+
+
+def release_auto(now=None):
+    """Repos with auto on: weekdays from 10:00, once a day, open or update the release PR when 5+ PRs wait; review it if review is on."""
+    t = time.localtime(now or time.time())
+    if t.tm_wday > 4 or t.tm_hour < 10:
+        return
+    try:
+        st = json.loads(LAST.read_text())
+    except (OSError, ValueError):
+        st = {}
+    day = time.strftime("%Y-%m-%d", t)
+    for rel in [r for r in releases() if r.get("auto")]:
+        if st.get(f"rel:{rel['repo']}") == day:
+            continue
+        st[f"rel:{rel['repo']}"] = day
+        LAST.write_text(json.dumps(st))
+        try:
+            cur = release_state(rel)
+            if len(cur["prs"]) < 5 and not cur["open"]:
+                continue
+            got = release_open(rel["repo"])
+            notify(f"{'Updated' if got.get('updated') else 'Opened'} the release PR {got['title']}", go="merge:rel", link=got.get("url"))
+            if rel.get("review"):
+                rv = release_review(rel["repo"], got.get("n") or int(got["url"].rstrip("/").split("/")[-1]))
+                notify(f"Claude reviewed {got['title']}: {'nothing to raise' if rv['verdict'] == 'ok' else 'it should not ship as is' if rv['verdict'] == 'block' else str(len(rv['notes'])) + ' notes'}",
+                       go="merge:rel", link=got.get("url"))
+        except (RuntimeError, ValueError, SystemExit) as e:
+            log(f"{rel['repo']} release: {e}")
+        st = json.loads(LAST.read_text())
 
 
 def deploy(service, why):
@@ -222,6 +601,27 @@ def test():
     assert checks_state([{"status": "IN_PROGRESS"}]) == "pending" and checks_state([{"conclusion": "FAILURE", "status": "COMPLETED"}]) == "failed"
     assert checks_state([{"state": "PENDING"}]) == "pending" and checks_state([]) == "ok"
     assert waits({"approve": True}, {**pr, "reviewDecision": ""}, me, st) == []  # no review required by the repo
+    # claims: the author's own assignment doesn't count; a teammate's does; when both claimed, the first login goes on
+    assert waits({"approve": True}, {**pr, "assignees": [{"login": "dana"}]}, me, st) == []
+    assert waits({"approve": True}, {**pr, "assignees": [{"login": "ali"}]}, me, st) == ["assigned to ali"]
+    assert claimants({**pr, "assignees": [{"login": "me"}, {"login": "zed"}]}, me) == {"me", "zed"} and claimants({"author": {"login": "me"}}, me) == {"me"}
+    global gh
+    real, calls = gh, []
+    gh = lambda *a: calls.append(a) or json.dumps({"author": {"login": "dana"}, "assignees": [{"login": "me"}, {"login": "ali"}]})
+    try:
+        assert not claim({"repo": "o/r"}, pr, "me") and claim({"repo": "o/r"}, pr, "ali") and calls[0][:2] == ("pr", "edit")
+    finally:
+        gh = real
+    # per-PR actions: reviewers once, type labels the repo has, drafts left alone
+    assert want_reviewers({"reviewers": ["ali", "@copilot", "dana"]}, {**pr, "reviewRequests": [{"login": "ali"}], "latestReviews": [{"author": {"login": "copilot-pull-request-reviewer"}}]}) == []
+    assert want_reviewers({"reviewers": ["deniz", "@copilot"]}, pr) == ["deniz", "@copilot"]
+    assert want_labels({"title": "fix(ui): x", "labels": []}, {"bug", "testing"}) == ["bug"] and want_labels({"title": "fix: x", "labels": [{"name": "bug"}]}, {"bug"}) == []
+    assert want_labels({"title": "Update readme", "labels": []}, {"bug"}) == [] and not in_scope({}, {**pr, "isDraft": True})
+    rel = {"prefix": "Web v", "head": "test"}
+    body = summary(rel, [{"number": 6, "title": "fix: #ab12CD34 Guard the grid"}, {"number": 5, "title": "Bump next from 1 to 2"}, {"number": 4, "title": "fix(x): tidy"},
+                         {"number": 3, "title": "feat: #ab12CD34 Add the grid"}], "1.2.4")
+    assert body == "## Summary\n\n### feat:\n- **#ab12CD34** Add the grid (#3, #6)\n\n### fix:\n- Tidy (#4)\n\n### dependencies:\n- Bump next from 1 to 2 (#5)", body
+    assert next_version((8, 26, 15)) == "8.26.16" and next_version((8, 26, 15), "minor") == "8.27.0" and next_version((8, 26, 15), "major") == "9.0.0" and VERSION.match("Acme v8.26.15").group(1) == "Acme v"
     due = card_flow().due
     assert is_due({"id": "a"}, {}, 1000, due) and not is_due({"id": "a"}, {"a": 900}, 1000, due) and is_due({"id": "a"}, {"a": 600}, 1000, due)
     assert not is_due({"id": "a", "sched": {"every": 3600}}, {"a": 0}, 1000, due)
@@ -238,6 +638,38 @@ if __name__ == "__main__":
         only = sys.argv[sys.argv.index("--deploy") + 1:]  # --deploy RULE_ID deploys that rule's hook only
         for h in {r["hook"] for r in load_rules() if r.get("hook") and (not only or r.get("id") == only[0])}:
             deploy(h, "manual")
+    elif "--pulls" in sys.argv or "--pr-review" in sys.argv:
+        a = sys.argv
+        try:
+            out = pulls() if "--pulls" in a else release_review(a[a.index("--pr-review") + 1], int(a[a.index("--pr-review") + 2]))
+        except (RuntimeError, ValueError, IndexError) as e:
+            out = {"error": str(e)}
+        print(json.dumps(out, ensure_ascii=False))
+    elif any(a.startswith("--release") for a in sys.argv[1:]):
+        a = sys.argv
+        try:
+            if "--releases" in a:
+                out = [release_state(r) for r in releases()]
+            elif "--release-learn" in a:
+                out = release_learn(a[a.index("--release-learn") + 1])
+            elif "--release-open" in a:
+                i = a.index("--release-open")
+                out = release_open(a[i + 1], a[i + 2] if len(a) > i + 2 else None)
+            elif "--release-claude" in a:
+                i = a.index("--release-claude")
+                out = release_claude(a[i + 1], a[i + 2] if len(a) > i + 2 else "patch")
+                notify(f"Claude finished the {a[i + 1].split('/')[-1]} release PR", go="merge:rel", link=out.get("url") or None)
+            elif "--release-merge" in a:
+                i = a.index("--release-merge")
+                out = release_merge(a[i + 1], int(a[i + 2]))
+            elif "--release-review" in a:
+                i = a.index("--release-review")
+                out = release_review(a[i + 1], int(a[i + 2]))
+            else:
+                out = {"error": "unknown release command"}
+        except (RuntimeError, ValueError, IndexError) as e:
+            out = {"error": str(e)}
+        print(json.dumps(out, ensure_ascii=False))
     elif "--check" in sys.argv:
         try:
             print(json.dumps(run(act=False), ensure_ascii=False))
@@ -249,3 +681,8 @@ if __name__ == "__main__":
         except RuntimeError as e:
             log(f"run failed: {e}")
             sys.exit(1)
+        finally:
+            try:
+                release_auto()
+            except Exception as e:
+                log(f"release automation failed: {e}")

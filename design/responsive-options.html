@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Dev Notch: window sizes (options)</title>
+<style>
+:root{--bg:#0b0b0c;--card:#161618;--card2:#232326;--ink:#ececf0;--mute:#9a9aa3;--dim:#5d5d66;--line:#2a2a2e;--acc:#0a84ff;--on:#30d158;--warn:#ffd60a;--bad:#ff453a}
+*{box-sizing:border-box}body{margin:0;padding:32px 40px 80px;background:#1b1b1d;color:var(--ink);font:13px/1.45 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+h1{font-size:22px;margin:0 0 6px}h2{font-size:18px;margin:44px 0 4px}h3{font-size:12px;color:var(--mute);font-weight:600;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.04em}
+p,li{color:#c9c9d0;max-width:980px}.rec{display:inline-block;background:var(--acc);color:#fff;border-radius:6px;padding:1px 8px;font-size:11px;font-weight:600;margin-left:8px;vertical-align:middle}
+.row{display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap}.note{width:330px;font-size:12.5px}.note b{color:var(--ink)}
+/* a window frame; --w is its real width, drawn at --s scale */
+.win{--s:1;width:calc(var(--w)*var(--s)*1px);height:calc(var(--h)*var(--s)*1px);flex:none}
+.win>.in{width:calc(var(--w)*1px);height:calc(var(--h)*1px);transform:scale(var(--s));transform-origin:0 0;background:var(--bg);border-radius:12px;box-shadow:0 0 0 1px #3a3a3e,0 20px 50px #0009;overflow:hidden;display:grid;grid-template-rows:34px 1fr;position:relative}
+.cap{font-size:11.5px;color:var(--mute);margin:0 0 6px}
+.bar{display:flex;align-items:center;gap:10px;padding:0 12px 0 14px;font-weight:500}.tl{display:flex;gap:8px;margin-right:16px}.tl i{width:12px;height:12px;border-radius:50%;background:#ff5f57}.tl i+i{background:#febc2e}.tl i+i+i{background:#28c840}
+.bar .sp{flex:1}.ico{width:18px;height:18px;border-radius:5px;background:var(--card2)}
+.body{display:grid;grid-template-columns:52px 1fr;min-height:0}.rail{display:flex;flex-direction:column;gap:8px;align-items:center;padding:6px 0}.rail i{width:30px;height:30px;border-radius:8px;background:var(--card2)}.rail i.on{background:#3a3a40}
+.rail.lab{align-items:stretch;padding:6px 8px;gap:4px}.rail.lab i{width:auto;height:28px;display:flex;align-items:center;gap:8px;padding:0 8px;background:none;font-style:normal;color:var(--mute);font-weight:500}.rail.lab i::before{content:"";width:16px;height:16px;border-radius:4px;background:var(--card2);flex:none}.rail.lab i.on{background:var(--card2);color:var(--ink)}
+.main{min-width:0;display:flex;flex-direction:column;padding:0 16px 16px;gap:8px;overflow:hidden}.ttl{font-weight:600;font-size:15px;padding:6px 0 4px}
+.fbar{display:flex;gap:6px}.fbar span{height:28px;border-radius:8px;background:var(--card2);flex:1;max-width:260px}.fbar span+span{flex:none;width:90px}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:10px;overflow:hidden;font-size:12px}th{color:var(--mute);font-weight:500;text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}td{padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td small{display:block;color:var(--mute);font-size:11px}.st::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--on);margin-right:6px}.st.r::before{background:var(--warn)}.tm{text-align:right;color:var(--mute)}tr.sel td{background:#ffffff0d}
+.sw{display:inline-block;width:26px;height:16px;border-radius:8px;background:var(--on);vertical-align:middle}
+.sheetbg{position:absolute;inset:34px 0 0 0;background:#0008;display:grid;place-items:center}.sheet{width:min(560px,calc(100% - 32px));background:var(--card);border-radius:16px;box-shadow:0 0 0 1px var(--line),0 20px 60px #000;padding:14px 18px}
+.sheet b,.insp b{font-size:14px}.kv{display:grid;grid-template-columns:90px 1fr;gap:6px 10px;margin:10px 0;font-size:12px;color:var(--mute)}.kv span:nth-child(even){color:var(--ink)}.btns{display:flex;gap:6px}.btns span{height:26px;width:80px;border-radius:7px;background:var(--card2)}
+.split{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;min-height:0;flex:1}.insp{background:var(--card);border-radius:12px;box-shadow:0 0 0 1px var(--line);padding:12px 16px;overflow:hidden}
+.center{max-width:1100px;width:100%;margin:0 auto}
+.set{display:grid;grid-template-columns:148px 1fr;gap:12px}.set.ic{grid-template-columns:40px 1fr}.sn{display:flex;flex-direction:column;gap:2px}.sn i{height:28px;border-radius:7px;background:var(--card2);opacity:.5}.sn i:first-child{opacity:1}
+.form{background:var(--card);border-radius:12px;padding:4px 14px}.form div{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.form div:last-child{border:0}.form em{font-style:normal;color:var(--mute);font-size:11.5px;display:block}
+.cap2{max-width:820px}
+</style></head><body>
+<h1>Dev Notch as a window: how the whole app fits any size</h1>
+<p><b>Enes picked A (Dec 2026)</b>, and asked for text, padding and gaps to scale with the window too: the native app sets WKWebView <code>pageZoom</code> by width (1 under 1300pt, 1.1 to 1700, 1.2 above), with ⌘+/⌘−/⌘0 on top.</p>
+<p>The notch panel is always 680 wide and doesn't change. These options are about the <b>window</b> (Settings › General › Layout › Window), from its 520px minimum to full screen on a 27″ display. Each option is applied to every tab: Jobs, Claude, Usage, GitHub, Deployments, Sentry, Slack, Servers, Spotify, Notifications and Settings.</p>
+<h3>All options share</h3>
+<ul>
+<li><b>Three width classes</b>, from Material's window size classes and Apple's "split views only in regular width". <b>Compact</b> is under 600, <b>Medium</b> is 600–999 (today's notch layout, unchanged) and <b>Wide</b> is 1000 and up. They're CSS media queries scoped to <code>.window</code>, so the notch can never hit them.</li>
+<li><b>Compact</b> folds every fixed sidebar to its icons, with the names as tooltips: Settings (148px), Notifications' sources (176px) and User permissions (200px). The form rows' 250px control column drops under its label, and table columns still pin and scroll (<code>pinCols</code>).</li>
+<li>Popovers, menus, sheets and the QR window lay their colour over the opaque theme background. This fixes the see-through bell list in Spotify, already done.</li>
+<li>The header is the title bar; the shortcuts are in the menu bar; full screen works.</li>
+</ul>
+<h3>Sources</h3>
+<p>Apple HIG: Split views, Sidebars, Windows (an inspector on the trailing side, panes collapse on resize). Material 3 window size classes and canonical layouts (list-detail, supporting pane). Linear's Peek and collapsible sidebar. Slack's and Discord's labelled sidebars. GitHub's and System Settings' fixed reading width for settings.</p>
+
+<h2>A · Stretch and cap <span class="rec">Recommended</span></h2>
+<p class="cap">Compact (520) · Wide (1440, drawn at 45%)</p>
+<div class="row">
+ <div class="win" style="--w:520;--h:420"><div class="in">
+  <div class="bar"><div class="tl"><i></i><i></i><i></i></div>Jobs<span class="sp"></span><span class="ico"></span><span class="ico"></span></div>
+  <div class="body"><div class="rail"><i></i><i class="on"></i><i></i><i></i><i></i><i></i></div>
+  <div class="main"><div class="ttl">Jobs</div><table><tr><th></th><th>Job</th><th>Status</th><th class="tm">Last run</th></tr>
+  <tr><td><span class="sw"></span></td><td>card-flow<small>every 2 min</small></td><td class="st">OK</td><td class="tm">1 min</td></tr>
+  <tr><td><span class="sw"></span></td><td>cleanup<small>daily 10:00</small></td><td class="st">OK</td><td class="tm">3 h</td></tr>
+  <tr><td><span class="sw"></span></td><td>automerge<small>every min</small></td><td class="st r">Running</td><td class="tm">now</td></tr></table></div></div>
+  <div class="sheetbg"><div class="sheet"><b>card-flow</b><div class="kv"><span>Schedule</span><span>Every 2 minutes</span><span>Last run</span><span>1 min ago</span></div><div class="btns"><span></span><span></span></div></div></div>
+ </div></div>
+ <div class="win" style="--w:1440;--h:820;--s:.45"><div class="in">
+  <div class="bar"><div class="tl"><i></i><i></i><i></i></div>Fado Menor do Porto<span class="sp"></span><span class="ico"></span><span class="ico"></span><span class="ico"></span></div>
+  <div class="body"><div class="rail"><i></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="main"><div class="ttl">Jobs</div><div class="fbar"><span></span><span></span></div><table><tr><th></th><th>Job</th><th>Schedule</th><th>Status</th><th class="tm">Last run</th><th class="tm">Next</th></tr>
+  <tr><td><span class="sw"></span></td><td>card-flow<small>Card status, fix rounds, PR feedback</small></td><td>Every 2 min</td><td class="st">OK</td><td class="tm">1 min</td><td class="tm">1 min</td></tr>
+  <tr><td><span class="sw"></span></td><td>cleanup<small>Stale branches, worktrees, caches</small></td><td>Daily 10:00</td><td class="st">OK</td><td class="tm">3 h</td><td class="tm">21 h</td></tr>
+  <tr><td><span class="sw"></span></td><td>automerge<small>GitHub automations and releases</small></td><td>Every min</td><td class="st r">Running</td><td class="tm">now</td><td class="tm">1 min</td></tr>
+  <tr><td><span class="sw"></span></td><td>todo-rules<small>To-do automations</small></td><td>Every 5 min</td><td class="st">OK</td><td class="tm">2 min</td><td class="tm">3 min</td></tr></table>
+  <div class="ttl" style="margin-top:14px">Settings › General</div><div class="set" style="max-width:1000px"><div class="sn"><i></i><i></i><i></i><i></i></div><div class="form cap2"><div><span>Open at login<em>Start Dev Notch when you log in</em></span><span class="sw"></span></div><div><span>Layout<em>Over the notch, or as a window</em></span><span>◯ Notch ◉ Window</span></div></div></div>
+  </div></div>
+ </div></div>
+ <div class="note"><b>What changes.</b> Nothing new to learn: the same rail, tables and sheets at every size. Tables and lists use the full width. Forms and Settings stop at a reading width (1000 and 820), as on GitHub and in System Settings. A sheet stays a centred modal, up to 560 wide.<br><br><b>Fits the house rules</b> fully: one layout, the sheet component, nothing to keep in sync.<br><br><b>Trade-off:</b> on a big screen an opened row still covers the list.<br><br><b>Code:</b> small, CSS only. Half of it is already built (the reading caps and Settings' fold); this adds the other folds and the form rows.</div>
+</div>
+
+<h2>B · List and inspector</h2>
+<p class="cap">Wide (1440, drawn at 45%) · Compact and Medium stay as A</p>
+<div class="row">
+ <div class="win" style="--w:1440;--h:820;--s:.45"><div class="in">
+  <div class="bar"><div class="tl"><i></i><i></i><i></i></div>Jobs<span class="sp"></span><span class="ico"></span><span class="ico"></span></div>
+  <div class="body"><div class="rail"><i></i><i class="on"></i><i></i><i></i><i></i><i></i></div>
+  <div class="main"><div class="ttl">Jobs</div><div class="split"><div><table><tr><th></th><th>Job</th><th>Schedule</th><th>Status</th><th class="tm">Last run</th></tr>
+  <tr class="sel"><td><span class="sw"></span></td><td>card-flow<small>Card status, fix rounds</small></td><td>Every 2 min</td><td class="st">OK</td><td class="tm">1 min</td></tr>
+  <tr><td><span class="sw"></span></td><td>cleanup<small>Stale branches, caches</small></td><td>Daily 10:00</td><td class="st">OK</td><td class="tm">3 h</td></tr>
+  <tr><td><span class="sw"></span></td><td>automerge<small>GitHub automations</small></td><td>Every min</td><td class="st r">Running</td><td class="tm">now</td></tr></table></div>
+  <div class="insp"><b>card-flow</b><div class="kv"><span>Schedule</span><span>Every 2 minutes</span><span>Last run</span><span>1 min ago</span><span>Notify</span><span>In the app</span></div><div class="btns"><span></span><span></span><span></span></div></div></div></div></div>
+ </div></div>
+ <div class="note"><b>What changes.</b> From 1000 wide, an opened row (a job, PR, Sentry issue, card, notification or deployment) shows in a pane on the right, the way Apple's inspector and Material's list-detail work. The list stays visible and clickable, and ↑/↓ moves through rows. Under 1000 it's today's sheet.<br><br><b>Borrows:</b> Apple's split view with an inspector, Material's list-detail, Linear's Peek, Mail.<br><br><b>Trade-off:</b> the sheet code gets a second mode: no backdrop, no fade, the box's scroll lock and <code>fitH</code> off. Every table's fold-on-click has to work for both modes. A wide sheet with a form (Jobs' schedule editor) gets only 340–420px.<br><br><b>Code:</b> medium, mostly CSS on <code>tr.dx&gt;td</code> plus <code>shDress</code>/<code>shClose</code> changes, tested on every table.</div>
+</div>
+
+<h2>C · Labelled sidebar and centred column</h2>
+<p class="cap">Wide (1440, drawn at 45%) · Compact and Medium stay as A</p>
+<div class="row">
+ <div class="win" style="--w:1440;--h:820;--s:.45"><div class="in">
+  <div class="bar"><div class="tl"><i></i><i></i><i></i></div>Jobs<span class="sp"></span><span class="ico"></span><span class="ico"></span></div>
+  <div class="body" style="grid-template-columns:200px 1fr"><div class="rail lab"><i>Slack</i><i class="on">Jobs</i><i>Deployments</i><i>GitHub</i><i>Servers</i><i>Spotify</i><i>Sentry</i><i>Usage</i></div>
+  <div class="main"><div class="center"><div class="ttl">Jobs</div><table><tr><th></th><th>Job</th><th>Schedule</th><th>Status</th><th class="tm">Last run</th><th class="tm">Next</th></tr>
+  <tr><td><span class="sw"></span></td><td>card-flow<small>Card status, fix rounds, PR feedback</small></td><td>Every 2 min</td><td class="st">OK</td><td class="tm">1 min</td><td class="tm">1 min</td></tr>
+  <tr><td><span class="sw"></span></td><td>cleanup<small>Stale branches, worktrees, caches</small></td><td>Daily 10:00</td><td class="st">OK</td><td class="tm">3 h</td><td class="tm">21 h</td></tr>
+  <tr><td><span class="sw"></span></td><td>automerge<small>GitHub automations and releases</small></td><td>Every min</td><td class="st r">Running</td><td class="tm">now</td><td class="tm">1 min</td></tr></table></div></div></div>
+ </div></div>
+ <div class="note"><b>What changes.</b> From 1000 wide, the rail turns into a 200px sidebar with each tab's name and badge, like Slack, Discord and Linear. All content sits in one centred column, up to 1100 wide, and sheets stay modal.<br><br><b>Borrows:</b> Slack's and Discord's sidebars, Linear's centred views.<br><br><b>Trade-off:</b> the rail's drag-to-reorder, its hover moves and the bolt's fill need a second, labelled look. The gap either side of the column is empty on very wide screens.<br><br><b>Code:</b> small to medium, CSS on <code>.tabs</code>/<code>.tab</code> plus the names, which the tooltips already have. Can be added to A later.</div>
+</div>
+</body></html>

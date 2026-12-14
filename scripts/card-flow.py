@@ -5,6 +5,7 @@
   --branches REPO SHORT       the repo's base branch, branches named #SHORT-…, and whether it allows -preview
   --start SHORT --repo DIR [--branch NAME] [--title T] [--preview] [--automate] [--runner app|terminal] [--slack LINK|ID]
                               makes (or reuses) the branch in its own worktree; pushes it only for a preview
+  --team                      every card in your lists with its members, PR and checks, and the working label (the Team pane)
   --find-card TEXT            open cards whose text holds TEXT (a Sentry short id), as {cards: [shortLink]}
   --set SHORT automate=on|off | runner=app|terminal
   --new-card                  reads {name, desc, list, labels, url, checklists: [{name, items}]} on stdin, creates the card
@@ -61,7 +62,7 @@ import subprocess
 import sys
 import time
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 import unicodedata
 import urllib.error
 import urllib.parse
@@ -108,6 +109,87 @@ STALE_H = 8  # a fix session that hasn't written its result after this long is m
 USAGE_SRC = {"task": "card-task", "fix": "card-fix", "review": "card-review", "sentry": "sentry-fix"}  # queue kind -> usage source
 WEIGHT = {"task": 2, "sentry": 2, "manual": 0}  # slots a job takes: building a card or a Sentry fix runs builds and checks; a fix round is smaller; sessions you start yourself aren't counted
 UNSTARTED_MIN = 20  # an app session nobody pressed Return on stops holding its slot after this long
+
+
+# ---- the Team pane (Enes's pick A, Dec 2026, design/team-options.html): who is on which card, its PR and checks, and whether a
+# Dev Notch session works on it now. Read from Trello and GitHub only; the one write is the WORKING label on your own cards.
+WORKING = "🤖 working"
+PR_URL = re.compile(r"^https://github\.com/([\w.-]+/[\w.-]+)/pull/(\d+)")
+
+
+def checks_of(rollup):
+    """GitHub's statusCheckRollup as one word: failed, pending or ok (none counts as ok)."""
+    bad = {"FAILURE", "ERROR", "CANCELLED", "TIMED_OUT", "ACTION_REQUIRED", "STARTUP_FAILURE"}
+    if any((c.get("conclusion") or c.get("state") or "") in bad for c in rollup or []):
+        return "failed"
+    if any(c.get("status", "COMPLETED") != "COMPLETED" or c.get("state") in ("PENDING", "EXPECTED") for c in rollup or []):
+        return "pending"
+    return "ok"
+
+
+def team():
+    """Every card in your lists with its members (not only yours), its PR (a GitHub attachment, or the one card-flow saved) and
+    whether it carries the WORKING label. Names and titles are shown, never stored."""
+    _, board, wanted = config()
+    if not board:
+        return {"error": "no-board"}
+    me = trello("members/me", fields="id")["id"]
+    people = {m["id"]: m.get("fullName") or m.get("username") or "?" for m in trello(f"boards/{board}/members", fields="fullName,username")}
+    options = status_options(board)
+    watched = load()
+    out, prs = [], {}
+    for l in sorted((l for l in trello(f"boards/{board}/lists", fields="name") if l["name"] in wanted), key=lambda l: wanted.index(l["name"])):
+        for c in trello(f"lists/{l['id']}/cards", fields="name,shortLink,url,idMembers,labels,dateLastActivity", customFieldItems="true",
+                        attachments="true", attachment_fields="url"):
+            short = c["shortLink"]
+            pr = next((a["url"] for a in c.get("attachments") or [] if PR_URL.match(a.get("url") or "")), None) or (watched.get(short) or {}).get("pr")
+            if pr and PR_URL.match(pr):
+                prs[pr] = None
+            out.append({"short": short, "title": clean_title(c["name"], short), "url": c["url"], "list": l["name"], "status": status_of(c, options),
+                        "members": c.get("idMembers") or [], "working": any(x.get("name") == WORKING for x in c.get("labels") or []),
+                        "moved": ts(c.get("dateLastActivity")), "pr": pr if pr and PR_URL.match(pr) else None})
+    def pr_state(url):
+        r = subprocess.run([GH, "pr", "view", url, "--json", "number,state,isDraft,statusCheckRollup"], capture_output=True, text=True, timeout=60)
+        try:
+            j = json.loads(r.stdout)
+            return url, {"n": j["number"], "state": j["state"].lower(), "draft": j.get("isDraft"), "checks": checks_of(j.get("statusCheckRollup"))}
+        except (ValueError, KeyError):
+            return url, None
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(8) as ex:  # one gh call per PR, 8 at a time (one after another took 44 s for 41 PRs)
+        prs.update(ex.map(pr_state, list(prs)[:60]))  # shortcut: past 60 PRs a row shows only its link
+    for x in out:
+        m = x["pr"] and PR_URL.match(x["pr"])
+        x["repo"] = m.group(1).split("/")[1] if m else ""
+        x["pr"] = {"url": x["pr"], "n": int(m.group(2)), **(prs.get(x["pr"]) or {})} if m else None
+    return {"me": me, "people": people, "cards": out}
+
+
+def ts(iso):
+    try:
+        return int(datetime.strptime(iso[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc).timestamp())
+    except (TypeError, ValueError):
+        return 0
+
+
+def sync_working():
+    """Puts WORKING on a watched card while one of its sessions runs and takes it off after, so teammates' Team panes see it."""
+    running = {it.get("short") for it in qmut(lambda q: [dict(i) for i in q["items"] if i.get("started")]) if it.get("short")}
+    change = {k: k in running for k, v in load().items() if v.get("card_id") and not v.get("done") and bool(v.get("working")) != (k in running)}
+    if not change:
+        return
+    _, board, _ = config()
+    label = next((x["id"] for x in trello(f"boards/{board}/labels", fields="name", limit=1000) if x.get("name") == WORKING), None) \
+        or trello("labels", "POST", name=WORKING, color="sky", idBoard=board)["id"]
+    for short, on in change.items():
+        cid = load()[short]["card_id"]
+        try:
+            trello(f"cards/{cid}/idLabels", "POST", value=label) if on else trello(f"cards/{cid}/idLabels/{label}", "DELETE")
+        except urllib.error.HTTPError as e:
+            if e.code not in (400, 404):  # 400: the label was already on it; 404: already off
+                log(f"#{short} couldn't {'add' if on else 'remove'} the {WORKING} label: {e}")
+                continue
+        mutate(lambda s: s[short].update(working=on))
 
 
 def raw_config():
@@ -604,6 +686,10 @@ def poll():
         except Exception as e:
             log(f"sentry autofix failed: {e}")
         drain()
+        try:
+            sync_working()
+        except Exception as e:
+            log(f"working label failed: {e}")
 
 
 def poll_cards():
@@ -680,20 +766,18 @@ def log(msg):
     notchdb.log(msg)
 
 
-def notify(msg, src="tasks", go=None):
-    """A notification: logged for Dev Notch's Notifications tab (notifications.jsonl) and, at level banner, a macOS banner.
-    config.json notify.<src> is off, app (logged only) or banner (the default, as before Dec 2026)."""
-    lv = (raw_config().get("notify") or {}).get(src, "banner")
+def notify(msg, src="tasks", go=None, link=None):
+    """A notification for Dev Notch's Notifications tab. config.json notify.<src> is off, or anything else to log it (app; an old
+    "banner" counts as app: osascript's banners belong to Script Editor, so clicking one opened it, Dec 2026)."""
+    lv = (raw_config().get("notify") or {}).get(src, "app")
     if lv == "off":
         return
     m = re.match(r"#(\w+)", msg)
     e = {"id": uuid.uuid4().hex[:12], "at": int(time.time()), "src": src, "text": msg[:300], "go": go or (m and f"cards:{m.group(1)}") or None}
     try:
-        notchdb.note_add(e["src"], e["text"], e["go"], nid=e["id"], at=e["at"])
+        notchdb.note_add(e["src"], e["text"], e["go"], link=link, nid=e["id"], at=e["at"])
     except Exception as x:  # sqlite3 errors: a lost notification never fails the job
         log(f"notification not logged: {x}")
-    if lv == "banner":
-        subprocess.run(["osascript", "-e", f"display notification {json.dumps(msg[:200])} with title \"Dev Notch\""], capture_output=True)
 
 
 def pr_meta(wt, *want):
@@ -725,11 +809,12 @@ def needs_work(item):
     return any(m in name.rsplit(DONE_MARK, 1)[1] for m in REDO_MARKS)
 
 
-def ask_claude(prompt, schema, timeout=600, what="one-shot"):
+def ask_claude(prompt, schema, timeout=600, what="one-shot", src="card-flow", budget=None, ref=""):
     cmd = [CLAUDE, "-p", *ONE_SHOT, "--tools", "", "--strict-mcp-config", "--no-session-persistence",
-           "--settings", json.dumps({"disableAllHooks": True}), "--output-format", "json", "--json-schema", json.dumps(schema)]
+           "--settings", json.dumps({"disableAllHooks": True}), "--output-format", "json", "--json-schema", json.dumps(schema),
+           *(("--max-budget-usd", str(budget)) if budget else ())]
     raw = run(HOME, *cmd, timeout=timeout, input=prompt)
-    notchdb.usage("card-flow", what, raw)
+    notchdb.usage(src, what, raw, ref)
     out = json.loads(raw)
     return out.get("structured_output") or json.loads(out.get("result") or "{}")
 
@@ -1734,6 +1819,12 @@ def test_start_twice():
             STATE_DIR, english_title, sysctl = old
 
 
+def test_team():
+    assert checks_of([]) == "ok" and checks_of([{"status": "IN_PROGRESS"}]) == "pending" and checks_of([{"status": "COMPLETED", "conclusion": "FAILURE"}]) == "failed"
+    assert checks_of([{"state": "SUCCESS"}]) == "ok" and ts("2026-12-15T10:00:00.000Z") == 1797328800 and ts(None) == 0
+    assert PR_URL.match("https://github.com/o/web-app/pull/12").groups() == ("o/web-app", "12") and not PR_URL.match("https://github.com/o/r/issues/1")
+
+
 def test_taken():
     assert not taken_by_other({"idMembers": []}, "me") and not taken_by_other({"idMembers": ["me", "x"]}, "me")
     assert taken_by_other({"idMembers": ["x"]}, "me")
@@ -1755,7 +1846,7 @@ def test_notify():
             assert len(lines) == 1 and e["go"] == "cards:abcdEFGH" and e["src"] == "tasks" and not banners, (lines, banners)
             g["raw_config"] = lambda: {}
             notify("plain")
-            assert len(banners) == 1 and "go" not in notchdb.notes()[0]
+            assert not banners and "go" not in notchdb.notes()[0]
         finally:
             g.update(keep)
 
@@ -1763,6 +1854,7 @@ def test_notify():
 def test():
     test_notify()
     test_taken()
+    test_team()
     test_purge()
     test_cna()
     test_start_twice()
@@ -1840,6 +1932,8 @@ if __name__ == "__main__":
             print(json.dumps([l["name"] for l in trello(f"boards/{a['lists']}/lists", fields="name")], ensure_ascii=False))
         elif "--statuses" in sys.argv:  # the board's Status options, for Auto-merge's "card reaches" step
             print(json.dumps(list(dict.fromkeys(status_options(config()[1]).values())), ensure_ascii=False))
+        elif "--team" in sys.argv:
+            print(json.dumps(team(), ensure_ascii=False))
         elif "--cards" in sys.argv:
             print(json.dumps(cards(), ensure_ascii=False))
         elif "branches" in a:

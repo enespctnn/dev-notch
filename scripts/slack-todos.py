@@ -249,9 +249,9 @@ def matches(r, t, now):
 
 
 def notify(msg, src="assistant", go=None):
-    """A notification: logged for Dev Notch's Notifications tab (notifications.jsonl) and, at level banner, a macOS banner.
-    config.json notify.<src> is off, app (logged only) or banner (the default, as before Dec 2026)."""
-    lv = (read(STATE / "config.json", {}).get("notify") or {}).get(src, "banner")
+    """A notification for Dev Notch's Notifications tab. config.json notify.<src> is off, or anything else to log it (app; an old
+    "banner" counts as app: osascript's banners belong to Script Editor, so clicking one opened it, Dec 2026)."""
+    lv = (read(STATE / "config.json", {}).get("notify") or {}).get(src, "app")
     if lv == "off":
         return
     e = {"id": uuid.uuid4().hex[:12], "at": int(time.time()), "src": src, "text": msg[:300], "go": go}
@@ -259,8 +259,6 @@ def notify(msg, src="assistant", go=None):
         notchdb.note_add(e["src"], e["text"], e["go"], nid=e["id"], at=e["at"])
     except Exception as x:  # sqlite3 errors: a lost notification never fails the job
         print(f"notification not logged: {x}", file=sys.stderr)
-    if lv == "banner":
-        subprocess.run(["osascript", "-e", f"display notification {json.dumps(msg[:200])} with title \"Dev Notch\""], capture_output=True)
 
 
 def card_flow(*args, stdin=""):

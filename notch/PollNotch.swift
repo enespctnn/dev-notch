@@ -50,6 +50,12 @@ func run(_ cmd: String, timeout: Double) -> [String: Any] {
             "code": signaled ? NSNull() : Int(p.terminationStatus), "signal": signaled ? "SIGTERM" : NSNull(), "truncated": false]
 }
 
+// Remembers the last mouse-down so a drag the page asks for (desktop.window.drag) can hand it to performDrag.
+final class Web: WKWebView {
+    var lastDown: NSEvent?
+    override func mouseDown(with e: NSEvent) { lastDown = e; super.mouseDown(with: e) }
+}
+
 final class Panel: NSPanel {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
@@ -57,7 +63,7 @@ final class Panel: NSPanel {
 
 final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMessageHandlerWithReply, WKNavigationDelegate {
     var win: NSWindow!
-    var web: WKWebView!
+    var web: Web!
     var status: NSStatusItem?
     var inside = false
     var lastPt: [Int] = []
@@ -76,7 +82,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
         let cfg = WKWebViewConfiguration()
         cfg.userContentController = uc
         cfg.preferences.setValue(true, forKey: "developerExtrasEnabled")
-        web = WKWebView(frame: NSRect(origin: .zero, size: WINDOW_SIZE), configuration: cfg)
+        web = Web(frame: NSRect(origin: .zero, size: WINDOW_SIZE), configuration: cfg)
         web.autoresizingMask = [.width, .height]
         web.setValue(false, forKey: "drawsBackground")
         web.navigationDelegate = self
@@ -152,9 +158,17 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
             p.hidesOnDeactivate = false
             p.becomesKeyOnlyIfNeeded = true
             win = p
+            NSApp.setActivationPolicy(.accessory) // the notch is reached from the menu bar item: no Dock icon
+            NSApp.mainMenu = notchMenu
         } else {
-            let w = NSWindow(contentRect: NSRect(origin: .zero, size: WINDOW_SIZE), styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            // a real app window: the page draws its header beside the traffic lights (fullSizeContentView), the green
+            // button enters full screen (an accessory app's windows only zoom), and it has a Dock icon, ⌘-Tab and the menu bar
+            let w = NSWindow(contentRect: NSRect(origin: .zero, size: WINDOW_SIZE), styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                              backing: .buffered, defer: false)
+            w.collectionBehavior = [.fullScreenPrimary, .managed]
+            w.tabbingMode = .disallowed
+            NSApp.setActivationPolicy(.regular)
+            NSApp.mainMenu = mainMenu
             w.titlebarAppearsTransparent = true
             w.titleVisibility = .hidden
             w.backgroundColor = .black
@@ -171,6 +185,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
         win.contentView!.addSubview(web)
         old?.orderOut(nil)
         inside = false
+        fitZoom()
         show()
     }
     func show() {
@@ -203,8 +218,29 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
         cleanWin = w
         w.makeKeyAndOrderFront(nil)
     }
-    // Closing the window only hides it: the menu bar item brings it back.
+    // Closing the window only hides it: the menu bar item or the Dock icon brings it back.
     func windowShouldClose(_ w: NSWindow) -> Bool { w.orderOut(nil); return false }
+    func applicationShouldHandleReopen(_ s: NSApplication, hasVisibleWindows: Bool) -> Bool { if !win.isVisible { show() }; return true }
+    // the page drops the traffic lights' room in its header while the window is full screen
+    func windowDidEnterFullScreen(_ n: Notification) { if n.object as? NSWindow === win { web.evaluateJavaScript("document.documentElement.classList.add('fs')") } }
+    // Text, padding and gaps grow with the window (Enes's pick A, Dec 2026): pageZoom is Safari's ⌘+, so the page's px,
+    // media queries and pointer math stay consistent. The notch is always 1. ⌘+/⌘−/⌘0 scale on top of it (UserDefaults zoom).
+    func fitZoom() {
+        let w = win.frame.width, auto: CGFloat = w < 1300 ? 1 : w < 1700 ? 1.1 : 1.2
+        web.pageZoom = mode == "window" ? auto * CGFloat(UserDefaults.standard.object(forKey: "zoom") as? Double ?? 1) : 1
+    }
+    func windowDidResize(_ n: Notification) { if n.object as? NSWindow === win { fitZoom() } }
+    @objc func zoomBy(_ mi: NSMenuItem) {
+        let cur = UserDefaults.standard.object(forKey: "zoom") as? Double ?? 1
+        let next = mi.tag == 0 ? 1 : min(1.6, max(0.8, cur * (mi.tag > 0 ? 1.1 : 1 / 1.1)))
+        UserDefaults.standard.set(next, forKey: "zoom"); fitZoom()
+    }
+    func windowDidExitFullScreen(_ n: Notification) { if n.object as? NSWindow === win { web.evaluateJavaScript("document.documentElement.classList.remove('fs')") } }
+    // menu commands the page handles (pcCmd): Settings, Refresh, Find, the rail's tabs, the layout switch
+    @objc func pageCmd(_ mi: NSMenuItem) {
+        if !win.isVisible { show() }
+        web.evaluateJavaScript("window.pcCmd && window.pcCmd(\((mi.representedObject as? String ?? "").debugDescription))")
+    }
 
     // Links open in the default browser, never inside the app.
     func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
@@ -275,6 +311,16 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
             show(); replyHandler(nil, nil)
         case "hide":
             win.orderOut(nil); replyHandler(nil, nil)
+        case "drag":
+            // the page's header is the title bar: a press on its empty part moves the window, a double click acts as
+            // the system setting says (Desktop & Dock > Double-click a window's title bar to)
+            if mode == "window", let e = web.lastDown {
+                if (b["double"] as? Bool) == true {
+                    let act = UserDefaults.standard.string(forKey: "AppleActionOnDoubleClick") ?? "Maximize"
+                    if act == "Minimize" { win.miniaturize(nil) } else if act != "None" { win.zoom(nil) }
+                } else { win.performDrag(with: e) }
+            }
+            replyHandler(nil, nil)
         case "openWindow":
             openCleanup(); replyHandler(nil, nil)
         case "openPath":
@@ -393,19 +439,45 @@ if lockFd < 0 || flock(lockFd, LOCK_EX | LOCK_NB) != 0 { exit(0) }
 let app = NSApplication.shared
 let delegate = App()
 app.delegate = delegate
-app.setActivationPolicy(.accessory) // no Dock icon; the menu bar item and the notch are the way in
-// ⌘C, ⌘V and the rest are key equivalents of the main menu's Edit items: without one, text fields in the page can't paste.
-// An accessory app never shows this menu, but it still routes the shortcuts to the focused web view.
-let editMenu = NSMenu(title: "Edit")
-for (title, action, key, mods) in [("Undo", "undo:", "z", NSEvent.ModifierFlags.command), ("Redo", "redo:", "z", [.command, .shift]),
-                                   ("Cut", "cut:", "x", .command), ("Copy", "copy:", "c", .command), ("Paste", "paste:", "v", .command),
-                                   ("Select All", "selectAll:", "a", .command)] {
-    let item = NSMenuItem(title: title, action: Selector(action), keyEquivalent: key)
-    item.keyEquivalentModifierMask = mods
-    editMenu.addItem(item)
+// The main menu: the standard App, Edit, View and Window menus with their usual shortcuts (Apple HIG, The menu bar).
+// In notch mode the app is an accessory and never shows it, but ⌘C, ⌘V and the rest still reach the focused web view,
+// so text fields in the page can paste. Page commands go to window.pcCmd.
+func item(_ title: String, _ action: String?, _ key: String = "", _ mods: NSEvent.ModifierFlags = .command, cmd: String? = nil) -> NSMenuItem {
+    let it = NSMenuItem(title: title, action: action.map { Selector($0) }, keyEquivalent: key)
+    it.keyEquivalentModifierMask = mods
+    if let c = cmd { it.representedObject = c; it.target = delegate; it.action = #selector(App.pageCmd(_:)) }
+    return it
 }
-let mainMenu = NSMenu(), editItem = NSMenuItem()
-editItem.submenu = editMenu
-mainMenu.addItem(editItem)
-app.mainMenu = mainMenu
+func zoomItem(_ title: String, _ key: String, _ tag: Int) -> NSMenuItem {
+    let it = NSMenuItem(title: title, action: #selector(App.zoomBy(_:)), keyEquivalent: key)
+    it.tag = tag; it.target = delegate
+    return it
+}
+func menu(_ title: String, _ items: [NSMenuItem]) -> NSMenuItem {
+    let m = NSMenu(title: title), it = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+    items.forEach(m.addItem); it.submenu = m
+    return it
+}
+let mainMenu = NSMenu(), editMenu = menu("Edit", [
+    item("Undo", "undo:", "z"), item("Redo", "redo:", "z", [.command, .shift]), .separator(),
+    item("Cut", "cut:", "x"), item("Copy", "copy:", "c"), item("Paste", "paste:", "v"), item("Select All", "selectAll:", "a"), .separator(),
+    item("Find", nil, "f", cmd: "find")])
+mainMenu.addItem(menu("Dev Notch", [
+    item("About Dev Notch", "orderFrontStandardAboutPanel:"), .separator(),
+    item("Settings…", nil, ",", cmd: "settings"), .separator(),
+    item("Hide Dev Notch", "hide:", "h"), item("Hide Others", "hideOtherApplications:", "h", [.command, .option]),
+    item("Show All", "unhideAllApplications:"), .separator(),
+    item("Quit Dev Notch", "terminate:", "q")]))
+mainMenu.addItem(editMenu)
+mainMenu.addItem(menu("View", [item("Refresh", nil, "r", cmd: "refresh"), .separator(),
+    zoomItem("Actual Size", "0", 0), zoomItem("Zoom In", "+", 1), zoomItem("Zoom Out", "-", -1), .separator(),
+    item("Use as Notch", nil, cmd: "mode"), item("Enter Full Screen", "toggleFullScreen:", "f", [.command, .control])]))
+let windowMenu = menu("Window", [
+    item("Close", "performClose:", "w"), item("Minimize", "performMiniaturize:", "m"), item("Zoom", "performZoom:"), .separator(),
+    item("Bring All to Front", "arrangeInFront:")])
+mainMenu.addItem(windowMenu)
+app.windowsMenu = windowMenu.submenu
+// the notch keeps only Edit: ⌘H or ⌘W there would hide the bar itself (makeWindow picks the menu)
+let notchMenu = NSMenu()
+notchMenu.addItem(editMenu.copy() as! NSMenuItem)
 app.run()

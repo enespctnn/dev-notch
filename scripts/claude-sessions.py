@@ -6,7 +6,7 @@ Plan limits aren't stored on this Mac, so it reports token counts (input, output
 are left out) for the last 5 hours and 7 days, and for the usage graphs: per day for 14 days (input, output, cache
 writes), per folder and per model for 7 days, and per hour for today. --test runs a self-check.
 
-The session list holds only what Dev Notch started (card-flow's queue.json: queued, started and finished jobs, each
+The session list holds only what Dev Notch started (card-flow's launch queue in dev-notch.db: queued, started and finished jobs, each
 matched to the first session in its folder after it started) and any other session running now, each with a status.
 """
 import json
@@ -17,9 +17,12 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import notchdb  # noqa: E402  card-flow's launch queue lives in dev-notch.db
+
 ROOT = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
 COUNTED = ("input_tokens", "output_tokens", "cache_creation_input_tokens")
-QUEUE = Path(os.environ.get("CARD_FLOW_STATE") or Path.home() / "Library/Application Support/dev-notch") / "queue.json"
 
 
 def ts(s):
@@ -86,7 +89,7 @@ def scan(path, w, seen, use):
     return title or prompt, cwd
 
 
-def collect(root, now, queue=QUEUE):
+def collect(root, now, queue=None):
     midnight = datetime.fromtimestamp(now).replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
     w = {"h5": now - 5 * 3600, "d7": now - 7 * 86400, "d14": now - 14 * 86400, "today": midnight}
     logs = []
@@ -132,8 +135,8 @@ def alive(pid):
 
 def session_list(queue, info, live):
     """Dev Notch's jobs (newest first) with their sessions, then other sessions running now."""
-    try:
-        q = json.loads(queue.read_text())
+    try:  # queue: a JSON file in the test, else card-flow's queue in dev-notch.db
+        q = json.loads(queue.read_text()) if queue else notchdb.queue_load()
     except (OSError, ValueError):
         q = {}
     jobs, taken, out = q.get("items", []) + q.get("done", [])[-40:], set(), []

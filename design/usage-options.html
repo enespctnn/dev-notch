@@ -1,0 +1,112 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Token usage: options</title><style>
+:root{--bg:#000;--ink:#e8e6df;--mute:#8a8780;--dim:#555;--line:#2a2a2a;--card:#000;--card2:#141414;--acc:#d77757;--ok:#7fbf7f;--bad:#e0675a;
+  --s1:#d77757;--s2:#e5b84b;--s3:#6fa8dc;--s4:#8d7fe0;--s5:#7fbf7f;--s6:#8a8780}
+*{box-sizing:border-box}
+body{margin:0;background:#1a1a1a;color:#f5f5f7;font:13px -apple-system,"SF Pro Text",sans-serif;padding:28px;display:flex;flex-direction:column;align-items:center;gap:44px}
+header.top{max-width:1000px}header.top h1{font-size:20px;margin:0 0 6px}header.top p{color:#aaa;margin:4px 0;line-height:1.55}header.top b{color:#fff}
+section.opt{width:1000px;display:grid;grid-template-columns:680px 1fr;gap:24px;align-items:start}
+.opt h2{grid-column:1/-1;margin:0;font-size:16px}.opt h2 small{color:#aaa;font-weight:400;margin-left:8px}
+.note{color:#aaa;line-height:1.55;font-size:12.5px}.note b{color:#fff}.note ul{padding-left:18px;margin:6px 0}
+.frame{width:680px;height:540px;border-radius:0 0 26px 26px;background:var(--bg);color:var(--ink);overflow:hidden;display:grid;grid-template-columns:48px 1fr;box-shadow:0 0 0 1px #d7775766;font:12px ui-monospace,"SF Mono",Menlo,monospace}
+.rail{border-right:1px solid #1a1a1a;padding:12px 8px;display:flex;flex-direction:column;gap:8px;align-items:center}
+.rail i{width:30px;height:30px;border-radius:6px;display:grid;place-items:center;color:var(--mute);font-style:normal;font-size:14px}.rail i.sel{background:#1a1a1a;color:var(--acc)}
+.main{padding:14px 16px;overflow:hidden;display:flex;flex-direction:column;gap:10px;min-width:0}
+.hd{display:flex;align-items:center;gap:8px}.hd h3{margin:0;font-size:14px;flex:1}.hd h3:before{content:"✻ ";color:var(--acc)}
+.seg{display:inline-flex;border:1px solid #333;border-radius:4px;padding:2px;gap:2px}.seg span{padding:3px 10px;border-radius:3px;color:var(--mute)}.seg span.on{background:var(--acc);color:#000}
+.btn{border:1px solid var(--acc);color:var(--acc);border-radius:4px;padding:3px 9px;font-size:11px;white-space:nowrap}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.kpi{border:1px solid #d7775744;border-radius:6px;padding:8px 10px}.kpi small{color:var(--mute);display:block;font-size:10.5px}.kpi b{font-size:17px;font-weight:600}.kpi em{font-style:normal;color:var(--mute);font-size:10.5px;margin-left:6px}
+.box{border:1px solid #d7775766;border-radius:6px;overflow:hidden}
+.ch{padding:8px 10px}.ch .t{display:flex;justify-content:space-between;color:var(--mute);font-size:11px;margin-bottom:6px}
+.bars{display:flex;gap:3px;height:92px;align-items:flex-end}.bars div{flex:1;display:flex;flex-direction:column-reverse;border-radius:2px;overflow:hidden;min-height:2px}.bars i{display:block}
+.lg{display:flex;flex-wrap:wrap;gap:4px 12px;color:var(--mute);font-size:10.5px;margin-top:6px}.lg i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+table{width:100%;border-collapse:collapse;font-size:11.5px}th{text-align:left;color:var(--mute);font-weight:500;padding:6px 8px;border-bottom:1px solid #d7775744;font-size:10.5px}
+td{padding:6px 8px;border-top:1px dashed #2a2a2a;vertical-align:middle;white-space:nowrap}td small{display:block;color:var(--mute);font-size:10.5px}
+.tm{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}.num{text-align:right;font-variant-numeric:tabular-nums}
+tr.gh td{border-top:0;color:var(--acc);font-weight:600;font-size:10.5px;padding-top:8px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+.share{display:inline-block;width:60px;height:5px;background:#1a1a1a;border-radius:3px;overflow:hidden;vertical-align:middle}.share i{display:block;height:100%;background:var(--acc)}
+.fbar{display:flex;gap:6px;align-items:center}.fbar .q{flex:1;border:1px solid #333;border-radius:4px;padding:4px 8px;color:var(--dim)}.fbar .sel{border:1px solid #333;border-radius:4px;padding:4px 8px;color:var(--ink)}
+.strip{display:flex;gap:12px;color:var(--mute);font-size:11px}.strip b{color:var(--ink);font-weight:500}
+.sheet{position:absolute;left:80px;right:24px;bottom:24px;border:1px solid var(--acc);border-radius:6px;background:#0a0a0a;padding:10px 12px;box-shadow:0 -20px 40px #000c}
+.sheet h4{margin:0 0 6px;font-size:12px;display:flex}.sheet h4 span{flex:1}.kv{display:grid;grid-template-columns:110px 1fr;gap:3px 10px;font-size:11px}.kv span{color:var(--mute)}
+.card2{border:1px solid #d7775744;border-radius:6px;padding:8px 10px}.card2 .t{display:flex;justify-content:space-between;color:var(--mute);font-size:11px;margin-bottom:6px}
+.hr{display:grid;grid-template-columns:110px 1fr 56px;gap:8px;align-items:center;font-size:11px;margin:4px 0}.hr .ht{height:5px;background:#1a1a1a;border-radius:3px;overflow:hidden}.hr .ht i{display:block;height:100%}.hr b{text-align:right;font-weight:500}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+</style></head><body>
+<header class="top">
+<h1>Token usage: pick a layout</h1>
+<p><b>Enes picked A (Dec 2026).</b></p>
+<p>Every Claude call Dev Notch makes is now logged with its tokens and cost in <b>dev-notch.db</b> (SQLite, <b>scripts/usage-db.py</b>): Muhobot's answers and memory edits, card tasks, fix rounds, PR review fixes, Sentry fixes and ranking, branch titles, feedback sorting, diff reviews, and the weekly cleanup and skills reviews. Sessions you start yourself stay in Claude &gt; Usage (from the transcripts), so nothing is counted twice.</p>
+<p>All options share: the Claude tab's terminal theme (black, monospace, thin orange frame), read-only, a range switch (Today / 7 days / 30 days), cost from Claude's own <b>total_cost_usd</b> (no price table to keep up), and a row opening a sheet with the call's details and a link to its session, card or Slack thread.</p>
+<p>Looked at: Anthropic Console's Usage and Cost pages (stacked daily bars by key, a cost table), Anthropic Console's Logs (one row per request), Vercel's Usage page (meters per product, then the breakdown), OpenAI's usage dashboard (spend per day, grouped by project).</p>
+</header>
+
+<section class="opt"><h2>A. Usage tab: Overview | Calls <small>recommended</small></h2>
+<div class="frame"><div class="rail"><i>⚡</i><i>✻</i><i>#</i><i>▲</i><i class="sel">◔</i><i>⚙</i></div><div class="main">
+  <div class="hd"><h3>Usage</h3><div class="seg"><span class="on">Overview</span><span>Calls</span></div><div class="seg"><span>Today</span><span class="on">7 days</span><span>30 days</span></div></div>
+  <div class="kpis"><div class="kpi"><small>Cost</small><b>$14.82</b><em>+22%</em></div><div class="kpi"><small>Tokens</small><b>41.6M</b></div><div class="kpi"><small>Calls</small><b>312</b></div><div class="kpi"><small>Muhobot today</small><b>$1.94</b><em>14/20</em></div></div>
+  <div class="box ch"><div class="t"><span>Cost per day, by source</span><span>$ · hover a bar for tokens</span></div>
+    <div class="bars">
+      <div style="height:40%"><i style="flex:3;background:var(--s1)"></i><i style="flex:2;background:var(--s2)"></i><i style="flex:1;background:var(--s3)"></i></div>
+      <div style="height:65%"><i style="flex:5;background:var(--s1)"></i><i style="flex:2;background:var(--s2)"></i><i style="flex:2;background:var(--s4)"></i></div>
+      <div style="height:30%"><i style="flex:2;background:var(--s1)"></i><i style="flex:2;background:var(--s2)"></i></div>
+      <div style="height:90%"><i style="flex:6;background:var(--s1)"></i><i style="flex:2;background:var(--s2)"></i><i style="flex:2;background:var(--s3)"></i><i style="flex:1;background:var(--s5)"></i></div>
+      <div style="height:55%"><i style="flex:3;background:var(--s1)"></i><i style="flex:3;background:var(--s2)"></i><i style="flex:1;background:var(--s4)"></i></div>
+      <div style="height:20%"><i style="flex:1;background:var(--s2)"></i><i style="flex:1;background:var(--s6)"></i></div>
+      <div style="height:48%"><i style="flex:3;background:var(--s1)"></i><i style="flex:2;background:var(--s2)"></i><i style="flex:1;background:var(--s3)"></i></div>
+    </div>
+    <div class="lg"><span><i style="background:var(--s1)"></i>Card tasks</span><span><i style="background:var(--s2)"></i>Muhobot</span><span><i style="background:var(--s3)"></i>Sentry fixes</span><span><i style="background:var(--s4)"></i>Fix rounds</span><span><i style="background:var(--s5)"></i>Reviews</span><span><i style="background:var(--s6)"></i>Other</span></div></div>
+  <div class="box"><table><tr><th>Source</th><th class="num">Calls</th><th class="num">Tokens</th><th class="num">Cost</th><th>Share</th></tr>
+    <tr><td><span class="dot" style="background:var(--s1)"></span>Card tasks<small>Opus · sessions</small></td><td class="num">11</td><td class="num">24.1M</td><td class="num">$7.40</td><td><span class="share"><i style="width:50%"></i></span></td></tr>
+    <tr><td><span class="dot" style="background:var(--s2)"></span>Muhobot<small>Sonnet · answers, memory edits</small></td><td class="num">96</td><td class="num">9.8M</td><td class="num">$4.12</td><td><span class="share"><i style="width:28%"></i></span></td></tr>
+    <tr><td><span class="dot" style="background:var(--s3)"></span>Sentry fixes<small>Opus · sessions</small></td><td class="num">3</td><td class="num">5.2M</td><td class="num">$1.90</td><td><span class="share"><i style="width:13%"></i></span></td></tr>
+  </table></div>
+</div></div>
+<div class="note"><b>Borrows</b> Anthropic Console's Usage page and Vercel's Usage: totals first, a stacked bar per day, then the breakdown.<ul>
+<li>A new rail tab, as asked; Calls is option B's log as its second pane.</li>
+<li>House parts only: segmented panes, a table box, sheets, the Claude theme.</li>
+<li>The Muhobot tile shows today's spend against its daily cap.</li>
+<li>New code: one tab (SHOW/WARM), a bar chart like Claude &gt; Usage's, two tables. Medium.</li></ul></div>
+</section>
+
+<section class="opt"><h2>B. Calls log first <small>like Anthropic Console's Logs</small></h2>
+<div class="frame" style="position:relative"><div class="rail"><i>⚡</i><i>✻</i><i>#</i><i>▲</i><i class="sel">◔</i><i>⚙</i></div><div class="main">
+  <div class="hd"><h3>Usage</h3><div class="seg"><span>Today</span><span class="on">7 days</span><span>30 days</span></div></div>
+  <div class="strip"><span><b>$14.82</b> · 41.6M tokens · 312 calls</span><span>Muhobot <b>$4.12</b></span><span>Card tasks <b>$7.40</b></span></div>
+  <div class="fbar"><span class="q">Search calls</span><span class="sel">All sources ⌄</span><span class="sel">All models ⌄</span></div>
+  <div class="box"><table><tr><th>Call</th><th>Source</th><th class="num">Tokens</th><th class="num">Cost</th><th>Status</th><th class="tm">When</th></tr>
+    <tr class="gh"><td colspan="6">Today · 41</td></tr>
+    <tr><td>Answer to Deniz<small>#web-dev · "neden form gitmiyor?"</small></td><td>Muhobot</td><td class="num">96k</td><td class="num">$0.08</td><td class="ok">● Done</td><td class="tm">14:02</td></tr>
+    <tr><td>#eF56gH78 add offer filter<small>card task · web-app</small></td><td>Card tasks</td><td class="num">3.1M</td><td class="num">$1.12</td><td class="ok">● Done</td><td class="tm">13:40</td></tr>
+    <tr><td>Branch title<small>card-flow · one-shot</small></td><td>Card tasks</td><td class="num">2k</td><td class="num">$0.01</td><td class="ok">● Done</td><td class="tm">13:39</td></tr>
+    <tr><td>Rank 42 issues<small>with Sentry's tools</small></td><td>Sentry rank</td><td class="num">410k</td><td class="num">$0.39</td><td class="bad">● Over budget</td><td class="tm">09:30</td></tr>
+    <tr class="gh"><td colspan="6">Yesterday · 57</td></tr>
+    <tr><td>#aB12cD34 fix round 2<small>low risk · web-app</small></td><td>Fix rounds</td><td class="num">1.4M</td><td class="num">$0.52</td><td class="ok">● Done</td><td class="tm">18:11</td></tr>
+  </table></div>
+  <div class="sheet"><h4><span>Answer to Deniz · Muhobot</span>✕</h4><div class="kv"><span>Model</span>claude-sonnet-5-5<span>Tokens</span>in 1.2k · out 840 · cache read 88k · cache write 6k<span>Cost / time</span>$0.08 · 9.4 s · 3 turns<span>Links</span>Open in Slack · Open session</div></div>
+</div></div>
+<div class="note"><b>Borrows</b> Anthropic Console's Logs: one row per request, filters above, a sheet with the details.<ul>
+<li>Best for "what did Muhobot spend on that answer".</li>
+<li>No chart: trends are harder to see.</li>
+<li>New code: one table, filters (fq/fsel), a sheet. Smallest.</li></ul></div>
+</section>
+
+<section class="opt"><h2>C. No new tab: grow Claude &gt; Usage</h2>
+<div class="frame"><div class="rail"><i>⚡</i><i class="sel">✻</i><i>#</i><i>▲</i><i>⚙</i></div><div class="main">
+  <div class="hd"><h3>Claude</h3><div class="seg"><span>Sessions</span><span>Tasks</span><span>Skills</span><span class="on">Usage</span></div></div>
+  <div class="seg" style="align-self:flex-start"><span>Yours</span><span class="on">Dev Notch</span><span>Calls</span></div>
+  <div class="card2"><div class="t"><span>Dev Notch spend · 7 days</span><span>$14.82 · 41.6M tokens</span></div>
+    <div class="hr"><span>Card tasks</span><span class="ht"><i style="width:100%;background:var(--s1)"></i></span><b>$7.40</b></div>
+    <div class="hr"><span>Muhobot</span><span class="ht"><i style="width:56%;background:var(--s2)"></i></span><b>$4.12</b></div>
+    <div class="hr"><span>Sentry fixes</span><span class="ht"><i style="width:26%;background:var(--s3)"></i></span><b>$1.90</b></div>
+    <div class="hr"><span>Fix rounds</span><span class="ht"><i style="width:12%;background:var(--s4)"></i></span><b>$0.88</b></div>
+    <div class="hr"><span>Reviews, ranking</span><span class="ht"><i style="width:7%;background:var(--s5)"></i></span><b>$0.52</b></div></div>
+  <div class="card2"><div class="t"><span>Cost per day</span><span>$</span></div>
+    <div class="bars" style="height:70px"><div style="height:40%;background:var(--acc)"></div><div style="height:65%;background:var(--acc)"></div><div style="height:30%;background:var(--acc)"></div><div style="height:90%;background:var(--acc)"></div><div style="height:55%;background:var(--acc)"></div><div style="height:20%;background:var(--acc)"></div><div style="height:48%;background:var(--acc)"></div></div></div>
+</div></div>
+<div class="note"><b>Borrows</b> the Claude tab's own Usage pane: its cards and bars, with a Yours / Dev Notch / Calls switch.<ul>
+<li>No new rail icon; your own sessions and Dev Notch's spend sit side by side.</li>
+<li>A switch inside a pane inside a tab: one level deeper than anything else.</li>
+<li>Not the separate tab you asked for.</li></ul></div>
+</section>
+</body></html>

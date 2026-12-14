@@ -16,6 +16,10 @@ Run daily by Dev Notch's built-in cleanup job (--weekly once the Claude review i
 import json, os, shutil, subprocess, sys, time
 from pathlib import Path
 
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import notchdb  # noqa: E402  logs, notifications and Claude usage, in dev-notch.db
+
 HOME = Path.home()
 def _projects():
     """The projects folder from Dev Notch's config.json (Settings > Projects folder); ~/Developer when unset."""
@@ -45,10 +49,13 @@ NOW = time.time()
 
 def log(msg):
     line = f"{time.strftime('%F %T')} {msg}"
-    if sys.stdout.isatty():  # under launchd stdout is the log file already written below
+    if sys.stdout.isatty():
         print(line)
-    with LOG.open("a") as f:
-        f.write(line + "\n")
+    if "TG_CLEANUP_STATE" in os.environ:  # the tests' own log file
+        with LOG.open("a") as f:
+            f.write(line + "\n")
+    else:
+        notchdb.log(msg, notchdb.job_name() or "cleanup")
 
 
 def git(repo, *args, timeout=60):
@@ -336,6 +343,7 @@ def apply(ids):
 if __name__ == "__main__":
     if (job := os.environ.get("XPC_SERVICE_NAME", "")).count(".") and not job.startswith("application."):  # run by launchd: a heartbeat for Jobs' Last run (logs change only when there's news)
         (beats := Path.home() / "Library/Application Support/dev-notch/beats").mkdir(parents=True, exist_ok=True); (beats / job).touch()
+    notchdb.capture()  # under launchd its output goes to job_log
     LOG.parent.mkdir(parents=True, exist_ok=True)
     if sys.argv[1:2] == ["--scan"]:
         if "--weekly" in sys.argv and "TG_SKIP_RULES" not in os.environ and REVIEW.exists() and review_due():

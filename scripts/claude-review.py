@@ -13,6 +13,10 @@ cleanup job (tg-cleanup.py --scan --weekly) once its last review is 7+ days old.
 import json, os, re, shutil, subprocess, sys, time
 from pathlib import Path
 
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import notchdb  # noqa: E402  logs, notifications and Claude usage, in dev-notch.db
+
 HOME = Path.home()
 # Never listed, never offered: credentials, settings, apps and Claude's own data.
 DENY = {"Library", ".Trash", "Applications", ".ssh", ".gnupg", ".aws", ".kube", ".claude", ".codex", ".copilot", ".config",
@@ -41,8 +45,10 @@ COPY = re.compile(r"^(.*) \(\d+\)(\.[^.]+)?$")
 SHOT = re.compile(r"^(Screenshot|Screen Recording|Ekran Resmi|Ekran Kaydı|Ekran Görüntüsü) ")
 
 
+
+
 def log(msg):
-    print(f"{time.strftime('%F %T')} {msg}", flush=True)
+    notchdb.log(msg, notchdb.job_name() or "cleanup")
 
 
 def age(mtime):
@@ -168,6 +174,7 @@ def ask(listing):
     cmd = [str(CLAUDE), "-p", "--model", "sonnet", "--effort", "medium", "--tools", "", "--strict-mcp-config", "--no-session-persistence",
            "--settings", json.dumps({"disableAllHooks": True}), "--output-format", "json", "--json-schema", json.dumps(schema)]
     r = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=900)
+    notchdb.usage("cleanup-review", "weekly review", r.stdout)
     if r.returncode != 0:
         raise RuntimeError(f"claude failed ({r.returncode}): {(r.stderr or r.stdout)[-400:]}")
     out = json.loads(r.stdout)
@@ -201,4 +208,5 @@ def main():
 
 
 if __name__ == "__main__":
+    notchdb.capture()  # run by the cleanup job (tg-cleanup --weekly): its output goes to that job's log
     main()

@@ -347,7 +347,7 @@ html:not(.jobs-on) .bolt .bub{display:none}.pi.bad .bolt{color:#ff453a}
 /* rail icons and notch bar items: each does its own small move on hover (.hov: Dev Notch's own pointer watch, see pcPoint/showTip) */
 .tab svg,.pit svg,.pit img{transition:transform .3s cubic-bezier(.2,.8,.3,1)}
 :is(.tab:hover,.tab.hov,.pit:hover,.pit.hov) :is(svg,img){transform:scale(1.06)}
-:is(.tab[data-v=merge],.tab[data-v=music],.pit[data-pk=spotify],.pit[data-pk=awake]):is(:hover,.hov) :is(svg,img){animation:wig .7s ease-in-out}
+:is(.tab[data-v=merge],.tab[data-v=music],.tab[data-v=seo],.pit[data-pk=spotify],.pit[data-pk=awake]):is(:hover,.hov) :is(svg,img){animation:wig .7s ease-in-out}
 :is(.tab[data-v=dev],.tab[data-v=claude],.tab[data-v=usage],.tab[data-v=vercel],.pit[data-pk=servers],.pit[data-pk=claude]):is(:hover,.hov) svg{animation:lift .5s cubic-bezier(.2,.8,.3,1)}
 @keyframes lift{0%{transform:scale(1)}45%{transform:translateY(-2px) scale(1.06)}100%{transform:scale(1.06)}}
 :is(.tab[data-v=todo],.pit[data-pk=tasks]):is(:hover,.hov) svg{animation:tilt .5s ease-in-out}
@@ -583,6 +583,13 @@ button,a,.chip,.qo,.ni,.rc,.crow,.pchip,.ic,.ib,.vswb,.t tr.r>td,.t th[data-sort
 .t td small.blk{display:block;color:var(--mute);font-size:11px}#sentry .snam{position:relative}#sentry .snwarn{flex-basis:100%;display:flex;align-items:center;gap:10px}#sentry .snmenu{min-width:240px;max-width:min(300px,calc(100vw - 32px));}#sentry .snmenu.l{left:0;right:auto}#sentry .snmenu{padding:8px 12px;gap:6px}#sentry .snmenu .meta{margin:0;white-space:normal;font-size:11.5px}#sentry .snmenu .ob{padding:5px 0;min-height:26px}
 #sentry .snfx{background:none;border:0;padding:0;display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;font:inherit;color:inherit}#sentry .snfx small{color:var(--mute);font-size:11px}#sentry .snfx:is(:hover,.hov) .st{text-decoration:underline}
 [data-v=sentry] #sentry .go,[data-v=sentry] #sentry .chip[aria-pressed=true],[data-v=sentry] .tab[aria-selected=true]{background:var(--acc);color:#fff}
+/* OpenSEO: its own dark "optic" look (app.openseo.so, Dec 2026): blue-black ground, glass slabs with a lit top edge, blue #2f6ee5, Instrument Sans */
+:root:is(.open,.window)[data-v=seo] #notch,#settings [data-theme=seo]{--bg:#151a1f;--ink:#e9edf1;--mute:#a9b3be;--dim:#58626d;--line:#ffffff17;--card:#ffffff08;--card2:#ffffff10;--acc:#2f6ee5;--sb:#5e9af866;--sbh:#5e9af8;--on:#5fd09a;--bad:#ff8a80;--warn:#f2a651;--r:9px;font-family:"Instrument Sans",-apple-system,"SF Pro Text",sans-serif}
+[data-v=seo] #seo :has(> table.t){border:1px solid var(--line);border-radius:14px;background:#ffffff08;box-shadow:inset 0 1px 0 #ffffff29}[data-v=seo] #seo .t tr.gh th{background:#192028}
+[data-v=seo] #seo .go,[data-v=seo] .tab[aria-selected=true]{background:var(--acc);color:#fff}[data-v=seo] #seo .go:is(:hover,.hov){background:#4a86f0}[data-v=seo] #seo a{color:#86b4ff}
+#seo .sesel{width:22px}#seo .sesel .ob{min-height:0;padding:0}#seo .sepg{margin:4px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:2px;font-size:11.5px}#seo .sepg li{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#seo .sepg small{color:var(--mute)}
+#seo .senew{display:flex;gap:6px;flex-wrap:wrap;align-items:center}#seo .senew .sin{flex:1;min-width:160px}#seo .senew input[type=number]{flex:none;width:72px;min-width:0}
+:root[data-v=settings][data-sv=seo] .sst[aria-selected=true]{background:#2f6ee533}
 :root:is(.open,.window)[data-v=music] #notch,#settings [data-theme=music]{--bg:#121212;--ink:#fff;--mute:#ffffffb3;--dim:#ffffff66;--line:#ffffff1a;--card:#0000004d;--card2:#ffffff1f;--sb:#ffffff4d;--sbh:#ffffffb3;--on:#1ed760}
 /* the cover gradient sits on its own layer and fades; the panel's colour underneath never goes transparent (a `background` shorthand here made it flash see-through) */
 #notch::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .3s ease;
@@ -641,6 +648,7 @@ button,a,.chip,.qo,.ni,.rc,.crow,.pchip,.ic,.ib,.vswb,.t tr.r>td,.t th[data-sort
 [data-v=todo] .tab[aria-selected=true],[data-v=todo] #todo .cltabs .chip[aria-selected=true]{background:var(--acc);color:#fff}[data-v=todo] #todo .cltabs .chip[aria-selected=true] .cn{color:#fff}
 [data-v=todo] #todo .cltabs{background:var(--card);border:1px solid var(--line);border-radius:6px}[data-v=todo] #todo .cltabs .chip{border-radius:4px}
 [data-v=todo] #vtitle{font-weight:900}[data-v=todo] #vtitle::before{content:"";display:inline-block;width:17px;height:17px;margin-right:8px;vertical-align:-2px;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='none'><g fill='%2336c5f0' transform='rotate(0 12 12)'><rect x='8.5' y='2' width='4' height='10' rx='2'/><rect x='3' y='8' width='4.6' height='4' rx='2'/></g><g fill='%232eb67d' transform='rotate(90 12 12)'><rect x='8.5' y='2' width='4' height='10' rx='2'/><rect x='3' y='8' width='4.6' height='4' rx='2'/></g><g fill='%23ecb22e' transform='rotate(180 12 12)'><rect x='8.5' y='2' width='4' height='10' rx='2'/><rect x='3' y='8' width='4.6' height='4' rx='2'/></g><g fill='%23e01e5a' transform='rotate(270 12 12)'><rect x='8.5' y='2' width='4' height='10' rx='2'/><rect x='3' y='8' width='4.6' height='4' rx='2'/></g></svg>") center/contain no-repeat}
+[data-v=seo] #vtitle::before{content:"";display:inline-block;width:17px;height:17px;margin-right:8px;vertical-align:-2px;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='%23e9edf1' d='M12 1.8l4.6 5.4h-2.3l4.4 5.2h-2.4l4.3 5.1H13.3V22h-2.6v-4.5H3.4l4.3-5.1H5.3l4.4-5.2H7.4z'/></svg>") center/contain no-repeat}
 [data-v=claude] #claude,[data-v=usage] #usage{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12px}:is([data-v=claude],[data-v=usage]) #vtitle::before{content:"✻ ";color:var(--acc)}
 :is(#claude,#usage) .t{font-size:11.5px}:is(#claude,#usage) :has(> table.t){border:1px solid #d7775766}:is(#claude,#usage) .t td{border-top-style:dashed}:is(#claude,#usage) .t tr.gh th{color:var(--acc)}
 :is(#claude,#usage) .cltabs{background:transparent;border:1px solid #333;border-radius:4px}:is(#claude,#usage) .cltabs .chip{border-radius:3px}:is(#claude,#usage) .cltabs .chip[aria-selected=true]{background:var(--acc);color:#000}
@@ -683,6 +691,7 @@ button,a,.chip,.qo,.ni,.rc,.crow,.pchip,.ic,.ib,.vswb,.t tr.r>td,.t th[data-sort
       <button class="tab" role="tab" data-v="music" title="Spotify" aria-label="Spotify"><svg class="spl" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1ed760"/><g fill="none" stroke="#000" stroke-linecap="round"><path d="M6.2 9.1c3.9-1.2 8.3-.8 11.6 1.1" stroke-width="2"/><path d="M6.9 12.4c3.2-.9 6.6-.5 9.4 1" stroke-width="1.7"/><path d="M7.5 15.4c2.5-.6 5-.3 7.2.9" stroke-width="1.4"/></g></svg><span class="tl">Spotify</span><span class="n" id="n-music"></span></button>
       <button class="tab" role="tab" data-v="todo" title="Slack" aria-label="Slack"><svg class="slk" viewBox="0 0 24 24" stroke="none" aria-hidden="true"><g fill="#36c5f0" transform="rotate(0 12 12)"><rect x="8.5" y="2" width="4" height="10" rx="2"/><rect x="3" y="8" width="4.6" height="4" rx="2"/></g><g fill="#2eb67d" transform="rotate(90 12 12)"><rect x="8.5" y="2" width="4" height="10" rx="2"/><rect x="3" y="8" width="4.6" height="4" rx="2"/></g><g fill="#ecb22e" transform="rotate(180 12 12)"><rect x="8.5" y="2" width="4" height="10" rx="2"/><rect x="3" y="8" width="4.6" height="4" rx="2"/></g><g fill="#e01e5a" transform="rotate(270 12 12)"><rect x="8.5" y="2" width="4" height="10" rx="2"/><rect x="3" y="8" width="4.6" height="4" rx="2"/></g></svg><span class="tl">Slack</span><span class="n" id="n-td"></span></button>
       <button class="tab" role="tab" data-v="sentry" title="Sentry" aria-label="Sentry" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h3.5a6 6 0 00-3-5"/><path d="M8.5 20h3a11 11 0 00-5.5-9.5L12 4l9 16h-4"/></svg><span class="tl">Sentry</span><span class="n" id="n-sn"></span></button>
+      <button class="tab" role="tab" data-v="seo" title="OpenSEO" aria-label="OpenSEO" hidden><svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M12 1.8l4.6 5.4h-2.3l4.4 5.2h-2.4l4.3 5.1H13.3V22h-2.6v-4.5H3.4l4.3-5.1H5.3l4.4-5.2H7.4z"/></svg><span class="tl">OpenSEO</span><span class="n" id="n-seo"></span></button>
       <button class="tab" role="tab" data-v="claude" title="Claude" aria-label="Claude"><svg class="clawd" viewBox="0 -1 18 12" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><g class="cb"><rect x="3" y="0" width="1.02" height="2.02"/><rect x="3" y="2" width="1.02" height="2.02"/><rect x="4" y="0" width="1.02" height="2.02"/><rect x="5" y="0" width="1.02" height="2.02"/><rect x="4" y="2" width="1.02" height="2.02"/><rect x="6" y="0" width="1.02" height="2.02"/><rect x="7" y="0" width="1.02" height="2.02"/><rect x="6" y="2" width="1.02" height="2.02"/><rect x="7" y="2" width="1.02" height="2.02"/><rect x="8" y="0" width="1.02" height="2.02"/><rect x="9" y="0" width="1.02" height="2.02"/><rect x="8" y="2" width="1.02" height="2.02"/><rect x="9" y="2" width="1.02" height="2.02"/><rect x="10" y="0" width="1.02" height="2.02"/><rect x="11" y="0" width="1.02" height="2.02"/><rect x="10" y="2" width="1.02" height="2.02"/><rect x="11" y="2" width="1.02" height="2.02"/><rect x="12" y="0" width="1.02" height="2.02"/><rect x="13" y="0" width="1.02" height="2.02"/><rect x="13" y="2" width="1.02" height="2.02"/><rect x="14" y="0" width="1.02" height="2.02"/><rect x="14" y="2" width="1.02" height="2.02"/><rect x="1" y="4" width="1.02" height="2.02"/><rect x="2" y="4" width="1.02" height="2.02"/><rect x="3" y="4" width="1.02" height="2.02"/><rect x="3" y="6" width="1.02" height="2.02"/><rect x="4" y="4" width="1.02" height="2.02"/><rect x="5" y="4" width="1.02" height="2.02"/><rect x="4" y="6" width="1.02" height="2.02"/><rect x="5" y="6" width="1.02" height="2.02"/><rect x="6" y="4" width="1.02" height="2.02"/><rect x="7" y="4" width="1.02" height="2.02"/><rect x="6" y="6" width="1.02" height="2.02"/><rect x="7" y="6" width="1.02" height="2.02"/><rect x="8" y="4" width="1.02" height="2.02"/><rect x="9" y="4" width="1.02" height="2.02"/><rect x="8" y="6" width="1.02" height="2.02"/><rect x="9" y="6" width="1.02" height="2.02"/><rect x="10" y="4" width="1.02" height="2.02"/><rect x="11" y="4" width="1.02" height="2.02"/><rect x="10" y="6" width="1.02" height="2.02"/><rect x="11" y="6" width="1.02" height="2.02"/><rect x="12" y="4" width="1.02" height="2.02"/><rect x="13" y="4" width="1.02" height="2.02"/><rect x="12" y="6" width="1.02" height="2.02"/><rect x="13" y="6" width="1.02" height="2.02"/><rect x="14" y="4" width="1.02" height="2.02"/><rect x="15" y="4" width="1.02" height="2.02"/><rect x="14" y="6" width="1.02" height="2.02"/><rect x="16" y="4" width="1.02" height="2.02"/></g><g class="l1"><rect x="4" y="8" width="1.02" height="2.02"/><rect x="11" y="8" width="1.02" height="2.02"/></g><g class="l2"><rect x="6" y="8" width="1.02" height="2.02"/><rect x="13" y="8" width="1.02" height="2.02"/></g></svg><span class="tl">Claude</span><span class="n" id="n-cl"></span></button>
       <button class="tab" role="tab" data-v="usage" title="Usage" aria-label="Usage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="tl">Usage</span><span class="n"></span></button>
       <button class="tab" role="tab" data-v="inbox" hidden title="Notifications" aria-label="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21a2 2 0 004 0"/></svg><em class="rbd" id="n-nt"></em></button>
@@ -762,7 +771,7 @@ button,a,.chip,.qo,.ni,.rc,.crow,.pchip,.ic,.ib,.vswb,.t tr.r>td,.t th[data-sort
       <div class="clp" data-cpp="skills" hidden id="skills"><div class="strip" id="sk-sum"></div><div class="fbar" id="sk-bar"></div><div id="sk-list"></div></div>
     </section>
     <section class="view" data-view="settings" id="settings">
-      <nav class="settabs setside" role="tablist" aria-orientation="vertical" aria-label="Settings sections"><button class="sst" role="tab" data-st="general"><i class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></i><span>General</span></button><button class="sst" role="tab" data-st="projects"><i class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></i><span>Projects</span></button><button class="sst" role="tab" data-st="notify"><i class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21a2 2 0 004 0"/></svg></i><span>Notifications</span></button><div class="ssep"></div><button class="sst" role="tab" data-st="trello"><i class="si"><svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="4" fill="#0c66e4"/><rect x="5.5" y="5.5" width="5" height="12" rx="1.2" fill="#fff"/><rect x="13.5" y="5.5" width="5" height="7.5" rx="1.2" fill="#fff"/></svg></i><span>Trello</span></button><button class="sst" role="tab" data-st="sentry" data-ico="sentry"><i class="si"></i><span>Sentry</span></button><button class="sst" role="tab" data-st="slack" data-ico="todo"><i class="si"></i><span>Slack</span></button><button class="sst" role="tab" data-st="vercel" data-ico="vercel"><i class="si"></i><span>Deployments</span></button><button class="sst" role="tab" data-st="merge" data-ico="merge"><i class="si"></i><span>GitHub</span></button><button class="sst" role="tab" data-st="dev" data-ico="dev"><i class="si"></i><span>Servers</span></button><button class="sst" role="tab" data-st="music" data-ico="music"><i class="si"></i><span>Spotify</span></button></nav>
+      <nav class="settabs setside" role="tablist" aria-orientation="vertical" aria-label="Settings sections"><button class="sst" role="tab" data-st="general"><i class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></i><span>General</span></button><button class="sst" role="tab" data-st="projects"><i class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></i><span>Projects</span></button><button class="sst" role="tab" data-st="notify"><i class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21a2 2 0 004 0"/></svg></i><span>Notifications</span></button><div class="ssep"></div><button class="sst" role="tab" data-st="trello"><i class="si"><svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="4" fill="#0c66e4"/><rect x="5.5" y="5.5" width="5" height="12" rx="1.2" fill="#fff"/><rect x="13.5" y="5.5" width="5" height="7.5" rx="1.2" fill="#fff"/></svg></i><span>Trello</span></button><button class="sst" role="tab" data-st="sentry" data-ico="sentry"><i class="si"></i><span>Sentry</span></button><button class="sst" role="tab" data-st="seo" data-ico="seo"><i class="si"></i><span>OpenSEO</span></button><button class="sst" role="tab" data-st="slack" data-ico="todo"><i class="si"></i><span>Slack</span></button><button class="sst" role="tab" data-st="vercel" data-ico="vercel"><i class="si"></i><span>Deployments</span></button><button class="sst" role="tab" data-st="merge" data-ico="merge"><i class="si"></i><span>GitHub</span></button><button class="sst" role="tab" data-st="dev" data-ico="dev"><i class="si"></i><span>Servers</span></button><button class="sst" role="tab" data-st="music" data-ico="music"><i class="si"></i><span>Spotify</span></button></nav>
       <div class="card set" data-sp="general">
         <div class="srow"><div><div class="name">Open at login</div><div class="meta">Start Dev Notch when you log in to this Mac.</div></div><button class="sw" role="switch" aria-checked="false" id="set-login" aria-label="Open at login"></button></div>
         <div class="srow"><div><div class="name">Layout</div><div class="meta">Over the notch, or as an ordinary window.</div></div><span class="og" role="radiogroup" aria-label="Layout"><button type="button" class="ob r" role="radio" data-mode="notch"><span class="tx">Notch</span></button><button type="button" class="ob r" role="radio" data-mode="window"><span class="tx">Window</span></button></span></div>
@@ -816,8 +825,19 @@ button,a,.chip,.qo,.ni,.rc,.crow,.pchip,.ic,.ib,.vswb,.t tr.r>td,.t th[data-sort
         <div class="srow"><div><div class="name">Sentry for Claude</div><div class="meta" id="sn-mcp">Checking…</div></div><button class="sm go" id="sn-mcpbtn" hidden></button></div>
         <details class="srow sntok"><summary class="meta">Use an auth token instead</summary><span class="sline"><input id="sn-tok" class="sin" type="password" placeholder="sntrys_… with org:read, project:read, event:read" aria-label="Sentry auth token" autocomplete="off"><button class="sm" id="sn-tsave">Save token</button></span></details>
       </div>
+      <div class="card set" data-sp="seo" data-theme="seo" hidden>
+        <div class="srow"><div><div class="name">OpenSEO</div><div class="meta">The OpenSEO tab runs site audits on one OpenSEO project and turns the issues you pick into one Trello card. Crawling and reading the results use no OpenSEO credits and no Claude.</div></div></div>
+        <div class="srow tabtog" data-tabsec="seo"></div>
+        <div class="srow"><div><div class="name">API key</div><div class="meta" id="se-who">Once: OpenSEO > Settings > API keys > Create. It stays in your Keychain.</div></div><span class="sline"><input id="se-key" class="sin" type="password" placeholder="oseo_…" aria-label="OpenSEO API key" autocomplete="off" spellcheck="false"><button class="sm go" id="se-ksave">Save key</button><button class="sm rm" id="se-out" hidden>Remove</button></span></div>
+        <div class="srow"><div><div class="name">Project</div><div class="meta">The OpenSEO project whose audits the tab shows.</div></div><select id="se-proj" class="sin" aria-label="OpenSEO project"></select></div>
+        <div class="srow"><div><div class="name">Start URL</div><div class="meta">Where New audit starts crawling; a path keeps it inside that folder.</div></div><span class="sline"><input id="se-url" class="sin" placeholder="https://example.com/" aria-label="Start URL" spellcheck="false"><input id="se-max" class="sin" type="number" min="10" max="10000" step="10" style="width:90px" placeholder="50" aria-label="Max pages"></span></div>
+        <div class="srow col"><div><div class="name">Exclude paths</div><div class="meta">One per line, up to 20, matched like robots.txt Disallow: <code>/blog/</code>, <code>/*?sort=</code>.</div></div><textarea id="se-ex" class="sin" rows="3" spellcheck="false" aria-label="Exclude paths"></textarea></div>
+        <div class="srow"><div><div class="name">Card</div><div class="meta">The Trello list the card goes to, and its labels (comma separated). Needs Trello signed in.</div></div><span class="sline"><input id="se-tlist" class="sin" style="width:120px" placeholder="Sprint" aria-label="Trello list" spellcheck="false"><input id="se-labels" class="sin" style="width:120px" placeholder="SEO" aria-label="Labels" spellcheck="false"></span></div>
+        <div class="srow"><span></span><button class="sm go" id="se-save">Save</button></div>
+      </div>
     </section>
     <section class="view" data-view="sentry" id="sentry" hidden><div class="strip" id="sn-strip"></div><div class="strip qbar" data-qbar></div><div class="fbar" id="sn-bar"></div><div id="sn-list"><div data-skel="Issue|Users:tm|Events:tm|Fix|Last seen:tm|Since:tm"></div></div></section>
+    <section class="view" data-view="seo" id="seo" hidden><div class="strip" id="se-strip"></div><div id="se-new"></div><div class="fbar" id="se-bar"></div><div id="se-list"><div data-skel="c|Issue|Pages:tm|Card"></div></div></section>
     <section class="view" data-view="vercel" id="vcv"><div class="strip" id="vc-strip"></div><div id="vc-teams"></div><div class="fbar" id="vc-bar"></div><div id="vc-list"><div data-skel="Project|Last successful deployment|Status|When:tm|a"></div></div><div id="vc-card" hidden></div><div class="fbar" id="vc-dbar" hidden></div><div id="vc-proj" class="clp" hidden></div></section>
     <section class="view" data-view="music" id="music">
       <div id="np-off"><span>Spotify isn't open.</span><button class="go" id="sp-open">Open Spotify</button></div>
@@ -848,7 +868,7 @@ button,a,.chip,.qo,.ni,.rc,.crow,.pchip,.ic,.ib,.vswb,.t tr.r>td,.t th[data-sort
 // prefix (launchd labels Dev Notch lists), projects (folder), repos (unused since the CI tab went), porta (optional), bin, claude.
 // A fresh install writes the defaults; Settings edits projects and repos.
 const CONFIG = () => `${home}/Library/Application Support/dev-notch/config.json`;
-let CFG = {}, PREFIX = "app.devnotch.", PORTA = null, SENTRY = null, PROJ = "", BIN = "", CLAUDE = "", AWAKE = "app.devnotch.awake";
+let CFG = {}, PREFIX = "app.devnotch.", PORTA = null, SENTRY = null, SEO = null, PROJ = "", BIN = "", CLAUDE = "", AWAKE = "app.devnotch.awake";
 // jobs that ship with Dev Notch: they can be switched off or edited, never removed: cleanup and skills-review.
 let BUILTIN = new Set();
 const exHome = (p) => String(p || "").replace(/^~(?=\/|$)/, home);
@@ -863,6 +883,7 @@ async function loadConfig() {
   PREFIX = /^[\w.-]+\.$/.test(CFG.prefix || "") ? CFG.prefix : "app.devnotch.";
   BUILTIN = new Set([`${PREFIX}cleanup`, `${PREFIX}skills-review`, `${PREFIX}automerge`, ...(CFG.sentry?.project ? [`${PREFIX}sentry-rank`] : [])]);
   SENTRY = CFG.sentry?.org && CFG.sentry?.project ? CFG.sentry : null;
+  SEO = CFG.openseo?.project ? CFG.openseo : null;
   applyTabs();
   AWAKE = `${PREFIX}awake`;
   PROJ = exHome(CFG.projects || "~/Developer").replace(/\/+$/, "");
@@ -985,7 +1006,7 @@ function morphKids(a, b) {
   while (cur) { const n = cur.nextSibling; if (!mKeep(cur)) a.removeChild(cur); cur = n; }
 }
 const mTpl = document.createElement("template");
-const LAZY = new Set(["jobs", "inbox", "usage", "claude", "todo", "merge", "vercel", "sentry", "music", "dev"]), FILLED = new Set();
+const LAZY = new Set(["jobs", "inbox", "usage", "claude", "todo", "merge", "vercel", "sentry", "seo", "music", "dev"]), FILLED = new Set();
 let parked = false; // the notch is closed and its tab emptied (park): nothing draws into it until it opens again
 Object.defineProperty(HTMLElement.prototype, "html", { set(v) {
   const sec = this.closest("section[data-view]");
@@ -1110,7 +1131,7 @@ async function optimistic(key, apply, run, undo, redraw) {
 }
 
 function applyTabs() {
-  for (const t of document.querySelectorAll(".tab[data-v]")) t.hidden = t.dataset.v === "inbox" || !tabOn(t.dataset.v) || (t.dataset.v === "sentry" && !SENTRY); // Notifications opens from the bell (Dec 2026)
+  for (const t of document.querySelectorAll(".tab[data-v]")) t.hidden = t.dataset.v === "inbox" || !tabOn(t.dataset.v) || (t.dataset.v === "sentry" && !SENTRY) || (t.dataset.v === "seo" && !SEO); // Notifications opens from the bell (Dec 2026)
   if (TABS[view] && !tabOn(view)) showView("jobs");
   renderTabsSet();
 }
@@ -1126,14 +1147,14 @@ function leaveView(v) {
   for (const e of document.querySelectorAll("section[data-view] .emb")) $("emb-park").append(e); // embedded screens outlive the row they sit in
   for (const el of FILLED) if (el.closest("section[data-view]")?.dataset.view === v) { el.replaceChildren(); el._h = undefined; FILLED.delete(el); }
   for (const i of document.querySelectorAll(`section[data-view="${v}"] input[type=search]`)) i.value = "";
-  expanded = null; draft = null; amDraft = null; amOpen = null; amQ = null; cfOpen = ""; tmOpen = ""; skOpen = ""; snOpen = ""; tdOpen = null; spOpen = null;
+  expanded = null; draft = null; amDraft = null; amOpen = null; amQ = null; cfOpen = ""; tmOpen = ""; skOpen = ""; snOpen = ""; seOpen = ""; seNew = false; tdOpen = null; spOpen = null;
   if (cfQ.open) cfQ = { step: "card" };
   clPane = "sessions"; usPane = "overview"; usOpen = null; amPane = "rules"; tdPane = "todos"; vcTab = "all"; spKind = "all";
   for (const k in FLT) delete FLT[k]; for (const k in SORT) delete SORT[k];
 }
 // draw a tab from what's already loaded
 const SHOW = {
-  jobs: () => renderJobs(), inbox: () => renderNotes(), usage: () => showUsPane(usPane), dev: () => renderSvcs(), sentry: () => renderSentry(), todo: () => showTdPane(tdPane),
+  jobs: () => renderJobs(), inbox: () => renderNotes(), usage: () => showUsPane(usPane), dev: () => renderSvcs(), sentry: () => renderSentry(), seo: () => renderSeo(), todo: () => showTdPane(tdPane),
   music: () => { renderSpotify(); renderLib(); }, merge: () => { renderAmJob(); showAmPane(amPane); },
   claude: () => { renderClList(); renderSkills(); renderCards(); renderTeam(); showClPane(clPane); },
   vercel: () => renderVercel(), settings: () => { renderTabsSet(); renderNotifySet(); return desktop?.fs && loadSettings(); }, // park() empties the Install/Uninstall rows too
@@ -1146,6 +1167,7 @@ const WARM = {
   dev: () => (Date.now() - svcAt > 60000 ? loadProjects().then(loadDevs) : loadDevs()),
   todo: () => CFG.slack && Date.now() - tdAt > 30000 && loadTodos(),
   sentry: () => SENTRY && Date.now() - snAt > 60000 && loadSentry(),
+  seo: () => SEO && Date.now() - seAt > 60000 && loadSeo(),
   vercel: () => { if (Date.now() - vcAt > 30000) return loadVercel(); const p = vcData?.list?.find((x) => x.id === vcTab); if (p && (!vcDeps[p.id] || Date.now() - vcDeps[p.id].at > 30000)) loadVcDeps(p); },
   merge: () => { if (Date.now() - amAt > 60000) loadAM(); loadPorta().catch((e) => ($("porta").innerHTML = `<p class="err">${esc(e.message)}</p>`)); },
   claude: () => { if (Date.now() - clAt > 30000) loadClaude(); if (Date.now() - cfAt > 60000) loadCards(); if (Date.now() - skAt > 300000) loadSkills(); },
@@ -1231,6 +1253,7 @@ const TABS = {
   todo: ["Slack", "Your Slack to-dos and saved-for-later messages, their automations, and your Slack assistant. Needs a Slack app (Settings > Slack)."],
   vercel: ["Deployments", "Vercel projects and their deploys. Frontend: backend ships as a Docker image, the app through the stores."],
   sentry: ["Sentry", "Sentry issues ranked P1–P4, with Fix with Claude. Frontend: the app uses Crashlytics."],
+  seo: ["OpenSEO", "OpenSEO site audits, and one Trello card with the issues you pick. Needs an OpenSEO API key (Settings > OpenSEO)."],
   merge: ["GitHub", "Automations, releases and every open pull request across your repos. In the app's repo a merge into test starts a store build."],
   dev: ["Servers", "Run each repo's dev script or Docker Compose services: start, stop, open, phone URL, logs."],
   music: ["Spotify", "Drives the Spotify app and shows your library."],
@@ -3821,7 +3844,7 @@ async function slow() {
 // in the background, for the rail badges. All free: Slack, Sentry and Vercel read APIs, the local skills list, card-flow --cards.
 const STALE = 300000;
 const BADGE_LOADS = {
-  todo: [() => tdAt, () => CFG.slack && loadTodos()], sentry: [() => snAt, () => SENTRY && loadSentry()], vercel: [() => vcAt, () => loadVercel()],
+  todo: [() => tdAt, () => CFG.slack && loadTodos()], sentry: [() => snAt, () => SENTRY && loadSentry()], seo: [() => seAt, () => SEO && loadSeo()], vercel: [() => vcAt, () => loadVercel()],
   claude: [() => Math.min(skAt, cfAt), () => { if (Date.now() - skAt > STALE) loadSkills(); if (Date.now() - cfAt > STALE) loadCards(); }],
 };
 function revalidate() {
@@ -3832,7 +3855,7 @@ function revalidate() {
 const REFRESH_GAP = 30000;
 $("refresh").onclick = () => {
   const b = $("refresh"); if (!desktop?.fs || b.disabled) return;
-  libAt = svcAt = tdAt = snAt = vcAt = amAt = clAt = cfAt = skAt = usAt = fullAt = slowAt = 0;
+  libAt = svcAt = tdAt = snAt = seAt = vcAt = amAt = clAt = cfAt = skAt = usAt = fullAt = slowAt = 0;
   b.disabled = true; b.title = "Refreshed: you can refresh again in 30 seconds";
   setTimeout(() => { b.disabled = false; b.title = "Refresh"; }, REFRESH_GAP);
   Promise.all([fast(), slow()]).catch(console.error);
@@ -5190,6 +5213,126 @@ $("sn-tsave").onclick = () => busyBtn($("sn-tsave"), async () => {
 $("sn-out").onclick = () => busyBtn($("sn-out"), async () => { await sh(`${q(SN())} --logout`); say("Signed out of Sentry"); await loadSentrySettings(); });
 
 
+/* OpenSEO (Dec 2026): openseo-audit.py (in BIN) talks to OpenSEO's MCP server with an API key kept in Keychain. Running an audit
+   and reading it are free (no OpenSEO credits, no Claude). The issue types you tick become one Trello card (card-flow.py
+   --new-card): a checklist per type with a line per page, so the card's task or fix rounds can work through it. */
+const SE = () => `${BIN}/openseo-audit.py`;
+let seData = null, seAt = 0, seAid = "", seOpen = "", seSel = null, seNew = false, sePoll = 0, seProjects = null;
+const SE_SEV = [["critical", "Critical"], ["warning", "Warning"], ["info", "Info"]];
+const SE_TONE = { critical: "bad", warning: "warn", info: "" };
+const SE_ERR = { "no-key": "Add your OpenSEO API key in Settings > OpenSEO.", "bad-key": "OpenSEO turned the API key down: add a new one in Settings > OpenSEO.",
+  "no-project": "Pick a project in Settings > OpenSEO.", "no-url": "Set the start URL in Settings > OpenSEO." };
+const seRunning = (a) => !!a && !["completed", "failed", "refused"].includes(a.status);
+const seShort = (u) => String(u || "").replace(/^https?:\/\/(www\.)?/, "");
+// an issue row's details as a short phrase, as openseo-audit.py's detail_text
+const seDetail = (d) => d && typeof d === "object" ? Object.entries(d).filter(([, v]) => v !== null && v !== "" && !(typeof v === "object" && !Object.keys(v).length)).map(([k, v]) => typeof v === "string" ? `${k} "${v}"` : `${k} ${typeof v === "object" ? JSON.stringify(v) : v}`).join(", ").slice(0, 160) : "";
+const seCardsOf = (type) => (seData?.cards?.[seData?.audit?.id] || []).filter((c) => (c.types || []).includes(type));
+async function loadSeo() {
+  if (!SEO) return;
+  seAt = Date.now(); clearTimeout(sePoll);
+  const o = snJson(await sh(`${q(SE())} --audit${seAid ? ` ${q(seAid)}` : ""}`, 120000));
+  seData = o;
+  if (!o.error) {
+    // a new audit starts with its critical and warning issues ticked, less those already on a card
+    if (o.audit && o.audit.id !== seSel?.aid) seSel = { aid: o.audit.id, types: new Set((o.groups || []).filter((g) => g.severity !== "info" && !seCardsOf(g.type).length).map((g) => g.type)) };
+    if (seRunning(o.audit)) sePoll = setTimeout(() => view === "seo" ? loadSeo() : (seAt = 0), 8000); // while it crawls, the open tab follows it
+    if (!seAid) $("n-seo").textContent = (o.groups || []).filter((g) => g.severity === "critical").length || "";
+  }
+  renderSeo();
+}
+RERENDER.seo = () => renderSeo();
+function renderSeo() {
+  const d = seData, f = flt("seo");
+  if (!d) return;
+  if (d.error) { $("se-strip").html = `<span>${esc(SE_ERR[d.error] || d.error)}</span><span class="sp"></span><button class="sm go" data-se="settings">Open Settings</button>`; $("se-new").html = ""; $("se-bar").html = ""; $("se-list").html = ""; return; }
+  const a = d.audit, groups = d.groups || [], picked = groups.filter((g) => seSel?.types.has(g.type)).length, audits = d.audits || [];
+  const pick = audits.length > 1 ? `<select class="fsel" id="se-aud" aria-label="Audit">${audits.slice(0, 30).map((x, n) => `<option value="${esc(x.id)}" ${x.id === a?.id ? "selected" : ""}>${esc(seShort(x.startUrl))} · ${ago(x.startedAt)}${n ? "" : " (latest)"}</option>`).join("")}</select>` : "";
+  $("se-strip").html = !a ? `<span>No audit in this project yet.</span><span class="sp"></span><button class="sm go" data-se="new" aria-expanded="${seNew}">New audit</button>`
+    : `<span>${seRunning(a) ? `${st("Crawling", "run")} <b>${a.pagesCrawled || 0}</b>${a.pagesTotal ? ` of ${a.pagesTotal}` : ""} pages of ${esc(seShort(a.startUrl))}`
+      : a.status !== "completed" ? `${st(a.status === "refused" ? "Refused" : "Failed", "bad")} ${esc(seShort(a.startUrl))}`
+      : `<b>${d.total ?? 0}</b> issues on <b>${a.pagesCrawled}</b> pages of ${esc(seShort(a.startUrl))} · ${ago(a.completedAt)}`}</span><span class="sp"></span>${pick}
+    ${https(d.link) ? `<button class="sm" data-se="open">Open in OpenSEO</button>` : ""}<button class="sm" data-se="new" aria-expanded="${seNew}">New audit</button>
+    ${groups.length ? `<button class="sm go" data-se="card" ${picked ? "" : "disabled"} title="One Trello card: a checklist per ticked issue, a line per page">Create card${picked ? ` (${picked})` : ""}</button>` : ""}`;
+  $("se-new").html = seNew ? `<form class="senew" id="se-newf"><input class="sin" id="se-nurl" value="${esc(SEO.url || "")}" placeholder="https://example.com/" aria-label="Start URL" spellcheck="false"><button class="sm" type="button" data-se="cancel">Cancel</button><button class="sm go">Start audit</button></form>` : "";
+  fbar("se-bar", "seo", `${fq("seo")}${fsel("seo", "sev", "Any severity", SE_SEV)}${fchk("seo", "nocard", "Not on a card")}`, groups.length);
+  const list = sorted("seo", groups.filter((g) => found("seo", g.title, g.type, ...g.pages.map((x) => x.url)) && (!f.sev || g.severity === f.sev) && (!f.nocard || !seCardsOf(g.type).length)),
+    { title: (g) => g.title.toLowerCase(), pages: (g) => -g.pages.length });
+  $("se-list").html = !a ? "" : seRunning(a) ? `<p class="msg">The crawl is running; its issues show when it ends.</p>` : a.status !== "completed" ? `<p class="msg">This audit didn't finish. Open it in OpenSEO to see why.</p>`
+    : !list.length ? `<p class="msg">${groups.length ? "No issue matches these filters." : "No issues found. Nice."}</p>`
+    : `<table class="t"><thead><tr><th class="sesel"></th>${th("seo", "title", "Issue")}${th("seo", "pages", "Pages", "num")}<th>Card</th></tr></thead>${grouped("seo", list, (g) => g.severity, SE_SEV, 4, (g) => {
+      const open = seOpen === g.type, cs = seCardsOf(g.type);
+      return `<tr class="r${open ? " on" : ""}" data-se-id="${esc(g.type)}" aria-expanded="${open}"><td class="sesel">${ob("c", `data-se-pick="${esc(g.type)}" aria-label="Put ${esc(g.title)} on the card"`, seSel?.types.has(g.type), "")}</td>
+        <td class="x">${esc(g.title)}<small>${esc(g.type)}</small></td><td class="num">${g.pages.length}</td><td>${cs.map((c) => `<a href="#" data-se-go="${esc(c.url)}">#${esc(c.short)}</a>`).join(" ")}</td></tr>
+        ${open ? `<tr class="dx"><td colspan="4"><dl class="dl"><dt>Severity</dt><dd>${st(SE_SEV.find(([k]) => k === g.severity)?.[1] || g.severity, SE_TONE[g.severity])}</dd><dt>How to fix</dt><dd>${esc(g.how || "—")}</dd>
+          <dt>Pages</dt><dd><ul class="sepg">${g.pages.slice(0, 20).map((x) => `<li><a href="#" data-se-go="${esc(x.url)}">${esc(seShort(x.url))}</a>${seDetail(x.details) ? ` <small>${esc(seDetail(x.details))}</small>` : ""}</li>`).join("")}${g.pages.length > 20 ? `<li><small>and ${g.pages.length - 20} more in OpenSEO</small></li>` : ""}</ul></dd></dl></td></tr>` : ""}`;
+    })}</table>`;
+}
+$("seo").addEventListener("click", (e) => {
+  const pk = e.target.closest("[data-se-pick]");
+  if (pk) { if (seSel) { const k = pk.dataset.sePick; if (!seSel.types.delete(k)) seSel.types.add(k); renderSeo(); } return; }
+  const go = e.target.closest("[data-se-go]");
+  if (go) { e.preventDefault(); if (https(go.dataset.seGo)) sh(`open ${q(go.dataset.seGo)}`); return; }
+  const t = e.target.closest("[data-se]"), row = e.target.closest("[data-se-id]");
+  if (!t) { if (row) { seOpen = seOpen === row.dataset.seId ? "" : row.dataset.seId; renderSeo(); } return; }
+  e.preventDefault();
+  const k = t.dataset.se;
+  if (k === "settings") { showView("settings"); showSetTab("seo"); }
+  else if (k === "open" && https(seData?.link)) sh(`open ${q(seData.link)}`);
+  else if (k === "new" || k === "cancel") { seNew = k === "new" && !seNew; renderSeo(); if (seNew) $("se-nurl")?.focus(); }
+  else if (k === "card") busyBtn(t, seCard);
+});
+$("seo").addEventListener("change", (e) => { if (e.target.id === "se-aud") { seAid = e.target.value === seData?.audits?.[0]?.id ? "" : e.target.value; seOpen = ""; loadSeo(); } });
+$("seo").addEventListener("submit", (e) => { if (e.target.id !== "se-newf") return; e.preventDefault(); busyBtn(e.target.querySelector(".go"), seRun); });
+async function seRun() {
+  const url = $("se-nurl").value.trim(); if (!url) return say("Enter the URL to start from", true);
+  const o = snJson(await sh(`${q(SE())} --run ${q(url)}`, 120000));
+  if (o.error) return say(`Couldn't start the audit: ${SE_ERR[o.error] || o.error}`, true);
+  seNew = false; seAid = ""; say("Audit started: a 50-page crawl takes about a minute"); await loadSeo();
+}
+// Create card: the ticked issue types of the audit on screen, one card (Trello list and labels from Settings > OpenSEO)
+async function seCard() {
+  const types = [...(seSel?.types || [])], a = seData?.audit;
+  if (!types.length || !a) return;
+  if (!CFG.trello?.board) return say("Sign in with Trello and pick a board in Settings > Trello first", true);
+  say("Making the Trello card…");
+  const o = snJson(await sh(`printf %s ${q(JSON.stringify({ types }))} | ${q(SE())} --card ${q(a.id)}`, 240000));
+  if (o.error) return say(`Couldn't make the card: ${o.error === "no-credentials" ? "sign in with Trello in Settings > Trello" : o.error}`, true);
+  const miss = o.missing_labels || [];
+  say(`Card #${o.short} made${miss.length ? `, without the label${miss.length > 1 ? "s" : ""} ${miss.join(", ")}: not on the board` : ""}`, !!miss.length);
+  seSel.types.clear(); await loadSeo();
+}
+// Settings > OpenSEO
+async function loadSeoSettings() {
+  const c = CFG.openseo || {};
+  $("se-url").value = c.url || ""; $("se-max").value = c.max_pages || ""; $("se-ex").value = (c.exclude || []).join("\n"); $("se-tlist").value = c.list || ""; $("se-labels").value = (c.labels || []).join(", ");
+  const has = (await sh("security find-generic-password -s dev-notch-openseo -a key >/dev/null 2>&1 && echo y")).out.trim() === "y";
+  $("se-out").hidden = !has; $("se-who").textContent = has ? "Saved in your Keychain." : "Once: OpenSEO > Settings > API keys > Create. It stays in your Keychain.";
+  if (has && !seProjects) { const r = snJson(await sh(`${q(SE())} --projects`, 60000)); if (!r.error) seProjects = r.projects || []; }
+  const ps = has ? seProjects || [] : [];
+  $("se-proj").innerHTML = `<option value="">${has ? (ps.length ? "Pick a project" : "No project found") : "Save the key first"}</option>` + ps.map((x) => `<option value="${esc(x.id)}" ${x.id === c.project ? "selected" : ""}>${esc(x.name || x.domain)}</option>`).join("");
+}
+$("se-ksave").onclick = () => busyBtn($("se-ksave"), async () => {
+  const k = $("se-key").value.trim(); if (!k) return say("Paste the key first", true);
+  const o = snJson(await sh(`printf %s ${q(k)} | ${q(SE())} --key`, 60000));
+  if (!o.ok) return say(o.error === "bad-key" ? "OpenSEO didn't accept that key" : `Couldn't save the key: ${o.error}`, true);
+  $("se-key").value = ""; seProjects = o.projects || [];
+  if (!CFG.openseo?.project && seProjects.length === 1) { // one project: take it, and its domain as the start URL
+    const pr = seProjects[0]; CFG.openseo = { ...(CFG.openseo || {}), project: pr.id, url: CFG.openseo?.url || (pr.domain ? `https://${pr.domain}/` : "") };
+    await saveConfig(); await loadConfig();
+  }
+  say("OpenSEO key saved"); await loadSeoSettings();
+});
+$("se-out").onclick = () => busyBtn($("se-out"), async () => { await sh(`${q(SE())} --logout`); seProjects = null; seData = null; say("OpenSEO key removed"); await loadSeoSettings(); });
+$("se-save").onclick = () => busyBtn($("se-save"), async () => {
+  const max = parseInt($("se-max").value, 10) || 50, exclude = $("se-ex").value.split("\n").map((x) => x.trim()).filter(Boolean);
+  if (max < 10 || max > 10000) return say("Max pages is between 10 and 10,000", true);
+  if (exclude.length > 20) return say("At most 20 exclude paths", true);
+  CFG.openseo = { ...(CFG.openseo || {}), project: $("se-proj").value, url: $("se-url").value.trim(), max_pages: max, exclude,
+    list: $("se-tlist").value.trim() || undefined, labels: $("se-labels").value.split(",").map((x) => x.trim()).filter(Boolean) };
+  await saveConfig(); await loadConfig(); seData = null; seAid = ""; seSel = null; say("OpenSEO saved"); await loadSeoSettings(); loadSeo();
+});
+
+
 /* settings */
 // Open at login: RunAtLoad in Dev Notch's own launchd plist (only Dev Notch has one; the artifact app has no login item here)
 const NOTCH_PLIST = () => `${home}/Library/LaunchAgents/${PREFIX}notch.plist`;
@@ -5200,7 +5343,7 @@ function renderTabsSet() {
   for (const el of document.querySelectorAll("[data-tabsec]")) {
     const k = el.dataset.tabsec, on = tabCfg.on.includes(k), [t] = TABS[k], js = PRODUCT_JOBS[k] || [];
     const what = js.length ? ` Uninstalling also stops and removes its background job${js.length > 1 ? "s" : ""} (${js.join(", ")}); your settings and sign-ins stay.` : "";
-    el.html = `<div><div class="name">${esc(t)}</div><div class="meta">${on ? `Installed.${what}` : "Not installed."}${k === "sentry" && !SENTRY ? " Set up the project below first." : ""}</div></div><button class="sm${on ? (unArm === k ? " rm armed" : " rm") : " go"}" data-tab-k="${k}">${on ? (unArm === k ? "Click again to uninstall" : "Uninstall") : "Install"}</button>`;
+    el.html = `<div><div class="name">${esc(t)}</div><div class="meta">${on ? `Installed.${what}` : "Not installed."}${k === "sentry" && !SENTRY ? " Set up the project below first." : ""}${k === "seo" && !SEO ? " Save the API key and pick a project below first." : ""}</div></div><button class="sm${on ? (unArm === k ? " rm armed" : " rm") : " go"}" data-tab-k="${k}">${on ? (unArm === k ? "Click again to uninstall" : "Uninstall") : "Install"}</button>`;
   }
 }
 // uninstall: the product's own jobs stop and their plists go to the Trash (restorable); nothing else is deleted
@@ -5363,7 +5506,7 @@ async function loadSettings() {
   $("set-login").disabled = r.code !== 0;
   for (const c of document.querySelectorAll("#settings [data-mode]")) { c.setAttribute("aria-pressed", c.dataset.mode === mode); c.setAttribute("aria-checked", c.dataset.mode === mode); }
   if (document.activeElement !== $("set-proj")) $("set-proj").value = (CFG.projects || "").replace(home, "~"); // don't overwrite what is being typed
-  loadTrello(); loadSentrySettings(); loadSlackSettings();
+  loadTrello(); loadSentrySettings(); loadSeoSettings(); loadSlackSettings();
 }
 // Trello: sign-in, board and lists for the Cards screen. The token goes browser > 127.0.0.1 > Keychain (card-flow.py --login).
 let trBoards = null, trLists = null;

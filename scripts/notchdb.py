@@ -1,0 +1,497 @@
+#!/usr/bin/env -S python3 -I
+"""Dev Notch's logs in one SQLite file, dev-notch/dev-notch.db (Dec 2026, Enes's ask): Claude usage, notifications, job logs and the
+Slack assistant's and to-do automations' activity. The scripts import it (`import notchdb`); the panel runs it.
+
+  notchdb.py --add SRC WHAT [REF [PATH]]  one Claude call: `claude -p --output-format json`'s output on stdin, or the JSON last line of PATH
+  notchdb.py --summary [DAYS]             usage totals per source and day: today and the DAYS-1 days before (local time)
+  notchdb.py --list [N] [SRC]             the newest N Claude calls
+  notchdb.py --notes [N]                  the newest N notifications, newest first
+  notchdb.py --notify                     {src, text, go?} on stdin: one notification, logged only (the panel's "job finished" lines)
+  notchdb.py --notes-trim MONDAY          seen ids (JSON list) on stdin: drops those older than MONDAY (unix s); keeps 500 past 1000
+  notchdb.py --jobs                       {job: {at, text}}: each job's last log line
+  notchdb.py --log JOB [N]                a job's newest N log lines, oldest first, as text
+  notchdb.py --cards                      card-flow's cards, {short: card} (the panel's bell)
+  notchdb.py --records KIND [N]           the newest N activity rows of KIND (assistant, todo-rules), oldest first
+  notchdb.py --import                     moves the old files in once: notifications.jsonl, the job logs, muhobot.json's and todo-state.json's log
+  notchdb.py --test
+
+SQLite because macOS's Python has it, it's one file, and WAL takes the jobs' small concurrent writes.
+Under launchd (or with DEV_NOTCH_JOB set), capture() sends a script's stdout and stderr here, line by line, under its job's name, so prints,
+log lines and tracebacks all land in job_log; the launchd .log file only gets what couldn't be written here.
+"""
+import json
+import os
+import re
+import sqlite3
+import sys
+import time
+import uuid
+from pathlib import Path
+
+STATE = Path.home() / "Library/Application Support/dev-notch"
+USAGE_COLS = ("at", "src", "what", "ref", "model", "sid", "input", "output", "cache_read", "cache_write", "cost", "ms", "turns", "ok")
+STAMP = "notes.stamp"  # touched on each notification: the panel stats it instead of opening the database every 5 s
+STAMP_RE = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d(?::\d\d)?) ")
+# What the database keeps (Enes's ask, Dec 2026: ids and references, never whole conversations or secrets)
+SECRET = re.compile(r"(xox[abprs]-[\w-]+|gh[pousr]_\w+|sk-ant-[\w-]+|Bearer\s+[\w.-]+|(?:token|key|secret|password)=[^&\s\"']+)", re.I)
+JOB_DAYS = 30  # job_log lines older than this go
+TEXT_ROWS = 100  # activity rows past the newest 100 keep only their ids and outcome: no message, answer or title text
+PRIVATE = {"assistant": ("text", "answer", "name", "error"), "todo-rules": ("title", "error")}
+
+
+def path():
+    if not os.environ.get("DEV_NOTCH_DB") and "--test" in sys.argv:  # a script's self-test never writes to the real database
+        import tempfile
+        os.environ["DEV_NOTCH_DB"] = str(Path(tempfile.mkdtemp()) / "test.db")
+    return Path(os.environ.get("DEV_NOTCH_DB") or STATE / "dev-notch.db")
+
+
+def db(at=None):
+    """at: another database file (card-flow passes its own state folder's, so its tests stay in their temp folder)."""
+    p = Path(at) if at else path()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    c = sqlite3.connect(str(p), timeout=10)
+    c.execute("PRAGMA journal_mode=WAL")
+    c.executescript("""
+      CREATE TABLE IF NOT EXISTS claude_usage (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, src TEXT NOT NULL, what TEXT, ref TEXT, model TEXT,
+        sid TEXT, input INTEGER, output INTEGER, cache_read INTEGER, cache_write INTEGER, cost REAL, ms INTEGER, turns INTEGER, ok INTEGER);
+      CREATE INDEX IF NOT EXISTS claude_usage_at ON claude_usage(at);
+      CREATE TABLE IF NOT EXISTS notifications (id TEXT PRIMARY KEY, at INTEGER NOT NULL, src TEXT, text TEXT, go TEXT, link TEXT);
+      CREATE INDEX IF NOT EXISTS notifications_at ON notifications(at);
+      CREATE TABLE IF NOT EXISTS job_log (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, job TEXT NOT NULL, text TEXT NOT NULL);
+      CREATE INDEX IF NOT EXISTS job_log_job ON job_log(job, id);
+      CREATE TABLE IF NOT EXISTS records (id INTEGER PRIMARY KEY, kind TEXT NOT NULL, at INTEGER, data TEXT NOT NULL);
+      CREATE INDEX IF NOT EXISTS records_kind ON records(kind, id);
+      CREATE TABLE IF NOT EXISTS cards (short TEXT PRIMARY KEY, data TEXT NOT NULL, at INTEGER);
+      CREATE TABLE IF NOT EXISTS queue (id TEXT PRIMARY KEY, done INTEGER NOT NULL, pos INTEGER NOT NULL, data TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT);""")
+    return c
+
+
+# --- Claude usage ---------------------------------------------------------------------------------------------------------------
+
+def usage_row(src, what, out, ref=""):
+    """One claude -p JSON result -> a row. Text output (no JSON) still counts as a call, with no tokens."""
+    try:
+        d = json.loads(out) if isinstance(out, str) else out
+        d = d if isinstance(d, dict) else {}
+    except ValueError:
+        d = {}
+    u = d.get("usage") or {}
+    return {"at": int(time.time()), "src": src, "what": what, "ref": ref or None,
+            "model": ",".join(sorted(d.get("modelUsage") or {})) or None, "sid": d.get("session_id"),
+            "input": u.get("input_tokens", 0), "output": u.get("output_tokens", 0),
+            "cache_read": u.get("cache_read_input_tokens", 0), "cache_write": u.get("cache_creation_input_tokens", 0),
+            "cost": d.get("total_cost_usd", 0), "ms": d.get("duration_ms"), "turns": d.get("num_turns"),
+            "ok": 0 if d.get("is_error") or not d else 1}
+
+
+def add(src, what, out, ref=""):
+    r = usage_row(src, what, out, ref)
+    with db() as c:
+        c.execute(f"INSERT INTO claude_usage ({','.join(USAGE_COLS)}) VALUES ({','.join('?' * len(USAGE_COLS))})", [r[k] for k in USAGE_COLS])
+    return r
+
+
+def usage(src, what, out="", ref="", log_file=None):
+    """What the scripts call after each Claude call; never fails the caller. log_file: a session log whose last JSON line is the result."""
+    try:
+        if log_file:
+            p = Path(log_file)
+            out = next((x for x in reversed(p.read_text(errors="replace").splitlines()) if x.startswith("{")), "") if p.is_file() else ""
+        add(src, what, out or "", ref)
+    except Exception as e:  # the log is never worth a failed job
+        print(f"usage log failed: {e}", file=sys.__stderr__)
+
+
+def summary(days=30):
+    t = time.localtime()
+    midnight = int(time.mktime((t.tm_year, t.tm_mon, t.tm_mday, 0, 0, 0, 0, 0, -1)))
+    since = midnight - (max(days, 1) - 1) * 86400
+    tok = "input+output+cache_read+cache_write"
+    q = (f"SELECT src, COUNT(*), SUM({tok}), SUM(output), ROUND(SUM(cost), 4), GROUP_CONCAT(DISTINCT model) "
+         "FROM claude_usage WHERE at >= ? GROUP BY src ORDER BY SUM(cost) DESC")
+    keys = ("src", "calls", "tokens", "output", "cost", "models")
+    with db() as c:
+        by_src = [dict(zip(keys, x)) for x in c.execute(q, (since,))]
+        today = [dict(zip(keys, x)) for x in c.execute(q, (midnight,))]
+        by_day = [dict(zip(("day", "src", "tokens", "cost"), x)) for x in c.execute(
+            f"SELECT date(at, 'unixepoch', 'localtime'), src, SUM({tok}), ROUND(SUM(cost), 4) FROM claude_usage WHERE at >= ? GROUP BY 1, 2 ORDER BY 1", (since,))]
+    return {"days": days, "since": since, "sources": by_src, "today": today, "daily": by_day,
+            "cost": round(sum(x["cost"] or 0 for x in by_src), 4), "tokens": sum(x["tokens"] or 0 for x in by_src),
+            "calls": sum(x["calls"] for x in by_src)}
+
+
+def recent(n=200, src=None):
+    with db() as c:
+        c.row_factory = sqlite3.Row
+        q = "SELECT * FROM claude_usage" + (" WHERE src = ?" if src else "") + " ORDER BY at DESC, id DESC LIMIT ?"
+        return [dict(x) for x in c.execute(q, (src, n) if src else (n,))]
+
+
+# --- notifications --------------------------------------------------------------------------------------------------------------
+
+def note_add(src, text, go=None, link=None, at=None, nid=None):
+    with db() as c:
+        c.execute("INSERT OR IGNORE INTO notifications (id, at, src, text, go, link) VALUES (?, ?, ?, ?, ?, ?)",
+                  (nid or uuid.uuid4().hex[:12], at or int(time.time()), src, str(text)[:300], go, link))
+    (path().parent / STAMP).touch()
+
+
+def notes(n=500):
+    with db() as c:
+        c.row_factory = sqlite3.Row
+        return [{k: v for k, v in dict(x).items() if v is not None} for x in c.execute("SELECT * FROM notifications ORDER BY at DESC, rowid DESC LIMIT ?", (n,))]
+
+
+def notes_trim(monday, seen):
+    with db() as c:
+        c.executemany("DELETE FROM notifications WHERE id = ? AND at < ?", [(i, monday) for i in seen])
+        if c.execute("SELECT COUNT(*) FROM notifications").fetchone()[0] > 1000:
+            c.execute("DELETE FROM notifications WHERE id NOT IN (SELECT id FROM notifications ORDER BY at DESC LIMIT 500)")
+    (path().parent / STAMP).touch()
+
+
+# --- job logs -------------------------------------------------------------------------------------------------------------------
+
+def job_name():
+    """The job a run belongs to: launchd's label (XPC_SERVICE_NAME, prefix.name) or DEV_NOTCH_JOB; None when run by hand or the panel."""
+    if os.environ.get("DEV_NOTCH_JOB"):
+        return os.environ["DEV_NOTCH_JOB"]
+    x = os.environ.get("XPC_SERVICE_NAME", "")
+    return x.rsplit(".", 1)[-1] if x.count(".") and not x.startswith("application.") else None
+
+
+def quiet(line):
+    """A job's "nothing happened" summary, like {"answered": 0, "found": 0} every 15 s: not worth a row."""
+    try:
+        d = json.loads(line)
+    except ValueError:
+        return False
+    return isinstance(d, dict) and not any(v for v in d.values())
+
+
+def scrub(text):
+    return SECRET.sub(lambda m: m.group(0).split("=")[0] + "=[hidden]" if "=" in m.group(0) else "[hidden]", str(text))
+
+
+def log_line(job, text, at=None):
+    text = scrub(text).rstrip()
+    if not text.strip() or quiet(text):
+        return
+    m = STAMP_RE.match(text)
+    if m and at is None:  # the scripts' own "2026-12-14 23:26:05 …" prefix becomes the row's time
+        try:
+            at = int(time.mktime(time.strptime(m.group(1), "%Y-%m-%d %H:%M:%S" if m.group(1).count(":") == 2 else "%Y-%m-%d %H:%M")))
+            text = text[m.end():]
+        except ValueError:
+            pass
+    with db() as c:
+        c.execute("INSERT INTO job_log (at, job, text) VALUES (?, ?, ?)", (at or int(time.time()), job, text[:4000]))
+        if not int(time.time()) % 50:  # now and then, not on every line
+            c.execute("DELETE FROM job_log WHERE at < ?", (int(time.time()) - JOB_DAYS * 86400,))
+
+
+def log(msg, job=None):
+    """A script's log line: into job_log under its job (or the script's name), and on stderr when a person or the panel ran it."""
+    job = job or job_name()
+    try:
+        log_line(job or Path(sys.argv[0]).stem, msg)
+    except Exception as e:
+        print(f"log not written: {e}", file=sys.__stderr__)
+    if not job:
+        print(time.strftime("%F %T"), msg, file=sys.__stderr__, flush=True)
+
+
+class _Lines:
+    """A stream that sends each finished line to job_log; what it can't write goes to the real stream (the launchd .log file)."""
+    def __init__(self, job, real):
+        self.job, self.real, self.buf = job, real, ""
+
+    def write(self, s):
+        self.buf += s
+        *lines, self.buf = self.buf.split("\n")
+        for x in lines:
+            try:
+                log_line(self.job, x)
+            except Exception:
+                self.real.write(x + "\n")
+                self.real.flush()
+        return len(s)
+
+    def flush(self):
+        pass
+
+    def isatty(self):
+        return False
+
+
+def capture():
+    """Run by a job: its stdout and stderr go to job_log. A no-op when run by hand or by the panel."""
+    job = job_name()
+    if job:
+        sys.stdout, sys.stderr = _Lines(job, sys.__stdout__), _Lines(job, sys.__stderr__)
+        import atexit
+        atexit.register(lambda: [s.write("\n") for s in (sys.stdout, sys.stderr) if isinstance(s, _Lines) and s.buf])
+
+
+def jobs():
+    with db() as c:
+        return {j: {"at": at, "text": t} for j, at, t in c.execute(
+            "SELECT job, at, text FROM job_log WHERE id IN (SELECT MAX(id) FROM job_log GROUP BY job)")}
+
+
+def job_log(job, n=40):
+    with db() as c:
+        rows = c.execute("SELECT at, text FROM job_log WHERE job = ? ORDER BY id DESC LIMIT ?", (job, n)).fetchall()
+    return "\n".join(f"{time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(at))} {t}" for at, t in reversed(rows))
+
+
+# --- activity records (the assistant's asks, to-do automation runs) ---------------------------------------------------------------
+# Scripts load the newest rows into their state's "log" list and save it back: each row carries its row id as _k, so an edited row is
+# updated, a new one inserted and one the script removed deleted. Older rows stay in the database.
+
+def get_records(kind, n=100):
+    with db() as c:
+        rows = c.execute("SELECT id, data FROM records WHERE kind = ? ORDER BY id DESC LIMIT ?", (kind, n)).fetchall()
+    return [{**json.loads(d), "_k": i} for i, d in reversed(rows)]
+
+
+def put_records(kind, rows, loaded):
+    """rows: the list as the script left it; loaded: the _k ids it was given."""
+    keep = {r["_k"] for r in rows if r.get("_k")}
+    with db() as c:
+        c.executemany("DELETE FROM records WHERE id = ? AND kind = ?", [(k, kind) for k in loaded - keep])
+        for r in rows:
+            d = json.dumps({k: v for k, v in r.items() if k != "_k"}, ensure_ascii=False)
+            if r.get("_k"):
+                c.execute("UPDATE records SET data = ?, at = ? WHERE id = ?", (d, r.get("at"), r["_k"]))
+            else:
+                r["_k"] = c.execute("INSERT INTO records (kind, at, data) VALUES (?, ?, ?)", (kind, r.get("at"), d)).lastrowid
+        cut = c.execute("SELECT id FROM records WHERE kind = ? ORDER BY id DESC LIMIT 1 OFFSET ?", (kind, TEXT_ROWS - 1)).fetchone()
+        for i, d in c.execute("SELECT id, data FROM records WHERE kind = ? AND id < ?", (kind, cut[0])).fetchall() if cut and kind in PRIVATE else []:
+            x = json.loads(d)  # past the newest TEXT_ROWS: ids and outcome only
+            if any(k in x for k in PRIVATE[kind]):
+                c.execute("UPDATE records SET data = ? WHERE id = ?", (json.dumps({k: v for k, v in x.items() if k not in PRIVATE[kind]}, ensure_ascii=False), i))
+
+
+def load_state(file, kind, n=100):
+    """A state JSON with its "log" list from the database (_logk: the row ids it was given, for save_state)."""
+    try:
+        st = json.loads(Path(file).read_text())
+    except (OSError, ValueError):
+        st = {}
+    st["log"] = get_records(kind, n)
+    st["_logk"] = [r["_k"] for r in st["log"]]
+    return st
+
+
+def save_state(st, kind):
+    """Saves st["log"] to the database and returns the state without it, for the JSON file."""
+    put_records(kind, st.get("log") or [], set(st.get("_logk") or []))
+    return {k: v for k, v in st.items() if k not in ("log", "_logk")}
+
+
+# --- card-flow's cards and launch queue (were cards.json and queue.json until Dec 2026) -------------------------------------------
+# card-flow keeps its shape: load() gives {short: card}, qmut() a {items, done, note, slots, used} dict; saving writes only the rows
+# that changed, in one transaction, so a crash can't leave an empty file behind. card-flow's own file locks still order the writers.
+
+def cards_load(at=None):
+    with db(at) as c:
+        return {k: json.loads(d) for k, d in c.execute("SELECT short, data FROM cards")}
+
+
+def cards_save(s, at=None):
+    with db(at) as c:
+        have = dict(c.execute("SELECT short, data FROM cards"))
+        if len(have) > 1 and not s:  # cards.json was found emptied twice (Dec 2026): never again in one write
+            raise RuntimeError(f"refusing to remove all {len(have)} cards at once")
+        c.executemany("DELETE FROM cards WHERE short = ?", [(k,) for k in have.keys() - s.keys()])
+        for k, v in s.items():
+            d = json.dumps(v, ensure_ascii=False)
+            if have.get(k) != d:
+                c.execute("INSERT OR REPLACE INTO cards (short, data, at) VALUES (?, ?, ?)", (k, d, int(time.time())))
+
+
+QUEUE_META = ("note", "slots", "used")
+ASK_KEEP = 400  # a finished job keeps its prompt only when it's the short skill line; resume prompts carry people's Slack answers
+
+
+def queue_load(at=None):
+    with db(at) as c:
+        q = {"items": [], "done": []}
+        for done, d in c.execute("SELECT done, data FROM queue ORDER BY done, pos"):
+            q["done" if done else "items"].append(json.loads(d))
+        for k, v in c.execute(f"SELECT k, v FROM meta WHERE k IN ({','.join('?' * len(QUEUE_META))})", [f"queue.{x}" for x in QUEUE_META]):
+            q[k[6:]] = json.loads(v)
+        return q
+
+
+def queue_save(q, at=None):
+    rows = []
+    for done, lst in ((0, q.get("items") or []), (1, q.get("done") or [])):
+        for i, it in enumerate(lst):
+            if done and len(it.get("ask") or "") > ASK_KEEP:
+                it = {k: v for k, v in it.items() if k != "ask"}
+            rows.append((str(it["id"]), done, i, json.dumps(it, ensure_ascii=False)))
+    with db(at) as c:
+        have = dict((k, (dn, ps, d)) for k, dn, ps, d in c.execute("SELECT id, done, pos, data FROM queue"))
+        c.executemany("DELETE FROM queue WHERE id = ?", [(k,) for k in have.keys() - {r[0] for r in rows}])
+        c.executemany("INSERT OR REPLACE INTO queue (id, done, pos, data) VALUES (?, ?, ?, ?)", [r for r in rows if have.get(r[0]) != r[1:]])
+        c.executemany("INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)", [(f"queue.{k}", json.dumps(q.get(k))) for k in QUEUE_META])
+
+
+# --- one-time move of the old files ---------------------------------------------------------------------------------------------
+
+LOG_FILES = {"card-flow": "card-flow", "muhobot": "muhobot", "tg-cleanup": "cleanup", "claude-review": "cleanup", "automerge": "automerge",
+             "sentry-rank": "sentry-rank", "claude-skills": "skills-review", "todo-rules": "todo-rules", "todo-digest": "todo-digest"}
+
+
+def import_old():
+    """Moves the old logs in once and renames each moved file to <name>.imported (nothing is deleted). Safe to run again."""
+    done, logs = [], Path.home() / "Library/Logs"
+    f = STATE / "notifications.jsonl"
+    if f.is_file():
+        for line in f.read_text(errors="replace").splitlines():
+            try:
+                n = json.loads(line)
+                note_add(n.get("src"), n.get("text", ""), n.get("go"), n.get("link"), n.get("at"), n.get("id"))
+            except (ValueError, AttributeError):
+                pass
+        f.rename(f.with_name(f.name + ".imported"))
+        done.append(f.name)
+    for name, job in LOG_FILES.items():
+        f = logs / f"{name}.log"
+        if not f.is_file() or not f.stat().st_size or f.with_name(f.name + ".imported").exists():  # launchd's new, empty files stay; never over an earlier import
+            continue
+        at = int(f.stat().st_mtime)
+        lines = f.read_text(errors="replace").splitlines()
+        stamps = [STAMP_RE.match(x) for x in lines]
+        first = next((m for m in stamps if m), None)
+        last_at = int(time.mktime(time.strptime(first.group(1)[:16], "%Y-%m-%d %H:%M"))) if first else at
+        for x, m in zip(lines, stamps):  # unstamped lines (JSON, tracebacks) take the time of the line before
+            if m:
+                last_at = int(time.mktime(time.strptime(m.group(1)[:16], "%Y-%m-%d %H:%M")))
+            log_line(job, x, None if m else last_at)
+        f.rename(f.with_name(f.name + ".imported"))
+        done.append(f.name)
+    for name, load, save in (("cards.json", None, cards_save), ("queue.json", None, queue_save)):
+        f = STATE / name
+        if f.is_file():
+            try:
+                data = json.loads(f.read_text())
+            except ValueError:
+                continue
+            if data:
+                save(data)
+            f.rename(f.with_name(f.name + ".imported"))
+            done.append(name)
+    for file, kind in ((STATE / "muhobot.json", "assistant"), (STATE / "todo-state.json", "todo-rules")):
+        try:
+            st = json.loads(file.read_text())
+        except (OSError, ValueError):
+            continue
+        if isinstance(st.get("log"), list) and st["log"]:
+            put_records(kind, [{k: v for k, v in r.items() if k != "_k"} for r in st["log"]], set())
+            tmp = file.with_suffix(".tmp")
+            tmp.write_text(json.dumps({k: v for k, v in st.items() if k != "log"}, ensure_ascii=False, indent=1))
+            tmp.replace(file)
+            done.append(f"{file.name} log")
+    return done
+
+
+def test():
+    import tempfile
+    d = Path(tempfile.mkdtemp())
+    os.environ["DEV_NOTCH_DB"] = str(d / "t.db")
+    out = {"type": "result", "is_error": False, "duration_ms": 1200, "num_turns": 1, "session_id": "s1", "total_cost_usd": 0.012,
+           "usage": {"input_tokens": 10, "output_tokens": 20, "cache_read_input_tokens": 300, "cache_creation_input_tokens": 5},
+           "modelUsage": {"claude-sonnet-5-5": {}}}
+    r = add("assistant", "answer", json.dumps(out), "https://slack/x")
+    assert r["input"] == 10 and r["cost"] == 0.012 and r["model"] == "claude-sonnet-5-5" and r["ok"] == 1
+    assert add("tasks", "card task", "plain text, no json")["ok"] == 0
+    (d / "s.log").write_text("working…\n" + json.dumps(out) + "\n")
+    usage("card-task", "#x task", log_file=d / "s.log")
+    s = summary()
+    assert s["calls"] == 3 and s["cost"] == 0.024 and len(s["today"]) == 3 and summary(1)["calls"] == 3
+    assert [x["src"] for x in recent()][-1] == "assistant" and len(recent(src="assistant")) == 1
+    # notifications
+    note_add("tasks", "#abc done", "cards:abc")
+    n = notes()
+    assert len(n) == 1 and n[0]["go"] == "cards:abc" and (d / STAMP).exists()
+    notes_trim(int(time.time()) + 1, [n[0]["id"]])
+    assert notes() == []
+    # job logs: a captured job's prints and its own stamped lines; quiet summaries are skipped
+    os.environ["DEV_NOTCH_JOB"] = "card-flow"
+    w = _Lines(job_name(), sys.__stderr__)
+    w.write('2026-12-14 23:26:05 #x7 moved\n{"answered": 0, "found": 0}\n{"answered": 1}\nhalf')
+    w.write(" line\n")
+    del os.environ["DEV_NOTCH_JOB"]
+    lines = job_log("card-flow").splitlines()
+    assert len(lines) == 3 and lines[0] == "2026-12-14 23:26:05 #x7 moved" and lines[1].endswith('{"answered": 1}') and lines[2].endswith("half line")
+    assert jobs()["card-flow"]["text"] == "half line"
+    # records: load, edit, add, remove, save
+    put_records("assistant", [{"ts": "1", "state": "answered"}, {"ts": "2", "state": "task requested"}], set())
+    st = load_state(d / "none.json", "assistant")
+    st["log"][1]["state"] = "task started"
+    st["log"] = [r for r in st["log"] if r["ts"] != "1"] + [{"ts": "3", "state": "answered"}]
+    assert save_state(st, "assistant") == {}
+    assert [(r["ts"], r["state"]) for r in get_records("assistant")] == [("2", "task started"), ("3", "answered")]
+    put_records("assistant", [{"ts": str(i), "text": "hi", "answer": "a", "name": "Ali", "user": "U1"} for i in range(TEXT_ROWS + 1)], set())
+    rows = get_records("assistant", 10 ** 6)
+    assert len(rows) == 103 and "text" not in rows[2] and rows[2]["user"] == "U1" and rows[3]["text"] == "hi"  # the 2 above, then 101
+    assert scrub("GET https://api.trello.com/1/x?key=abc&token=def failed xoxp-123-456") == "GET https://api.trello.com/1/x?key=[hidden]&token=[hidden] failed [hidden]"
+    # cards and queue: only changed rows, never all cards at once, finished jobs drop long prompts
+    cards_save({"a": {"title": "A"}, "b": {"title": "B"}})
+    s2 = cards_load()
+    s2["a"]["status"] = "Done"
+    del s2["b"]
+    cards_save(s2)
+    assert cards_load() == {"a": {"title": "A", "status": "Done"}}
+    cards_save({"a": {}, "c": {}})
+    try:
+        cards_save({})
+        raise AssertionError("emptied")
+    except RuntimeError:
+        pass
+    queue_save({"items": [{"id": "q2", "ask": "x" * 900}], "done": [{"id": "q1", "ask": "y" * 900}, {"id": "q0", "ask": "short"}], "note": "waiting", "slots": 4, "used": 2})
+    q = queue_load()
+    assert [i["id"] for i in q["items"]] == ["q2"] and len(q["items"][0]["ask"]) == 900 and "ask" not in q["done"][0] and q["done"][1]["ask"] == "short"
+    assert q["note"] == "waiting" and q["slots"] == 4
+    q["done"].append(q["items"].pop())
+    queue_save(q)
+    assert queue_load()["items"] == [] and [i["id"] for i in queue_load()["done"]] == ["q1", "q0", "q2"]
+    print("ok")
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    cmd = a[:1]
+    if cmd == ["--add"] and len(a) >= 3:
+        usage(a[1], a[2], "" if len(a) >= 5 else sys.stdin.read(), a[3] if len(a) > 3 else "", a[4] if len(a) >= 5 else None)
+    elif cmd == ["--summary"]:
+        print(json.dumps(summary(int(a[1]) if len(a) > 1 else 30)))
+    elif cmd == ["--list"]:
+        print(json.dumps(recent(int(a[1]) if len(a) > 1 else 200, a[2] if len(a) > 2 else None)))
+    elif cmd == ["--notes"]:
+        print(json.dumps(notes(int(a[1]) if len(a) > 1 else 500), ensure_ascii=False))
+    elif cmd == ["--notify"]:
+        n = json.loads(sys.stdin.read())
+        note_add(n["src"], n["text"], n.get("go"))
+    elif cmd == ["--notes-trim"] and len(a) > 1:
+        notes_trim(int(a[1]), json.loads(sys.stdin.read() or "[]"))
+    elif cmd == ["--jobs"]:
+        print(json.dumps(jobs(), ensure_ascii=False))
+    elif cmd == ["--log"] and len(a) > 1:
+        print(job_log(a[1], int(a[2]) if len(a) > 2 else 40))
+    elif cmd == ["--cards"]:
+        print(json.dumps(cards_load(), ensure_ascii=False))
+    elif cmd == ["--records"] and len(a) > 1:
+        print(json.dumps(get_records(a[1], int(a[2]) if len(a) > 2 else 100), ensure_ascii=False))
+    elif cmd == ["--import"]:
+        print(json.dumps(import_old()))
+    elif cmd == ["--test"]:
+        test()
+    else:
+        print(__doc__, file=sys.stderr)
+        sys.exit(2)

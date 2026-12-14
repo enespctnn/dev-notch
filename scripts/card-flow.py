@@ -5,6 +5,7 @@
   --branches REPO SHORT       the repo's base branch, branches named #SHORT-…, and whether it allows -preview
   --start SHORT --repo DIR [--branch NAME] [--title T] [--preview] [--automate] [--runner app|terminal] [--slack LINK|ID]
                               makes (or reuses) the branch in its own worktree; pushes it only for a preview
+  --find-card TEXT            open cards whose text holds TEXT (a Sentry short id), as {cards: [shortLink]}
   --set SHORT automate=on|off | runner=app|terminal
   --new-card                  reads {name, desc, list, labels, url, checklists: [{name, items}]} on stdin, creates the card
                               on the board with you as member, prints {short, url}
@@ -22,6 +23,7 @@
   --reply SHORT N             your answers to the card's question round N asked in Dev Notch: {"answers": [str]} on stdin
   --login                     sign in with Trello in the browser; the token comes back to 127.0.0.1:53682
   --logout | --whoami | --boards | --lists BOARD | --statuses (the board's Status options)
+  --asset URL PATH            save a Figma MCP asset URL to PATH inside the current folder (card sessions, instead of curl)
   --test                      self-check
 
 Fix rounds (phase 2), for cards with automate on, when Status turns Not Approved:
@@ -40,7 +42,8 @@ posts it as you, prefixed with the icon and nick (config.json slack.icon and sla
 "devam", or --answers), queues the same session again with `claude --resume` and the replies. cards.json asks keeps the links.
 GitHub review comments and failing checks: once an automated card's branch has an open PR, each poll reads its review
 comments, reviews, comments and checks with `gh` (free). New ones queue a review-fix session (the card-review skill) that
-fixes them, pushes, and replies on GitHub; at most REVIEW_MAX of them per PR. (Claude's own /autofix-pr only runs in an
+fixes them, pushes, and replies on GitHub; at most REVIEW_MAX of them per PR. A card moved to Code Not Approved that no
+GitHub feedback started a session for (CNA_GRACE either side) gets one too, with the card's Trello comments. (Claude's own /autofix-pr only runs in an
 interactive CLI session: neither the Claude app nor `claude -p` has it.)
 
 Trello: config.json "trello": {"key": "<API key>", "board": "<board shortLink>", "lists": ["Sprint", "In Progress", "Review"]}.
@@ -65,6 +68,10 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import notchdb  # noqa: E402  logs, notifications and Claude usage, in dev-notch.db
+
 HOME = Path.home()
 def tls_context():
     """CA roots for urllib: the default ones, macOS's bundle, and the roots installed in the System keychain. A TLS-inspecting
@@ -87,7 +94,6 @@ TLS = tls_context()
 
 
 STATE_DIR = Path(os.environ.get("CARD_FLOW_STATE") or HOME / "Library/Application Support/dev-notch")
-STATE = STATE_DIR / "cards.json"
 SHORT = re.compile(r"^[A-Za-z0-9]{8}$")
 TOKEN = re.compile(r"^[A-Za-z0-9]{32,128}$")
 APP_KEY = "00e53a8b6388fb65b523beb4ea8784dd"  # Dev Notch's Trello app key (public by design; each user's token stays in their Keychain)
@@ -99,7 +105,7 @@ CLAUDE = os.environ.get("CARD_FLOW_CLAUDE") or next((p for p in [shutil.which("c
                                                       if p and os.access(p, os.X_OK)), "claude")
 GH = os.environ.get("CARD_FLOW_GH") or "gh"
 STALE_H = 8  # a fix session that hasn't written its result after this long is marked stale
-QUEUE = STATE_DIR / "queue.json"
+USAGE_SRC = {"task": "card-task", "fix": "card-fix", "review": "card-review", "sentry": "sentry-fix"}  # queue kind -> usage source
 WEIGHT = {"task": 2, "sentry": 2, "manual": 0}  # slots a job takes: building a card or a Sentry fix runs builds and checks; a fix round is smaller; sessions you start yourself aren't counted
 UNSTARTED_MIN = 20  # an app session nobody pressed Return on stops holding its slot after this long
 
@@ -222,22 +228,21 @@ def logout():
     return {"ok": True}
 
 
+def db_file():
+    """Cards and the launch queue live in dev-notch.db (were cards.json and queue.json until Dec 2026: cards.json was found emptied twice)."""
+    return STATE_DIR / "dev-notch.db"
+
+
 def load():
-    try:
-        return json.loads(STATE.read_text())
-    except (OSError, ValueError):
-        return {}
+    return notchdb.cards_load(db_file())
 
 
 def save(s):
-    STATE_DIR.mkdir(parents=True, exist_ok=True)
-    tmp = STATE.with_suffix(".tmp")
-    tmp.write_text(json.dumps(s, indent=1, ensure_ascii=False))
-    tmp.replace(STATE)
+    notchdb.cards_save(s, db_file())
 
 
 def mutate(fn):
-    """Load, change and save cards.json under a lock: the job, the panel and fix rounds all write it."""
+    """Load, change and save the cards under a lock: the job, the panel and fix rounds all write it."""
     STATE_DIR.mkdir(parents=True, exist_ok=True)
     with open(STATE_DIR / "cards.lock", "w") as lk:
         fcntl.flock(lk, fcntl.LOCK_EX)
@@ -321,7 +326,7 @@ def english_title(title):
         return title
     try:
         out = ask_claude("Write a short English title, 3 to 6 words, for a git branch that does this task. Translate it if it isn't English. "
-                         f"Keep product names. Task: {title[:500]}", {"type": "object", "properties": {"title": {"type": "string"}}, "required": ["title"]}, timeout=120)
+                         f"Keep product names. Task: {title[:500]}", {"type": "object", "properties": {"title": {"type": "string"}}, "required": ["title"]}, timeout=120, what="branch title")
         return out.get("title") or title
     except Exception as e:  # no Claude: fall back to the card's own words
         log(f"couldn't get an English branch title: {e}")
@@ -367,6 +372,21 @@ def new_card(spec):
         for item in cl.get("items") or []:
             trello(f"checklists/{x['id']}/checkItems", "POST", name=item)
     return {"short": c["shortLink"], "url": c["shortUrl"], "missing_labels": [n for n in asked if n.lower() not in labels]}
+
+
+def taken_by_other(card, me):
+    """Several developers (Dec 2026, Enes's ask): a card belongs to its Trello members. Sessions, fix rounds, reviews and Slack rounds
+    run only while you're one of them, or nobody is; the status is still read. Nothing is stopped or removed, so joining the card goes on."""
+    m = card.get("idMembers") or []
+    return bool(m) and me not in m
+
+
+def find_cards(text):
+    """Open cards on your boards whose text holds `text` (a Sentry short id), so a second Mac doesn't make a card for the same issue."""
+    if not text.strip():
+        fail("nothing to find")
+    r = trello("search", query=f'"{text}"', modelTypes="cards", card_fields="shortLink,closed", cards_limit=10, partial="false")
+    return [c["shortLink"] for c in r.get("cards", []) if not c.get("closed")]
 
 
 def start(a):
@@ -432,10 +452,27 @@ SENTRY_READ = ("get_sentry_resource", "get_issue_details", "get_event_stacktrace
 SENTRY_AUTO_TOOLS = (f"Bash({Path(__file__).resolve()}:*)", "Bash(card-flow.py:*)", "Bash(git fetch:*)", "Bash(git show:*)", *(f"mcp__sentry__{t}" for t in SENTRY_READ))
 SENTRY_EVERY = 600  # seconds between P1 checks; reading Sentry is free
 
-# The Figma plugin's read tools, by exact name, so card sessions can read a card's design but never edit the Figma file.
-FIGMA_READ = ("create_session", "whoami", "get_design_context", "get_screenshot", "get_metadata", "get_variable_defs", "download_assets",
-              "get_code_connect_map", "get_libraries", "search_design_system", "get_comments")
-FIGMA_TOOLS = tuple(f"mcp__plugin_figma_figma__{t}" for t in FIGMA_READ)
+# Enes's ask (Dec 2026): card sessions get the whole Figma plugin (use_figma included), so they stop asking for it on Slack.
+# Its asset URLs are fetched with --asset, not curl, which would let a session send anything anywhere.
+FIGMA_TOOLS = ("mcp__plugin_figma_figma", f"Bash({Path(__file__).resolve()} --asset:*)", "Bash(card-flow.py --asset:*)")
+FIGMA_ASSET = "https://www.figma.com/api/mcp/asset/"
+
+
+def fetch_asset(url, dest, cwd=None):
+    """Save one Figma MCP asset URL (download_assets, get_design_context) to dest, inside the current folder."""
+    root = Path(cwd or os.getcwd()).resolve()
+    out = (root / dest).resolve()
+    if not url.startswith(FIGMA_ASSET) or "@" in url:
+        return {"error": f"only {FIGMA_ASSET}… URLs"}
+    if root not in out.parents:
+        return {"error": "dest must be inside this folder"}
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "curl/8"}), timeout=60, context=TLS) as r:  # Python's own agent gets an empty 200
+        data = r.read(20_000_001)
+    if not data or len(data) > 20_000_000:
+        return {"error": "empty" if not data else "over 20 MB"}
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_bytes(data)
+    return {"ok": True, "path": str(out.relative_to(root)), "bytes": len(data)}
 
 
 def sentry_autofix():
@@ -575,13 +612,15 @@ def poll_cards():
     if not live:
         return
     options = status_options(board)
+    me = trello("members/me", fields="id")["id"]
     for short in live:
         try:
-            c = trello(f"cards/{short}", fields="name,closed", customFieldItems="true")
+            c = trello(f"cards/{short}", fields="name,closed,idMembers", customFieldItems="true")
         except Exception as e:  # one card failing (deleted, no access) shouldn't stop the rest
             log(f"#{short} couldn't read: {e}")
             continue
         st = status_of(c, options)
+        taken = taken_by_other(c, me)
 
         def update(s):
             v = s.get(short)
@@ -594,8 +633,15 @@ def poll_cards():
             v.update(status=st, title=clean_title(c["name"], short), card_id=c["id"], checked_at=int(time.time()))
             if st == "Approved" or c.get("closed"):
                 v["done"] = True  # the cycle ends once testers approve
+            if taken != bool(v.get("taken")):
+                v["taken"] = taken
+                log(f"#{short} " + ("is another developer's on Trello now: no sessions for it from this Mac" if taken else "is yours again on Trello"))
+                if taken:
+                    notify(f"#{short}: someone else is on the Trello card and you aren't, so Dev Notch stopped working on it here. Join the card to go on.", go=f"cards:{short}")
             return dict(v)
         v = mutate(update)
+        if v and v.get("taken"):
+            continue
         if v and not v.get("done"):
             try:
                 advance(short, v)
@@ -631,11 +677,23 @@ def poll_cards():
 
 
 def log(msg):
-    print(time.strftime("%F %T"), msg, file=sys.stderr, flush=True)
+    notchdb.log(msg)
 
 
-def notify(msg):
-    subprocess.run(["osascript", "-e", f"display notification {json.dumps(msg)} with title \"Dev Notch\""], capture_output=True)
+def notify(msg, src="tasks", go=None):
+    """A notification: logged for Dev Notch's Notifications tab (notifications.jsonl) and, at level banner, a macOS banner.
+    config.json notify.<src> is off, app (logged only) or banner (the default, as before Dec 2026)."""
+    lv = (raw_config().get("notify") or {}).get(src, "banner")
+    if lv == "off":
+        return
+    m = re.match(r"#(\w+)", msg)
+    e = {"id": uuid.uuid4().hex[:12], "at": int(time.time()), "src": src, "text": msg[:300], "go": go or (m and f"cards:{m.group(1)}") or None}
+    try:
+        notchdb.note_add(e["src"], e["text"], e["go"], nid=e["id"], at=e["at"])
+    except Exception as x:  # sqlite3 errors: a lost notification never fails the job
+        log(f"notification not logged: {x}")
+    if lv == "banner":
+        subprocess.run(["osascript", "-e", f"display notification {json.dumps(msg[:200])} with title \"Dev Notch\""], capture_output=True)
 
 
 def pr_meta(wt, *want):
@@ -646,6 +704,8 @@ def pr_meta(wt, *want):
     except (RuntimeError, ValueError):
         have = set()
     return ["--assignee", "@me", *[a for w in want if w in have for a in ("--label", w)]]
+
+
 
 
 def run(cwd, *cmd, timeout=600, input=None):
@@ -665,10 +725,12 @@ def needs_work(item):
     return any(m in name.rsplit(DONE_MARK, 1)[1] for m in REDO_MARKS)
 
 
-def ask_claude(prompt, schema, timeout=600):
+def ask_claude(prompt, schema, timeout=600, what="one-shot"):
     cmd = [CLAUDE, "-p", *ONE_SHOT, "--tools", "", "--strict-mcp-config", "--no-session-persistence",
            "--settings", json.dumps({"disableAllHooks": True}), "--output-format", "json", "--json-schema", json.dumps(schema)]
-    out = json.loads(run(HOME, *cmd, timeout=timeout, input=prompt))
+    raw = run(HOME, *cmd, timeout=timeout, input=prompt)
+    notchdb.usage("card-flow", what, raw)
+    out = json.loads(raw)
     return out.get("structured_output") or json.loads(out.get("result") or "{}")
 
 
@@ -686,7 +748,7 @@ def classify(v, items):
         "id": {"type": "string"}, "group": {"type": "string", "enum": ["low", "dev"]}, "reason": {"type": "string"}}, "required": ["id", "group", "reason"]}}}, "required": ["items"]}
     prompt = (f"Testers sent back a Trello card for the {Path(v['repo']).name} repo: \"{v['title']}\". {SORT_RULES}\n"
               f"Give each id once, with a reason under 15 words. Items:\n" + json.dumps([{"id": i["id"], "text": i["name"]} for i in items], ensure_ascii=False))
-    got = {x["id"]: x for x in ask_claude(prompt, schema).get("items", []) if x.get("group") in ("low", "dev")}
+    got = {x["id"]: x for x in ask_claude(prompt, schema, what="sort feedback").get("items", []) if x.get("group") in ("low", "dev")}
     return {i["id"]: got.get(i["id"], {"group": "dev", "reason": "not sorted: left for a developer"}) for i in items}
 
 
@@ -757,11 +819,11 @@ def launch(v, wt, runner, ask="Read .card-flow/prompt.md in this folder and do w
         logf = open(Path(wt) / ".card-flow/session.log", "w")
         git_ok = ["Bash(git add:*)", "Bash(git commit:*)", "Bash(git push:*)", "Bash(git fetch:*)", "Bash(gh pr create:*)", "Bash(gh pr view:*)",
                   "Bash(gh pr checks:*)", "Bash(gh pr comment:*)", "Bash(gh pr diff:*)", "Bash(gh pr list:*)", "Bash(gh run view:*)", "Bash(gh run list:*)", "Bash(gh api:*)", "Bash(gh label list:*)"] if ship else []
-        return subprocess.Popen([CLAUDE, "-p", ask, *SESSION_MODEL, "--permission-mode", "acceptEdits", *(["--resume" if resume else "--session-id", sid] if sid else []),
+        return subprocess.Popen([CLAUDE, "-p", ask, *SESSION_MODEL, "--output-format", "json", "--permission-mode", "acceptEdits", *(["--resume" if resume else "--session-id", sid] if sid else []),
                           "--allowedTools", "Skill", "Read", "Edit", "Write", "Glob", "Grep", "Bash(yarn:*)", "Bash(npm run:*)", "Bash(npx:*)", "Bash(pnpm:*)",
                           "Bash(git diff:*)", "Bash(git status:*)", "Bash(git log:*)", "Bash(git show:*)", "Bash(git ls-tree:*)", "Bash(git ls-files:*)",
                           "Bash(git rev-parse:*)", "Bash(git branch:*)", "Bash(git check-ignore:*)", "Bash(node:*)", "Bash(ls:*)", "Bash(mkdir:*)", *FIGMA_TOOLS, *git_ok, *tools,
-                          "--disallowedTools", "Bash(git checkout:*)", "Bash(git switch:*)", "Bash(git branch -d:*)", "Bash(git branch -D:*)", "Bash(git branch -m:*)", "Bash(git branch -M:*)", "Bash(git branch --delete:*)", "Bash(gh pr merge:*)", *([] if ship else ["Bash(git commit:*)", "Bash(git push:*)", "Bash(gh:*)"])],
+                          "--disallowedTools", "Bash(git checkout:*)", "Bash(git switch:*)", "Bash(git branch -d:*)", "Bash(git branch -D:*)", "Bash(git branch -m:*)", "Bash(git branch -M:*)", "Bash(git branch --delete:*)", "Bash(gh pr merge:*)", "Bash(gh pr review:*)", "Bash(gh pr close:*)", *([] if ship else ["Bash(git commit:*)", "Bash(git push:*)", "Bash(gh:*)"])],
                          cwd=wt, stdout=logf, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True, env={**os.environ, "PATH": node_path(wt)}).pid
     elif runner == "terminal":
         f = STATE_DIR / "prompts" / f"{int(time.time() * 1000)}.md"
@@ -826,6 +888,27 @@ def pr_feedback(v, pr):
     return out
 
 
+CNA_GRACE = 600  # a GitHub review and the card's move can come minutes apart, in either order
+
+
+def cna_due(v, rv, now):
+    """Fallback when GitHub feedback didn't start a fix: the card sat in Code Not Approved for CNA_GRACE, no review
+    session started from CNA_GRACE before the move on, and this move hasn't had its session yet."""
+    since = v.get("status_since", 0)
+    return (v.get("status") == "Code Not Approved" and rv.get("cna") != since and now - since >= CNA_GRACE
+            and rv.get("at", 0) < since - CNA_GRACE)
+
+
+def card_comments(v, since):
+    """The card's Trello comments from a day before `since`, for the Code Not Approved fallback's prompt."""
+    try:
+        acts = trello(f"cards/{v['card_id']}/actions", filter="commentCard", since=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(since - 86400)))
+    except Exception as e:
+        log(f"couldn't read the card's comments: {e}")
+        return []
+    return [f"{a.get('memberCreator', {}).get('fullName', '?')}: {a['data'].get('text', '')[:500]}" for a in acts]
+
+
 def start_review(short, v):
     """New review feedback on the card's open PR: queue a review-fix session. Returns the card's new review record, or None."""
     pr = open_pr(v)
@@ -840,16 +923,24 @@ def start_review(short, v):
         return None  # one at a time per card
     fb = pr_feedback(v, pr)
     new = {k: t for k, t in fb.items() if k not in rv["seen"]}
-    if not new:
+    cna = not new and cna_due(v, rv, time.time())
+    if not new and not cna:
         return None
     rv = {**rv, "seen": (rv["seen"] + list(new))[-500:]}
+    if cna:
+        rv["cna"] = v["status_since"]  # once per move to Code Not Approved
     if rv["n"] >= REVIEW_MAX:
         notify(f"#{short}: new review feedback, but {REVIEW_MAX} fix sessions already ran for this PR; it's yours now")
         return rv
     rv["n"] += 1
     rv["at"] = int(time.time())
-    enqueue("review", f"#{short} PR review fixes {rv['n']}", v["worktree"], v.get("runner", "app"),
-            f"Use the card-review skill for {pr}. New since the last round:\n" + "\n".join(f"- {t}" for t in new.values()),
+    ask = f"Use the card-review skill for {pr}. New since the last round:\n" + "\n".join(f"- {t}" for t in new.values())
+    if cna:
+        notes = card_comments(v, v["status_since"])
+        ask = (f"Use the card-review skill for {pr}. The card was moved to Code Not Approved on Trello, but no new GitHub feedback came with it. "
+               "Read every review comment, review and failing check on the PR and fix what is still unaddressed."
+               + ("\nTrello comments on the card around the move:\n" + "\n".join(f"- {t}" for t in notes) if notes else ""))
+    enqueue("review", f"#{short} PR review fixes {rv['n']}", v["worktree"], v.get("runner", "app"), ask,
             ship=True, short=short, session=f"review-{rv['n']}")
     return rv
 
@@ -1029,8 +1120,8 @@ def slack_asks(short, v):
         if not ready or queued_at(wt) is not None:  # a part still waits, or its session still runs (or waits in the queue): resume once it ended
             continue
         a, j = rounds[0][0], rounds[0][0].get("job") or {}
-        qid = enqueue(j.get("kind") or "task", f"{j.get('label') or '#' + short} (answers)", wt, j.get("runner") or v.get("runner", "app"),
-                      resume_ask(short, v, rounds), ship=j.get("ship", wt == v.get("worktree")), short=short, session=f"{j.get('session') or 'task'}-answers-{a['n']}",
+        qid = enqueue(j.get("kind") or "task", re.sub(r"( \(answers\))+$", "", j.get("label") or "#" + short) + " (answers)", wt, j.get("runner") or v.get("runner", "app"),
+                      resume_ask(short, v, rounds), ship=j.get("ship", wt == v.get("worktree")), short=short, session=re.sub(r"(-answers-\d+)+$", "", j.get("session") or "task") + f"-answers-{a['n']}",
                       **({"resume": j["sid"]} if j.get("sid") and j.get("runner") != "chat" else {}))
         got = {x["n"]: g for x, g in rounds}
 
@@ -1046,6 +1137,12 @@ def slack_asks(short, v):
         v = mutate(done)
         src = " and ".join("in Dev Notch" if x.get("via") == "notch" else f"on Slack ({len(g)} replies)" for x, g in rounds)
         log(f"#{short} answers came {src}: resuming")
+        for x, _ in rounds:  # say so in the thread, or it looks stuck (Enes's ask, Dec 2026)
+            if x.get("via") != "notch":
+                try:
+                    slack_cmd("--post", stdin={"channel": x["channel"], "thread": x["thread"], "text": f"{nick()} Cevaplar alındı, teşekkürler; kaldığım yerden devam ediyorum."})
+                except Exception as e:
+                    log(f"#{short} couldn't post the resume note: {e}")
         notify(f"#{short}: answers came {src}, Claude goes on")
     return v
 
@@ -1054,17 +1151,11 @@ def slack_asks(short, v):
 
 def qmut(fn):
     STATE_DIR.mkdir(parents=True, exist_ok=True)
-    with open(STATE_DIR / "queue.lock", "w") as lk:  # its own lock: drain also writes cards.json
+    with open(STATE_DIR / "queue.lock", "w") as lk:  # its own lock: drain also writes the cards
         fcntl.flock(lk, fcntl.LOCK_EX)
-        try:
-            q = json.loads(QUEUE.read_text())
-        except (OSError, ValueError):
-            q = {}
-        q.setdefault("items", []), q.setdefault("done", [])
+        q = notchdb.queue_load(db_file())
         out = fn(q)
-        tmp = QUEUE.with_suffix(".tmp")
-        tmp.write_text(json.dumps(q, indent=1, ensure_ascii=False))
-        tmp.replace(QUEUE)
+        notchdb.queue_save(q, db_file())
         return out
 
 
@@ -1139,10 +1230,13 @@ def drain():
     """Free the slots of finished jobs, then start queued ones in order while they fit."""
     now, live, started = int(time.time()), live_sessions(), []
 
+    ended = []
+
     def step(q):
         for it in [i for i in q["items"] if i.get("started")]:
             if not holding(it, live, now):
                 q["items"].remove(it)
+                ended.append(dict(it))
                 q["done"].append({**it, "ended": now, "state": "finished" if it.get("sid") or it.get("pid") else "not started"})
         del q["done"][:-100]
         used, cap, q["note"] = sum(WEIGHT.get(i["kind"], 1) for i in q["items"] if i.get("started")), slots(), None
@@ -1170,9 +1264,12 @@ def drain():
         q["slots"], q["used"] = cap, used
 
     qmut(step)
+    for it in ended:  # a background session's log ends with claude's JSON result: its tokens and cost
+        if it.get("pid") and it["runner"] in ("background", "app"):
+            notchdb.usage(USAGE_SRC.get(it["kind"], it["kind"]), it["label"], ref=it.get("sid") or "", log_file=Path(it["wt"]) / ".card-flow/session.log")
     for it in started:
         if it.get("short"):
-            add_session(it["short"], it["session"], it["wt"], it["runner"])
+            add_session(it["short"], it["session"], it["wt"], it["runner"], it.get("sid"), it["id"])
         notify(f"{it['label']}: Claude {'started' if it['runner'] == 'background' else 'is ready to start'}")
 
 
@@ -1208,9 +1305,11 @@ def dequeue(qid):
     return {"ok": bool(it)}
 
 
-def add_session(short, kind, wt, runner):
-    """Remember a session Dev Notch started for the card, so its row can open it again (in the app or Terminal)."""
-    mutate(lambda s: short in s and s[short].setdefault("sessions", []).append({"kind": kind, "wt": str(wt), "runner": runner, "at": int(time.time())}))
+def add_session(short, kind, wt, runner, sid=None, qid=None):
+    """Remember a session Dev Notch started for the card, so its row can open it again (in the app or Terminal).
+    sid (the Claude session, known at launch for background and app runs) and qid (its queue job) are shown in the sheet, for debugging."""
+    x = {"kind": kind, "wt": str(wt), "runner": runner, "at": int(time.time()), **({"sid": sid} if sid else {}), **({"qid": qid} if qid else {})}
+    mutate(lambda s: short in s and s[short].setdefault("sessions", []).append(x))
 
 
 def task_brief(short, v, card, lists):
@@ -1303,7 +1402,7 @@ def review(v, g, diff):
               + "\n".join(f"- {x['name']}" for x in g["items"].values())
               + f"\n\nPass it only if every change is {LOW_RISK}; addresses a listed item; has no logic, API, "
                 "data or config change; and has no obvious bug. Anything else, or any doubt: fail, with findings under 20 words each.\n\n" + diff[:60000])
-    return ask_claude(prompt, schema)
+    return ask_claude(prompt, schema, what="diff review")
 
 
 def tick(v, ids, items):
@@ -1447,11 +1546,11 @@ def args(argv):
 def test_purge():
     """A throwaway repo: the pushed card branch goes, the unpushed fix branch stays, both worktrees go to a fake Trash."""
     import tempfile
-    global TRASH, STATE_DIR, STATE, QUEUE
-    old = TRASH, STATE_DIR, STATE, QUEUE
+    global TRASH, STATE_DIR
+    old = TRASH, STATE_DIR
     with tempfile.TemporaryDirectory() as d:
         d = Path(d)
-        TRASH, STATE_DIR, STATE, QUEUE = d / "Trash", d / "state", d / "state/cards.json", d / "state/queue.json"
+        TRASH, STATE_DIR = d / "Trash", d / "state"
         g = lambda cwd, *c: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *c], cwd=cwd, check=True, capture_output=True, text=True).stdout
         g(d, "init", "-q", "--bare", "origin.git")
         repo = d / "app"
@@ -1488,7 +1587,7 @@ def test_purge():
         heads = g(repo, "for-each-ref", "--format=%(refname:short)", "refs/heads/#abcdEFGH-*").split()
         assert heads == ["#abcdEFGH-fix-dev-1"], heads  # the pushed card branch went; the unpushed fix branch stayed
         assert len(list(TRASH.iterdir())) == 2
-    TRASH, STATE_DIR, STATE, QUEUE = old
+    TRASH, STATE_DIR = old
 
 
 def test_asks():
@@ -1588,14 +1687,27 @@ def test_notch_asks():
             g.update(keep)
 
 
+def test_cna():
+    """Code Not Approved starts a fix only when GitHub feedback didn't, once per move."""
+    t = 1_000_000
+    v = {"status": "Code Not Approved", "status_since": t}
+    assert not cna_due(v, {}, t + 60)  # GitHub feedback may still come
+    assert cna_due(v, {}, t + CNA_GRACE)
+    assert cna_due(v, {"at": t - CNA_GRACE - 1}, t + CNA_GRACE)  # an older round doesn't count
+    assert not cna_due(v, {"at": t - 60}, t + CNA_GRACE)  # the review that came with the move started one
+    assert not cna_due(v, {"at": t + 30}, t + CNA_GRACE)
+    assert not cna_due(v, {"cna": t}, t + CNA_GRACE)  # already started for this move
+    assert not cna_due({**v, "status": "Code Review"}, {}, t + CNA_GRACE)
+
+
 def test_start_twice():
     """Two Starts for one card at once: one branch and one worktree, and the card points at it. And a memory warning holds only a second job."""
     import tempfile, threading
-    global STATE_DIR, STATE, QUEUE, english_title, sysctl
-    old = STATE_DIR, STATE, QUEUE, english_title, sysctl
+    global STATE_DIR, english_title, sysctl
+    old = STATE_DIR, english_title, sysctl
     with tempfile.TemporaryDirectory() as d:
         d = Path(d)
-        STATE_DIR, STATE, QUEUE = d / "state", d / "state/cards.json", d / "state/queue.json"
+        STATE_DIR = d / "state"
         g = lambda cwd, *c: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *c], cwd=cwd, check=True, capture_output=True, text=True).stdout
         g(d, "init", "-q", "--bare", "origin.git")
         repo = d / "app"
@@ -1619,15 +1731,46 @@ def test_start_twice():
             sysctl = lambda n: 4 if "pressure" in n else 0
             assert busy_reason(0) == "memory is under pressure"
         finally:
-            STATE_DIR, STATE, QUEUE, english_title, sysctl = old
+            STATE_DIR, english_title, sysctl = old
+
+
+def test_taken():
+    assert not taken_by_other({"idMembers": []}, "me") and not taken_by_other({"idMembers": ["me", "x"]}, "me")
+    assert taken_by_other({"idMembers": ["x"]}, "me")
+
+
+def test_notify():
+    import tempfile
+    g = globals(); keep = {k: g[k] for k in ("STATE_DIR", "raw_config", "subprocess")}
+    banners = []
+    with tempfile.TemporaryDirectory() as d:
+        class Sp:
+            run = staticmethod(lambda *a, **k: banners.append(a))
+        g.update(STATE_DIR=Path(d), subprocess=Sp, raw_config=lambda: {"notify": {"tasks": "app", "x": "off"}})
+        try:
+            notify("#abcdEFGH: round 1 finished")
+            notify("quiet", "x")
+            lines = notchdb.notes()
+            e = lines[0]
+            assert len(lines) == 1 and e["go"] == "cards:abcdEFGH" and e["src"] == "tasks" and not banners, (lines, banners)
+            g["raw_config"] = lambda: {}
+            notify("plain")
+            assert len(banners) == 1 and "go" not in notchdb.notes()[0]
+        finally:
+            g.update(keep)
 
 
 def test():
+    test_notify()
+    test_taken()
     test_purge()
+    test_cna()
     test_start_twice()
     test_asks()
     test_notch_asks()
     test_split_asks()
+    assert "error" in fetch_asset("https://evil.example/x.svg", "a.svg") and "error" in fetch_asset(FIGMA_ASSET + "x.svg", "../a.svg")
+    assert "error" in fetch_asset(FIGMA_ASSET + "x@evil.example/a.svg", "a.svg")
     assert slug("Kredi kartı başvuru akışı: ÜRÜN listesi!") == "kredi-karti-basvuru-akisi-urun-listesi", slug("Kredi kartı başvuru akışı: ÜRÜN listesi!")
     assert clean_title("#FseBs8qS: Kredi redesign", "FseBs8qS") == "Kredi redesign" and clean_title("Kredi", "FseBs8qS") == "Kredi"
     assert branch_name("FseBs8qS", "Loan pages", False) == "#FseBs8qS-loan-pages"
@@ -1679,6 +1822,7 @@ def test():
 if __name__ == "__main__":
     if (job := os.environ.get("XPC_SERVICE_NAME", "")).count(".") and not job.startswith("application."):  # run by launchd: a heartbeat for Jobs' Last run (logs change only when there's news)
         (beats := Path.home() / "Library/Application Support/dev-notch/beats").mkdir(parents=True, exist_ok=True); (beats / job).touch()
+    notchdb.capture()  # under launchd its output goes to job_log
     a = args(sys.argv[1:])
     try:
         if "--test" in sys.argv:
@@ -1717,6 +1861,8 @@ if __name__ == "__main__":
             if k in ("automate", "runner"):
                 mutate(lambda s: a["set"] in s and s[a["set"]].__setitem__(k, val == "on" if k == "automate" else val if val in RUNNERS else "app"))
             print(json.dumps({"ok": True}))
+        elif "asset" in a:
+            print(json.dumps(fetch_asset(a["asset"], sys.argv[sys.argv.index("--asset") + 2])))
         elif "--install-skills" in sys.argv:
             install_skill()
             print(json.dumps({"ok": True}))
@@ -1743,6 +1889,8 @@ if __name__ == "__main__":
         elif "round" in a:
             mutate(lambda s: a["round"] in s and s[a["round"]].__setitem__("round_wanted", True))
             print(json.dumps({"ok": True}))
+        elif "--find-card" in sys.argv:  # sentry-issues.py --autofix: is there a card for this issue already
+            print(json.dumps({"cards": find_cards(sys.argv[sys.argv.index("--find-card") + 1])}))
         elif "--enqueue" in sys.argv:  # from the panel or slack-todos.py: {kind: sentry|todo|manual, label, wt, runner, ask}
             j = json.loads(sys.stdin.read())
             if j.get("kind") not in ("sentry", "todo", "manual") or j.get("runner") not in RUNNERS or not Path(j.get("wt", "")).is_dir() or not str(j.get("ask", "")).strip():

@@ -30,6 +30,10 @@ import sys
 import time
 from pathlib import Path
 
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import notchdb  # noqa: E402  logs, notifications and Claude usage, in dev-notch.db
+
 HERE = Path(__file__).resolve().parent
 STATE_DIR = Path(os.environ.get("CARD_FLOW_STATE") or Path.home() / "Library/Application Support/dev-notch")
 RULES = STATE_DIR / "automerge.json"
@@ -42,7 +46,7 @@ OK_CHECKS = {"SUCCESS", "NEUTRAL", "SKIPPED"}
 
 
 def log(msg):
-    print(time.strftime("%F %T"), msg, flush=True)
+    notchdb.log(msg)
 
 
 def gh(*args):
@@ -227,6 +231,7 @@ def test():
 if __name__ == "__main__":
     if (job := os.environ.get("XPC_SERVICE_NAME", "")).count(".") and not job.startswith("application."):  # run by launchd: a heartbeat for Jobs' Last run (logs change only when there's news)
         (beats := Path.home() / "Library/Application Support/dev-notch/beats").mkdir(parents=True, exist_ok=True); (beats / job).touch()
+    notchdb.capture()  # under launchd its output goes to job_log
     if "--test" in sys.argv:
         test()
     elif "--deploy" in sys.argv:

@@ -55,6 +55,10 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import notchdb  # noqa: E402  logs, notifications and Claude usage, in dev-notch.db
+
 HOME = Path.home()
 STATE = HOME / "Library/Application Support/dev-notch"
 CACHE, RULES, DONE, DIGEST = (STATE / n for n in ("todos.json", "todo-rules.json", "todo-state.json", "todo-digest.json"))
@@ -176,7 +180,12 @@ def fetch(status, most=500):
     return [todo(t) for t in out[:most]]
 
 
+LOGGED = {MUHO: "assistant", DONE: "todo-rules"}  # state files whose "log" list lives in dev-notch.db (records)
+
+
 def write(path, data):
+    if path in LOGGED:
+        data = notchdb.save_state(data, LOGGED[path])
     STATE.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1))
@@ -184,6 +193,8 @@ def write(path, data):
 
 
 def read(path, default):
+    if path in LOGGED:
+        return notchdb.load_state(path, LOGGED[path])
     try:
         return json.loads(path.read_text())
     except (OSError, ValueError):
@@ -237,8 +248,19 @@ def matches(r, t, now):
     return t["created"] >= r.get("since", 0)  # only to-dos added after the automation was switched on
 
 
-def notify(msg):
-    subprocess.run(["osascript", "-e", f"display notification {json.dumps(msg[:200])} with title \"Dev Notch\""], capture_output=True)
+def notify(msg, src="assistant", go=None):
+    """A notification: logged for Dev Notch's Notifications tab (notifications.jsonl) and, at level banner, a macOS banner.
+    config.json notify.<src> is off, app (logged only) or banner (the default, as before Dec 2026)."""
+    lv = (read(STATE / "config.json", {}).get("notify") or {}).get(src, "banner")
+    if lv == "off":
+        return
+    e = {"id": uuid.uuid4().hex[:12], "at": int(time.time()), "src": src, "text": msg[:300], "go": go}
+    try:
+        notchdb.note_add(e["src"], e["text"], e["go"], nid=e["id"], at=e["at"])
+    except Exception as x:  # sqlite3 errors: a lost notification never fails the job
+        print(f"notification not logged: {x}", file=sys.stderr)
+    if lv == "banner":
+        subprocess.run(["osascript", "-e", f"display notification {json.dumps(msg[:200])} with title \"Dev Notch\""], capture_output=True)
 
 
 def card_flow(*args, stdin=""):
@@ -252,7 +274,7 @@ def card_flow(*args, stdin=""):
 def act(r, t):
     what = f"{t['title']}" + (f"\n\nSlack message: {t['link']}" if t["link"] else "")
     if r["do"] == "notify":
-        notify(f"To-do: {t['title']}")
+        notify(f"To-do: {t['title']}", "todo-rules", "todo:todos")
         return {"ok": True}
     if r["do"] == "card":  # a Trello card on your board, the Slack message attached
         return card_flow("--new-card", stdin=json.dumps({"name": t["title"][:200], "desc": what, "list": r.get("list") or "Sprint",
@@ -282,7 +304,7 @@ def run_rules():
             seen.add(t["id"])  # once per to-do, even when it failed: a failure is logged, not retried every 5 minutes
             ran.append({"rule": r["id"], "todo": t["id"], "title": t["title"][:80], "do": r["do"], "at": now, **({"error": res["error"]} if res.get("error") else {})})
         st[r["id"]] = sorted(seen)[-2000:]
-    st["log"] = (st.get("log", []) + ran)[-100:]
+    st["log"] = st.get("log", []) + ran  # older runs stay in the database
     write(DONE, st)
     for x in ran:
         print(f"{time.strftime('%Y-%m-%d %H:%M')} {x['do']} {x['title']}" + (f" failed: {x['error']}" if x.get("error") else ""))
@@ -299,7 +321,7 @@ def digest():
          "new": sum(1 for t in todos if t["created"] >= now - 86400)}
     write(DIGEST, d)
     if d["open"]:
-        notify(f"{d['open']} to-dos: {d['overdue']} overdue, {d['today']} due today, {d['saved']} saved messages")
+        notify(f"{d['open']} to-dos: {d['overdue']} overdue, {d['today']} due today, {d['saved']} saved messages", "todo-digest", "todo:todos")
     return d
 
 
@@ -413,8 +435,8 @@ def calls_me(text):
 def ask_threads():
     """Threads card-flow asks its questions in: replies there are answers for the card's session, not for the assistant."""
     try:
-        cards = json.loads((STATE / "cards.json").read_text())
-    except (OSError, ValueError):
+        cards = notchdb.cards_load()
+    except Exception:
         return set()
     return {(a.get("channel"), a.get("thread")) for c in cards.values() for a in c.get("asks") or []}
 
@@ -530,7 +552,7 @@ def remember(mem, entry, perms, note, boss="the owner", me=""):
     text, kind, now = scrub(str((note or {}).get("text") or ""))[:200], (note or {}).get("kind"), int(time.time())
     if "memory" not in perms or not (text or kind == "forget"):
         return ""
-    keep = lambda li: li.append({"id": f"n{now}-{entry['ts']}", "text": text, "at": now, "by": entry.get("name", ""), "user": entry["user"], "link": entry.get("link", "")})
+    keep = lambda li: li.append({"id": f"n{now}-{entry['ts']}", "text": text, "at": now, "by": entry.get("name", ""), "user": entry["user"], "link": entry.get("link", ""), "ts": entry["ts"]})
     if kind != "forget" and PERM_NOTE.search(text):
         return f"\n\n_Yetkileri hafızamda tutmuyorum: onları yalnızca {boss} Dev Notch'tan değiştirir._"
     if kind == "forget":
@@ -545,7 +567,7 @@ def remember(mem, entry, perms, note, boss="the owner", me=""):
         keep(mem.setdefault("team", []))
         return f"\n\n_Hafızama ekledim: “{text}”_"
     keep(mem.setdefault("pending", []))
-    notify(f"{nick()}: {entry.get('name') or 'Someone'} asks it to remember: {text[:120]}. Approve it from the bell or the Slack tab's Activity pane.")
+    notify(f"{nick()}: {entry.get('name') or 'Someone'} asks it to remember: {text[:120]}. Approve it in Slack (onay in its thread), from the bell or the Slack tab's Activity pane.", go="todo:act")
     return f"\n\n_Bunu hatırlamam için {boss}'in onayı gerekiyor._"
 
 
@@ -561,6 +583,23 @@ def mem_decide(mem, nid, ok):
                 mem["people"] = {k: v for k, v in (mem.get("people") or {}).items() if v}
                 return True
     return False
+
+
+def mem_resolve(st, mem, nid, ok, by="panel"):
+    """Approve or reject a waiting memory request from the panel or with "onay"/"iptal" in its thread (Enes's ask, Dec 2026): its
+    Activity row shows the outcome either way, and the thread hears it. True if it was waiting."""
+    n = next((x for x in mem.get("pending") or [] if x["id"] == nid), None)
+    if not n or not mem_decide(mem, nid, ok):
+        return False
+    row = next((x for x in reversed(st.get("log") or []) if x.get("ts") == n.get("ts")), None)
+    if row:
+        row.update(mem="kept" if ok else "rejected", mem_by=by)
+    if n.get("ch"):
+        try:
+            post({"channel": n["ch"], "thread": n["thread"], "text": f"{badge()}\n" + (f"_Hafızama ekledim: “{n['text']}”_" if ok else "_Bunu hafızama eklemiyorum._")})
+        except (RuntimeError, SystemExit):
+            pass  # the note is decided; only the thread misses the line
+    return True
 
 
 def mem_set(mem, new):
@@ -594,6 +633,7 @@ def mem_claude(mem, ask):
                         "--tools", "", "--model", "sonnet", "--effort", "medium", "--max-budget-usd", "0.10", "--strict-mcp-config",
                         "--output-format", "json", "--json-schema", json.dumps(MEM_EDIT_SCHEMA)],
                        cwd=HOME, capture_output=True, text=True, timeout=180, stdin=subprocess.DEVNULL, env={**os.environ, "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"})
+    notchdb.usage("assistant", "memory edit", r.stdout)
     try:
         d = json.loads(r.stdout or "{}")
         out = d.get("structured_output") or json.loads(d.get("result") or "{}")
@@ -620,6 +660,7 @@ def muho_answer(prompt, sid=None):
                         "--allowedTools", *MUHO_TOOLS, "--disallowedTools", *MUHO_DENY, "--output-format", "json", "--json-schema", json.dumps(MUHO_SCHEMA)],
                        cwd=proj if proj.is_dir() else HOME, capture_output=True, text=True, timeout=420, stdin=subprocess.DEVNULL,
                        env={**os.environ, "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"})  # never your own Claude memory for that folder: askers could get it quoted
+    notchdb.usage("assistant", "answer (resumed)" if sid else "answer", r.stdout)
     try:
         d = json.loads(r.stdout or "{}")
         out = d.get("structured_output") or json.loads(d.get("result") or "{}")
@@ -630,6 +671,8 @@ def muho_answer(prompt, sid=None):
             return muho_answer(prompt)
         raise RuntimeError((r.stderr or r.stdout or "no answer").strip()[-200:])
     return {"reply": scrub(out["reply"])[:3500], "task": out.get("task"), "remember": out.get("remember") if isinstance(out.get("remember"), dict) else None, "sid": (d.get("session_id") if isinstance(d, dict) else None) or sid or new}
+
+
 
 
 def task_spec(task, link):
@@ -727,6 +770,11 @@ def muhobot():
                 if (r2["user"] == me or ("approve" in perms_of(m, r2["user"], me) and r2["user"] != req["entry"].get("user"))) and float(r2["ts"]) > float(req["asked"]) and (OK_WORD.match(r2["text"]) or NO_WORD.match(r2["text"])):
                     decide(st, req["id"], bool(OK_WORD.match(r2["text"])), r2.get("name") or r2["user"])
                     break
+        for n in [n for n in mem.get("pending") or [] if n.get("ch")]:  # memory requests: only your "onay" / "iptal" in their thread
+            for r2 in replies(n["ch"], n["thread"])["messages"]:
+                if r2["user"] == me and float(r2["ts"]) > float(n["asked"]) and (OK_WORD.match(r2["text"]) or NO_WORD.match(r2["text"])):
+                    mem_resolve(st, mem, n["id"], bool(OK_WORD.match(r2["text"])), "slack")
+                    break
         since, seen = float(st.get("last") or now), set(st.get("seen") or [])  # first run: only what comes after switching it on
         st["last"] = since
         found = (slack("search.messages", query=nick(), count=40, sort="timestamp", sort_dir="desc", team_id=t).get("messages") or {}).get("matches", [])
@@ -785,7 +833,12 @@ def muhobot():
                     st.update(tasks=(st.get("tasks", 0) if st.get("tasks_day") == today else 0) + 1, tasks_day=today)
                 tail = "" if not task or "start" in perms else f"\n\n_{boss} ya da onay yetkisi olan biri thread'e \"onay\" yazınca başlıyorum._"
                 r = post({"channel": ch, "thread": root, "text": f"{badge()}\n{ans['reply']}{tail}"})
+                for n in mem.get("pending") or []:  # a memory request from this answer: "onay" in this thread decides it
+                    if n.get("ts") == entry["ts"] and not n.get("ch"):
+                        n.update(ch=ch, thread=root, asked=r["ts"])
+                waits = any(n.get("ts") == entry["ts"] for n in mem.get("pending") or [])
                 row = {**entry, "state": "task requested" if task else "answered", "answer": ans["reply"][:300], "reply": r["link"], "conv": key,
+                       **({"mem": "waiting"} if waits else {}),
                        **({"follow": True} if x.get("_follow") else {}), **({"task": task["title"][:200], "repo": task.get("repo", "")} if task else {})}
                 log.append(row)
                 convos[key] = {"sid": ans["sid"], "at": time.time(), "ch": ch, "root": root, "seen": float(r["ts"]), "link": link,
@@ -799,13 +852,13 @@ def muhobot():
                     if "start" in perms:
                         decide(st, req["id"], True, "start")
                     else:
-                        notify(f"{nick()}: {entry['name']} asks for a task: {task['title'][:120]}. Approve it in Slack (onay), from the bell, or in the Slack tab's Activity pane.")
+                        notify(f"{nick()}: {entry['name']} asks for a task: {task['title'][:120]}. Approve it in Slack (onay), from the bell, or in the Slack tab's Activity pane.", go="todo:act")
             except (RuntimeError, subprocess.TimeoutExpired, SystemExit) as e:
                 log.append({**entry, "state": "failed", "error": str(e)[-200:]})
             done += 1
         if new:
             st["last"] = max([since] + [float(x["ts"]) for x in new if x["ts"] in seen])
-        st.update(seen=sorted(seen, key=float)[-300:], log=log[-100:], checked=int(now), convos=convos)
+        st.update(seen=sorted(seen, key=float)[-300:], log=log, checked=int(now), convos=convos)
         write(MUHO, st)
         if mem_on(m):
             write(MEMORY, mem)
@@ -945,14 +998,16 @@ def test():
     assert st["log"][-1]["state"] == "task started" and len(st["log"]) == 3
     # memory: nothing without the permission; personal kept at once under that person; team waits for you; yours kept; forget; edits
     g = globals()
-    keep_n, g["notify"] = g["notify"], lambda m: None
+    keep_n, g["notify"] = g["notify"], lambda m, *a, **k: None
     try:
         mem, e = {}, lambda u, ts: {"user": u, "ts": ts, "name": u, "link": "L"}
         assert remember(mem, e("U1", "1"), {"ask"}, {"kind": "personal", "text": "Bana Bey de"}) == "" and mem == {}
         assert "Hafızama" in remember(mem, e("U1", "2"), {"ask", "memory"}, {"kind": "personal", "text": "Bana Hanım de"})
         assert "onay" in remember(mem, e("U1", "3"), {"memory"}, {"kind": "team", "text": "Deploy cuma yok"}) and not mem.get("team")
         assert notes_for(mem, "U1") == {"team": [], "mine": ["Bana Hanım de"]} and notes_for(mem, "U2")["mine"] == []
-        assert mem_decide(mem, mem["pending"][0]["id"], True) and notes_for(mem, "U2")["team"] == ["Deploy cuma yok"] and not mem["pending"]
+        st = {"log": [{"ts": "3", "state": "answered", "mem": "waiting"}]}
+        assert mem_resolve(st, mem, mem["pending"][0]["id"], True, "slack") and notes_for(mem, "U2")["team"] == ["Deploy cuma yok"] and not mem["pending"]
+        assert st["log"][0]["mem"] == "kept" and st["log"][0]["mem_by"] == "slack" and not mem_resolve(st, mem, "nope", False)
         remember(mem, e("ME", "4"), set(PERMS), {"kind": "team", "text": "Türkçe yaz"}, me="ME")
         assert len(mem["team"]) == 2 and "sildim" in remember(mem, e("U1", "5"), {"memory"}, {"kind": "forget", "text": ""}) and not mem["people"]
         for i in range(7):
@@ -1056,7 +1111,13 @@ def main():
             elif k == "--mem-reset":  # Reset memory: kept notes and waiting requests (two presses in the panel)
                 ok, mem = True, {}
             else:
-                ok = mem_decide(mem, a[a.index(k) + 1] if len(a) > a.index(k) + 1 else "", {"--mem-approve": True, "--mem-reject": False}.get(k))
+                nid = a[a.index(k) + 1] if len(a) > a.index(k) + 1 else ""
+                if k == "--mem-forget":
+                    ok = mem_decide(mem, nid, None)
+                else:
+                    st = read(MUHO, {})
+                    ok = mem_resolve(st, mem, nid, k == "--mem-approve")
+                    write(MUHO, st)
             write(MEMORY, mem)
         out = {"ok": True} if ok else {"error": "no such note"}
     elif "--about" in a:  # the assistant's built-in memory, as the panel shows it
@@ -1096,4 +1157,5 @@ def main():
 if __name__ == "__main__":
     if (job := os.environ.get("XPC_SERVICE_NAME", "")).count(".") and not job.startswith("application."):  # run by launchd: a heartbeat for Jobs' Last run (logs change only when there's news)
         (beats := Path.home() / "Library/Application Support/dev-notch/beats").mkdir(parents=True, exist_ok=True); (beats / job).touch()
+    notchdb.capture()  # under launchd its output goes to job_log
     main()

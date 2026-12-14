@@ -319,11 +319,8 @@ pre{margin:0;padding:10px 12px;border-radius:10px;background:#0e0e10;font:11.5px
 tr[data-nid] .ndot{width:7px;height:7px;border-radius:50%;margin-top:5px;background:transparent}tr[data-nid].unread .ndot{background:var(--acc,#0a84ff)}tr[data-nid]:not(.unread) .ntx{color:var(--mute)}
 .tab .rbd{position:absolute;right:0;top:0;min-width:14px;height:14px;border-radius:7px;background:var(--bad);color:#fff;font:600 9px/14px -apple-system,sans-serif;font-style:normal;text-align:center;padding:0 3px}.tab .rbd:empty{display:none}
 .wi.nw b{font-weight:400}.nact{white-space:nowrap}.nact .nseen,.inbox .nseen{vertical-align:middle;margin-right:4px}.inbox .nall{align-self:center;margin:4px 0 2px}
-.pi.nfl{max-width:300px;animation:nfl .35s cubic-bezier(.2,.8,.2,1)}.pi.nfl .nft{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;font-size:11.5px}
-@keyframes nfl{from{opacity:0;transform:translateY(-4px) scale(.96)}to{opacity:1;transform:none}}
 #ptip.pv{white-space:normal;width:320px;padding:8px 10px;display:flex;flex-direction:column;gap:4px}#ptip.pv h6{margin:2px 0 0;font-size:10.5px;color:var(--mute);font-weight:500;text-transform:uppercase;letter-spacing:.04em}
 #ptip.pv p{margin:0;display:flex;gap:6px;align-items:center}#ptip.pv p span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ptip.pv p i{font-style:normal;color:var(--mute);font-size:10.5px}#ptip.pv svg{width:12px;height:12px;flex:none}#ptip.pv small{color:var(--mute);font-size:10.5px}
-@media (prefers-reduced-motion:reduce){.pi.nfl{animation:none}}
 .wq{padding:7px 8px;border-radius:8px;background:color-mix(in srgb,var(--ink) 5%,transparent);display:flex;flex-direction:column;gap:6px}.wq b{font-weight:500;font-size:12px}.wq small{color:var(--mute);font-size:11px}.wq label{font-size:12px;display:flex;flex-direction:column;gap:3px}.wq textarea{min-height:34px;font-size:12px}.wq .bt{display:flex;gap:4px;justify-content:flex-end}
 .vmenu{position:absolute;right:0;top:30px;z-index:5;display:flex;flex-direction:column;min-width:210px;padding:4px;border-radius:10px;background:var(--card2);box-shadow:0 0 0 1px var(--line),0 8px 24px #0008}
 .vmenu button{background:transparent;text-align:left;justify-content:flex-start;padding:6px 10px;min-height:28px;border-radius:7px;font-size:12.5px;white-space:nowrap}.vmenu button:hover,.vmenu button:focus-visible{background:var(--card)}
@@ -1327,8 +1324,6 @@ function pillItem(k) {
     // a bell and a count, not a preview of the first item (Enes's ask, Dec 2026)
     const bell = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21a2 2 0 004 0"/></svg>`;
     const c = bellN();
-    // a new notification shows in the bar for a few seconds, like a Dynamic Island alert (Dec 2026)
-    if (flashN && !isOpen) return `<span class="pi nfl">${noteIcon(flashN)}<span class="nft">${esc(flashN.text)}</span>${c > 1 ? `<b>${c}</b>` : ""}</span>`;
     return n(c, bell, c ? `${c} new or waiting on you` : "Nothing new");
   }
   if (k === "jobs") { const on = jobs.filter((j) => j.loaded).length; const bad = $("pdot").classList.contains("bad"); return `<span class="pi${bad ? " bad" : ""}" title="${on} of ${jobs.length} jobs on${bad ? ", one failed" : ""}">${railIcon("jobs")}<b>${on}/${jobs.length}</b></span>`; }
@@ -1634,7 +1629,7 @@ const noteSrcName = (k) => NOTE_SRC[k]?.[0] || k;
 const noteJob = (k) => jobs.find((j) => jobName(j) === k);
 const noteKey = (j) => (jobName(j) === "card-flow" ? "tasks" : jobName(j)); // card-flow's sheet sets the Claude tasks level
 const noteIcon = (n) => (NOTE_SRC[n.src] ? railIcon(NOTE_SRC[n.src][1]) : noteJob(n.src) ? jobIcon(noteJob(n.src)) : railIcon("jobs"));
-let notes = [], noteAt = 0, notesBooted = false, noteSrc = "all", flashN = null, flashT = 0, tipNew = [], inboxNew = [], inboxHover = false, inboxT = 0;
+let notes = [], noteAt = 0, notesBooted = false, noteSrc = "all", tipNew = [], inboxNew = [], inboxHover = false, inboxT = 0;
 const noteSeen = new Set(JSON.parse(store.get("pc-note-seen") || "[]"));
 const unseen = () => notes.filter((n) => !noteSeen.has(n.id));
 const bellN = () => waits.length + unseen().length;
@@ -1655,7 +1650,8 @@ async function loadNotes() {
   notes = got.filter((n) => n?.id && n.text);
   const fresh = notesBooted ? notes.filter((n) => !had.has(n.id) && !noteSeen.has(n.id)) : [];
   notesBooted = true;
-  if (fresh.length && mode === "notch" && !isOpen && pillOn("wait")) { flashN = fresh[0]; clearTimeout(flashT); flashT = setTimeout(() => { flashN = null; renderPill(); }, calm() ? 4000 : 6000); }
+  // new lines go to macOS's own notifications, top right like Slack's, not the bar: a flash chip widened the bar (Enes's ask, Dec 2026)
+  if (fresh.length && !isOpen && !document.hasFocus() && desktop?.notify) for (const n of fresh.slice(0, 3)) desktop.notify(n.id, noteSources().find((x) => x.k === n.src)?.name || n.src, n.text).catch(() => {});
   noteBadge(); renderPill(); renderNotes();
   if (document.querySelector("#notch .inbox")) waitInbox(true);
 }
@@ -1824,7 +1820,7 @@ function showTip(el) {
 function hideTip(seen = true) {
   const wasBell = tipK === "wait";
   if (tipK && desktop?.native) desktop.cursor(false); tipK = ""; $("ptip").hidden = true; for (const p of document.querySelectorAll(".pit.hov")) p.classList.remove("hov");
-  if (wasBell) { const ids = tipNew; tipNew = []; if (flashN) { flashN = null; clearTimeout(flashT); } if (seen) markSeen(ids); renderPill(); }
+  if (wasBell) { const ids = tipNew; tipNew = []; if (seen) markSeen(ids); renderPill(); }
 }
 async function pillClick(k, el) {
   hideTip(k !== "wait");
@@ -3862,6 +3858,7 @@ $("mode").onclick = switchMode;
 /* the window: Dev Notch's menu commands, ⌘1-9 for the rail's tabs, and the header as its title bar */
 for (const b of document.querySelectorAll(".sst")) b.title ||= b.textContent.trim(); // the narrow window shows only their icons
 const railTabs = () => [...document.querySelectorAll(".tabs .tab[data-v]")].filter((t) => t.offsetParent && t.dataset.v !== "settings");
+window.pcNote = (id) => openNotes(id); // a click on a macOS notification
 window.pcCmd = (c) => {
   if (c === "settings") return document.querySelector(".tab[data-v=settings]").click();
   if (c === "refresh") return $("refresh").click();

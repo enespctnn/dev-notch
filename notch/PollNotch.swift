@@ -5,6 +5,7 @@
 // Build: ./build.sh for this Mac, ./build.sh --release for the download (dist/).
 import Cocoa
 import WebKit
+import UserNotifications
 
 let home = FileManager.default.homeDirectoryForCurrentUser.path
 let here = URL(fileURLWithPath: CommandLine.arguments[0]).resolvingSymlinksInPath().deletingLastPathComponent()
@@ -61,7 +62,7 @@ final class Panel: NSPanel {
     override var canBecomeMain: Bool { false }
 }
 
-final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMessageHandlerWithReply, WKNavigationDelegate {
+final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMessageHandlerWithReply, WKNavigationDelegate, UNUserNotificationCenterDelegate {
     var win: NSWindow!
     var web: Web!
     var status: NSStatusItem?
@@ -75,6 +76,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
     var mode = UserDefaults.standard.string(forKey: "mode") == "window" ? "window" : "notch"
 
     func applicationDidFinishLaunching(_ n: Notification) {
+        UNUserNotificationCenter.current().delegate = self
         let uc = WKUserContentController()
         uc.addScriptMessageHandler(self, contentWorld: .page, name: "pc")
         let shim = "window.__pcRes = \(resources.debugDescription);\n" + ((try? String(contentsOfFile: resources + "/shim.js", encoding: .utf8)) ?? "")
@@ -343,6 +345,16 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
             let r = b["r"] as? [String: Double] ?? [:]  // WKWebView is flipped, so page coordinates are view coordinates
             NSSharingServicePicker(items: items).show(relativeTo: NSRect(x: r["x"] ?? 0, y: r["y"] ?? 0, width: r["width"] ?? 1, height: r["height"] ?? 1), of: web, preferredEdge: .maxY)
             replyHandler(nil, nil)
+        case "notify":
+            // macOS's own banner, credited to Dev Notch (osascript's were Script Editor's); asks for permission the first time
+            let c = UNUserNotificationCenter.current()
+            c.requestAuthorization(options: [.alert, .sound]) { ok, _ in
+                guard ok else { return }
+                let n = UNMutableNotificationContent()
+                n.title = b["title"] as? String ?? "Dev Notch"; n.body = b["body"] as? String ?? ""; n.sound = .default
+                c.add(UNNotificationRequest(identifier: b["id"] as? String ?? UUID().uuidString, content: n, trigger: nil))
+            }
+            replyHandler(nil, nil)
         case "tray":
             setTray(b); replyHandler(true, nil)
         case "trayRemove":
@@ -352,6 +364,13 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
         default:
             replyHandler(nil, "ENOSYS: \(op) is not available in Dev Notch")
         }
+    }
+
+    // banners show even while Dev Notch is the active app; a click opens that notification in the panel
+    func userNotificationCenter(_ c: UNUserNotificationCenter, willPresent n: UNNotification, withCompletionHandler done: @escaping (UNNotificationPresentationOptions) -> Void) { done([.banner, .list, .sound]) }
+    func userNotificationCenter(_ c: UNUserNotificationCenter, didReceive r: UNNotificationResponse, withCompletionHandler done: @escaping () -> Void) {
+        let id = r.notification.request.identifier
+        DispatchQueue.main.async { self.web.evaluateJavaScript("window.pcNote && window.pcNote(\(id.debugDescription))"); done() }
     }
 
     // The menu bar icon can't play a GIF, so animated frames are swapped by a one-shot timer, each held for its ms.

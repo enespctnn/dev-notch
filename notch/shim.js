@@ -18,6 +18,7 @@
     nativeMode: () => call("mode"),
     cursor: (on) => call("cursor", { on }),
     clipImage: (png) => call("clipImage", { png }), // png: base64; Dev Notch only
+    notify: (id, title, body) => call("notify", { id, title, body }), // a macOS notification from Dev Notch; a click calls window.pcNote(id)
     share: (png, url, r) => call("share", { png, url, r }), // the macOS share menu by the button at r (page coordinates)
     install: { state: async () => "installed" },
     permissions: { state: async (n) => (n ? perms[n] : { ...perms }), request: async () => ({ ...perms }), manage: ok },

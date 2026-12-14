@@ -19,6 +19,10 @@ import sys
 import time
 from pathlib import Path
 
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import notchdb  # noqa: E402  logs, notifications and Claude usage, in dev-notch.db
+
 HOME = Path.home()
 ROOT = Path(os.environ.get("CLAUDE_CONFIG_DIR") or HOME / ".claude")
 STATE = HOME / "Library/Application Support/dev-notch"
@@ -256,12 +260,15 @@ def ask(items):
     cmd = [str(CLAUDE), "-p", "--model", "sonnet", "--effort", "medium", "--tools", "", "--strict-mcp-config", "--no-session-persistence",
            "--settings", json.dumps({"disableAllHooks": True}), "--output-format", "json", "--json-schema", json.dumps(schema)]
     r = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=900)
+    notchdb.usage("skills-review", "weekly review", r.stdout)
     if r.returncode != 0:
         raise RuntimeError(f"claude failed ({r.returncode}): {(r.stderr or r.stdout)[-400:]}")
     out = json.loads(r.stdout)
     data = out.get("structured_output") or json.loads(out.get("result") or "{}")
     ids = {i["id"] for i in items}
     return {x["id"]: {k: x[k] for k in ("verdict", "reason", "with") if x.get(k)} for x in data.get("items", []) if x.get("id") in ids and x.get("verdict") in VERDICTS}, out.get("total_cost_usd", 0)
+
+
 
 
 def review(items, weekly):
@@ -323,6 +330,7 @@ def test():
 if __name__ == "__main__":
     if (job := os.environ.get("XPC_SERVICE_NAME", "")).count(".") and not job.startswith("application."):  # run by launchd: a heartbeat for Jobs' Last run (logs change only when there's news)
         (beats := Path.home() / "Library/Application Support/dev-notch/beats").mkdir(parents=True, exist_ok=True); (beats / job).touch()
+    notchdb.capture()  # under launchd its output goes to job_log
     if "--test" in sys.argv:
         test()
         sys.exit()

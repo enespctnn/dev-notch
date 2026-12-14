@@ -23,6 +23,8 @@ body{color:var(--ink);font:13px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Tex
 button,select,input{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:var(--card2);border-radius:8px;min-height:28px;padding:0 10px;font-weight:500}
 button:hover{background:color-mix(in srgb,var(--card2),var(--ink) 12%)}
+/* controls drawn without a box (choices, the awake switch, avatar stacks, checklist rows) show hover on their own mark, not as a grey box */
+:is(.ob,.tog,.mbstk,.cfc):is(:hover,.hov){background:none}
 /* scrollbars: thin, no track, thumb in the tab's own colours (--sb; themes may set it) */
 ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
 ::-webkit-scrollbar-thumb{background-color:var(--sb,color-mix(in srgb,var(--mute) 45%,transparent));border:3px solid transparent;background-clip:padding-box;border-radius:10px}
@@ -168,7 +170,7 @@ html:not(.open):not(.window) #pdot,html:not(.open):not(.window) #sum{display:non
 label.frow{cursor:pointer}label.frow input[type=checkbox]{width:15px;height:15px;margin:0;accent-color:var(--acc,var(--on))}
 .frow>.fmsg{flex-basis:100%;margin:0;font-size:11.5px}.fmsg.err{color:var(--bad)}.fmsg.warn{color:var(--warn)}.fmsg.ok{color:var(--mute)}.frow.bad .sin{border-color:var(--bad)}
 .fmsg [data-fix]{color:inherit;text-decoration:underline;cursor:pointer;background:none;padding:0;min-height:0;font:inherit}
-.cb{position:relative;display:block}.t .tact{display:flex;gap:6px;justify-content:flex-end}.mblim label{display:inline-flex;align-items:center;gap:6px;color:var(--mute);font-size:12px}#mb-today:empty{display:none}#mb-today{margin-bottom:12px}.tag.live{color:var(--ok,#2bac76);background:color-mix(in srgb,var(--ok,#2bac76) 16%,transparent);font-size:10.5px;padding:0 6px;border-radius:999px;vertical-align:1px}.mbh{margin:4px 2px 8px;font-size:12px;font-weight:600;color:var(--mute)}#mb-pend:not(:empty){margin-bottom:16px}
+.cb{position:relative;display:block}.t .tact{display:flex;gap:6px;justify-content:flex-end}.srow:has(>.mblim,>#mb-every){flex-wrap:wrap}.srow:has(>.mblim,>#mb-every)>div{flex:1 1 240px;min-width:0}.mblim,#mb-every{flex:none;margin-left:auto}.mblim label{display:inline-flex;align-items:center;gap:6px;color:var(--mute);font-size:12px}#mb-today:empty{display:none}#mb-today{margin-bottom:12px}.tag.live{color:var(--ok,#2bac76);background:color-mix(in srgb,var(--ok,#2bac76) 16%,transparent);font-size:10.5px;padding:0 6px;border-radius:999px;vertical-align:1px}.mbmadd{margin-top:8px}.t .mbmi{width:100%;min-width:220px}#mb-mem .savebar{margin:8px 0 0!important;position:static}.mbbox{margin-bottom:18px}.mbq{margin:0;padding:6px 10px;border-left:2px solid var(--line);color:var(--mute);font-size:12.5px;line-height:1.45;white-space:pre-wrap;word-break:break-word}.mbsact{justify-content:flex-start!important;flex-wrap:wrap;margin-top:4px}.mbsact .sp{flex:1}.mbh{margin:4px 2px 8px;padding:0 2px;font-size:12px;font-weight:600;color:var(--mute)}#mb-pend:not(:empty){margin-bottom:16px}
 .mbrf{display:grid;grid-template-columns:200px 1fr;gap:12px;align-items:start}.mbroles{display:flex;flex-direction:column;gap:6px}
 .mbrole{display:block;text-align:left;width:100%;cursor:pointer;padding:9px 10px;border-radius:var(--r);background:var(--card);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);font:inherit}
 .mbrole:is(:hover,.hov){background:var(--card2)}.mbrole.on{box-shadow:inset 0 0 0 1px var(--acc);background:color-mix(in srgb,var(--acc) 18%,var(--card))}
@@ -243,7 +245,6 @@ select.fsel,select.sin,.meta select{-webkit-appearance:none;appearance:none;padd
 #sk-bar{padding-right:4px}
 .embh{border-top:1px solid var(--line);padding-top:10px;margin-top:4px;font-weight:600}.embh span{color:var(--mute);font-weight:400;margin-left:8px}
 .emb .t{background:transparent;border-radius:0}.t tr.jr.r.on>td{position:sticky;top:0;z-index:3;background:var(--card);box-shadow:0 1px 0 var(--line),0 -8px 0 var(--card)}
-.t tr.clr:hover .x,.t tr.clr:hover .x small{white-space:normal}
 .embfoot{position:sticky;bottom:0;z-index:2;background:var(--card);border-top:1px solid var(--line);padding:8px 0}
 .clp{display:flex;flex-direction:column;gap:10px}.clp[hidden]{display:none}
 .scp{display:flex;flex-direction:column;gap:6px}.scp textarea{width:100%;min-height:64px}
@@ -297,6 +298,24 @@ pre{margin:0;padding:10px 12px;border-radius:10px;background:#0e0e10;font:11.5px
 .inbox{position:absolute;display:flex;flex-direction:column;padding:4px;border-radius:10px;background:var(--card2);box-shadow:0 0 0 1px var(--line),0 8px 24px #0008;right:12px;left:auto;top:calc(var(--ph,34px) + 4px);width:370px;max-height:360px;overflow:auto;z-index:30;gap:2px}.inbox h5{margin:4px 8px 6px;font-size:12px;display:flex;justify-content:space-between}.inbox h5 span{color:var(--mute);font-weight:400}
 .wi{display:grid;grid-template-columns:18px 1fr auto;gap:8px;align-items:start;padding:7px 8px;border-radius:8px}.wi:is(:hover,.hov){background:color-mix(in srgb,var(--ink) 7%,transparent)}.wi>svg{width:16px;height:16px;margin-top:1px}.wi b{display:block;font-weight:500;font-size:12px}.wi small{display:block;color:var(--mute);font-size:11px;margin-top:1px}.wi .bt{display:flex;gap:4px}
 .wbell{position:relative}.wbell svg{width:16px;height:16px}.wbell em{position:absolute;right:-7px;top:-5px;min-width:14px;height:14px;border-radius:7px;background:var(--bad);color:#fff;font:600 9px/14px -apple-system,sans-serif;font-style:normal;text-align:center;padding:0 3px}
+/* Notifications (Dec 2026, Enes's pick B): sources on the left, feed on the right; the bar's arrival chip and hover preview */
+.nsplit{display:grid;grid-template-columns:176px minmax(0,1fr);gap:12px;align-items:start}.nfeed{display:flex;flex-direction:column;gap:8px;min-width:0}
+.nsrc{display:flex;flex-direction:column;gap:2px;padding:6px;border-radius:8px;background:var(--card);box-shadow:0 0 0 1px var(--line);position:sticky;top:0}
+.nsh{margin:8px 8px 3px;font-size:10.5px;font-weight:500;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}.nsh:first-child{margin-top:2px}
+.nsi{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;background:transparent;color:var(--ink);font-size:12.5px;text-align:left;min-height:30px;transition:background .18s}.nsi svg{width:14px;height:14px;flex:none;color:var(--mute)}
+.nsi span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nsi em{font-style:normal;color:var(--mute);font-size:11px;font-variant-numeric:tabular-nums}.nsi em.c{color:var(--ink);font-weight:600}
+.fchk.nsf{margin:6px 0 0;padding:8px 8px 4px;border-top:1px solid var(--line);font-size:11.5px;white-space:normal}.nsf input{flex:none}.nsf span{min-width:0}.nsi:is(:hover,.hov){background:color-mix(in srgb,var(--ink) 6%,transparent)}.nsi.on{background:var(--card2)}.nsi.on svg{color:var(--ink)}
+.strip.nlv{flex-direction:column;align-items:stretch;gap:6px;padding:8px 12px;min-height:40px;border-radius:8px;background:var(--card);box-shadow:0 0 0 1px var(--line)}.nlr{display:flex;align-items:center;gap:10px;min-height:24px}.nlr .sp{flex:1}.nlv b{font-size:13px}.nlv .og{display:flex;gap:12px}.nlv small{color:var(--mute)}
+#nt td.x{white-space:normal}#nt td:last-child{text-align:right;width:1%;white-space:nowrap}#nt td.tm{width:1%}
+.nrow{display:grid;grid-template-columns:7px 16px minmax(0,1fr);gap:8px;align-items:start}.nrow .ji svg{margin:1px 0 0}.ntx{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35}.ntx small{display:block}
+tr[data-nid] .ndot{width:7px;height:7px;border-radius:50%;margin-top:5px;background:transparent}tr[data-nid].unread .ndot{background:var(--acc,#0a84ff)}tr[data-nid]:not(.unread) .ntx{color:var(--mute)}
+.tab .rbd{position:absolute;right:0;top:0;min-width:14px;height:14px;border-radius:7px;background:var(--bad);color:#fff;font:600 9px/14px -apple-system,sans-serif;font-style:normal;text-align:center;padding:0 3px}.tab .rbd:empty{display:none}
+.wi.nw b{font-weight:400}.inbox .nall{align-self:center;margin:4px 0 2px}
+.pi.nfl{max-width:300px;animation:nfl .35s cubic-bezier(.2,.8,.2,1)}.pi.nfl .nft{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;font-size:11.5px}
+@keyframes nfl{from{opacity:0;transform:translateY(-4px) scale(.96)}to{opacity:1;transform:none}}
+#ptip.pv{white-space:normal;width:320px;padding:8px 10px;display:flex;flex-direction:column;gap:4px}#ptip.pv h6{margin:2px 0 0;font-size:10.5px;color:var(--mute);font-weight:500;text-transform:uppercase;letter-spacing:.04em}
+#ptip.pv p{margin:0;display:flex;gap:6px;align-items:center}#ptip.pv p span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ptip.pv p i{font-style:normal;color:var(--mute);font-size:10.5px}#ptip.pv svg{width:12px;height:12px;flex:none}#ptip.pv small{color:var(--mute);font-size:10.5px}
+@media (prefers-reduced-motion:reduce){.pi.nfl{animation:none}}
 .wq{padding:7px 8px;border-radius:8px;background:color-mix(in srgb,var(--ink) 5%,transparent);display:flex;flex-direction:column;gap:6px}.wq b{font-weight:500;font-size:12px}.wq small{color:var(--mute);font-size:11px}.wq label{font-size:12px;display:flex;flex-direction:column;gap:3px}.wq textarea{min-height:34px;font-size:12px}.wq .bt{display:flex;gap:4px;justify-content:flex-end}
 .vmenu{position:absolute;right:0;top:30px;z-index:5;display:flex;flex-direction:column;min-width:210px;padding:4px;border-radius:10px;background:var(--card2);box-shadow:0 0 0 1px var(--line),0 8px 24px #0008}
 .vmenu button{background:transparent;text-align:left;justify-content:flex-start;padding:6px 10px;min-height:28px;border-radius:7px;font-size:12.5px;white-space:nowrap}.vmenu button:hover,.vmenu button:focus-visible{background:var(--card)}
@@ -324,7 +343,7 @@ html:not(.jobs-on) .bolt .bub{display:none}.pi.bad .bolt{color:#ff453a}
 .tab svg,.pit svg,.pit img{transition:transform .3s cubic-bezier(.2,.8,.3,1)}
 :is(.tab:hover,.tab.hov,.pit:hover,.pit.hov) :is(svg,img){transform:scale(1.06)}
 :is(.tab[data-v=merge],.tab[data-v=music],.pit[data-pk=spotify],.pit[data-pk=awake]):is(:hover,.hov) :is(svg,img){animation:wig .7s ease-in-out}
-:is(.tab[data-v=dev],.tab[data-v=claude],.tab[data-v=vercel],.pit[data-pk=servers],.pit[data-pk=claude]):is(:hover,.hov) svg{animation:lift .5s cubic-bezier(.2,.8,.3,1)}
+:is(.tab[data-v=dev],.tab[data-v=claude],.tab[data-v=usage],.tab[data-v=vercel],.pit[data-pk=servers],.pit[data-pk=claude]):is(:hover,.hov) svg{animation:lift .5s cubic-bezier(.2,.8,.3,1)}
 @keyframes lift{0%{transform:scale(1)}45%{transform:translateY(-2px) scale(1.06)}100%{transform:scale(1.06)}}
 :is(.tab[data-v=todo],.pit[data-pk=tasks]):is(:hover,.hov) svg{animation:tilt .5s ease-in-out}
 .tab[data-v=sentry]:is(:hover,.hov) svg{animation:wig .6s ease-in-out}
@@ -504,7 +523,7 @@ input[type=range]{width:100%;margin:0;accent-color:var(--on);height:4px}
 /* a table wider than the panel scrolls sideways inside its own box, not the page (Dec 2026) */
 :has(> table.t){overflow:auto;overscroll-behavior:contain;border-radius:var(--r);min-height:0;flex-shrink:1;background:var(--card)}
 /* the box, not the table, carries the frame and corners: a scrolled table would hide its own bottom edge */
-:has(> table.t)>table.t{border-radius:0;border:0!important}:has(> table.t).shopen{overflow:visible}:has(> table.t).shopen>table.t tr:not(.dx)>:is(th,td){background-color:transparent!important}
+:has(> table.t)>table.t{border-radius:0;border:0!important}:has(> table.t).shopen{overflow:visible;padding-right:var(--sbw,0)}:has(> table.t).shopen>table.t{margin-top:var(--sto,0)}:has(> table.t).shopen>table.t tr:not(.dx)>:is(th,td){background-color:transparent!important}
 /* the wrappers between a view and its table shrink too, so the table's box takes only the room that's left */
 .view :is(.clp,#cards){min-height:0}.view .clp:has(table.t){flex-shrink:1}
 .t thead th{position:sticky;top:0;z-index:2;background:var(--card)}
@@ -565,7 +584,7 @@ button,a,.chip,.qo,.ni,.rc,.crow,.pchip,.ic,.ib,.vswb,.t tr.r>td,.t th[data-sort
   background:linear-gradient(180deg,var(--cover,#535353) 0,color-mix(in srgb,var(--cover,#535353) 35%,#121212) 45%,#121212 85%)}
 :root:is(.open,.window)[data-v=music] #notch::before{opacity:1}
 [data-v=music] #music .playb,[data-v=music] #music .go{background:#1ed760;color:#000}[data-v=music] #music :is(.playb,.go):hover{background:#3be477}[data-v=music] #music .chip[aria-pressed=true]{background:#1ed760;color:#000}
-:root:is(.open,.window)[data-v=claude] #notch{--bg:#000;--ink:#e8e6df;--mute:#8a8780;--dim:#555;--line:#2a2a2a;--card:#000;--card2:#1a1a1a;--acc:#d77757;--r:6px;--sb:#d7775766;--sbh:#d77757}
+:root:is(.open,.window):is([data-v=claude],[data-v=usage]) #notch{--bg:#000;--ink:#e8e6df;--mute:#8a8780;--dim:#555;--line:#2a2a2a;--card:#000;--card2:#1a1a1a;--acc:#d77757;--r:6px;--sb:#d7775766;--sbh:#d77757}
 /* Settings (Dec 2026, Enes's pick X): a sidebar of sections like macOS System Settings; each feature's section in its tab's look */
 .view#settings{display:grid;grid-template-columns:148px minmax(0,1fr);gap:0 12px;align-content:start}
 #settings>.card{grid-column:2}#settings>.setside{grid-column:1;grid-row:1/span 20;position:sticky;top:0;align-self:start}
@@ -604,10 +623,16 @@ button,a,.chip,.qo,.ni,.rc,.crow,.pchip,.ic,.ib,.vswb,.t tr.r>td,.t th[data-sort
 [data-v=todo] .tab[aria-selected=true],[data-v=todo] #todo .cltabs .chip[aria-selected=true]{background:var(--acc);color:#fff}[data-v=todo] #todo .cltabs .chip[aria-selected=true] .cn{color:#fff}
 [data-v=todo] #todo .cltabs{background:var(--card);border:1px solid var(--line);border-radius:6px}[data-v=todo] #todo .cltabs .chip{border-radius:4px}
 [data-v=todo] #vtitle{font-weight:900}[data-v=todo] #vtitle::before{content:"";display:inline-block;width:17px;height:17px;margin-right:8px;vertical-align:-2px;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='none'><g fill='%2336c5f0' transform='rotate(0 12 12)'><rect x='8.5' y='2' width='4' height='10' rx='2'/><rect x='3' y='8' width='4.6' height='4' rx='2'/></g><g fill='%232eb67d' transform='rotate(90 12 12)'><rect x='8.5' y='2' width='4' height='10' rx='2'/><rect x='3' y='8' width='4.6' height='4' rx='2'/></g><g fill='%23ecb22e' transform='rotate(180 12 12)'><rect x='8.5' y='2' width='4' height='10' rx='2'/><rect x='3' y='8' width='4.6' height='4' rx='2'/></g><g fill='%23e01e5a' transform='rotate(270 12 12)'><rect x='8.5' y='2' width='4' height='10' rx='2'/><rect x='3' y='8' width='4.6' height='4' rx='2'/></g></svg>") center/contain no-repeat}
-[data-v=claude] #claude{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12px}[data-v=claude] #vtitle::before{content:"✻ ";color:var(--acc)}
-[data-v=claude] #claude .t{font-size:11.5px}[data-v=claude] #claude :has(> table.t){border:1px solid #d7775766}[data-v=claude] #claude .t td{border-top-style:dashed}[data-v=claude] #claude .t tr.gh th{color:var(--acc)}
-[data-v=claude] #claude .cltabs{background:transparent;border:1px solid #333;border-radius:4px}[data-v=claude] #claude .cltabs .chip{border-radius:3px}[data-v=claude] #claude .cltabs .chip[aria-selected=true]{background:var(--acc);color:#000}
-[data-v=claude] #claude button.sm,[data-v=claude] #claude button.go{background:transparent;border:1px solid #444;border-radius:4px;color:var(--ink)}[data-v=claude] #claude button.go{border-color:var(--acc);color:var(--acc)}
+[data-v=claude] #claude,[data-v=usage] #usage{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12px}:is([data-v=claude],[data-v=usage]) #vtitle::before{content:"✻ ";color:var(--acc)}
+:is(#claude,#usage) .t{font-size:11.5px}:is(#claude,#usage) :has(> table.t){border:1px solid #d7775766}:is(#claude,#usage) .t td{border-top-style:dashed}:is(#claude,#usage) .t tr.gh th{color:var(--acc)}
+:is(#claude,#usage) .cltabs{background:transparent;border:1px solid #333;border-radius:4px}:is(#claude,#usage) .cltabs .chip{border-radius:3px}:is(#claude,#usage) .cltabs .chip[aria-selected=true]{background:var(--acc);color:#000}
+/* Usage (Enes's pick A, Dec 2026, design/usage-options.html): tiles, cost per day by source, sources; Calls is one row per call */
+#usage .sline{display:flex;align-items:center;gap:8px}#usage .sp{flex:1}#usage .clp{display:flex;flex-direction:column;gap:10px}
+.ukp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.ukp>div{border:1px solid #d7775744;border-radius:6px;padding:8px 10px;min-width:0}.ukp small{display:block;color:var(--mute);font-size:10.5px}.ukp b{font-size:17px;font-weight:600}.ukp em{font-style:normal;color:var(--mute);font-size:10.5px;margin-left:6px}
+#us-chart .card{border:1px solid #d7775744;display:flex;flex-direction:column;gap:6px}#us-chart:empty{display:none}
+.udot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}.ush{display:inline-block;width:60px;height:5px;background:var(--card2);border-radius:3px;overflow:hidden;vertical-align:middle}.ush i{display:block;height:100%;background:var(--acc)}
+.ukv{display:grid;grid-template-columns:110px minmax(0,1fr);gap:4px 10px;font-size:11.5px;margin:4px 0 10px}.ukv span{color:var(--mute)}
+:is(#claude,#usage) button.sm,:is(#claude,#usage) button.go{background:transparent;border:1px solid #444;border-radius:4px;color:var(--ink)}[data-v=claude] #claude button.go{border-color:var(--acc);color:var(--acc)}
 </style>
 </head>
 <body>
@@ -641,6 +666,8 @@ button,a,.chip,.qo,.ni,.rc,.crow,.pchip,.ic,.ib,.vswb,.t tr.r>td,.t th[data-sort
       <button class="tab" role="tab" data-v="todo" title="Slack" aria-label="Slack"><svg class="slk" viewBox="0 0 24 24" stroke="none" aria-hidden="true"><g fill="#36c5f0" transform="rotate(0 12 12)"><rect x="8.5" y="2" width="4" height="10" rx="2"/><rect x="3" y="8" width="4.6" height="4" rx="2"/></g><g fill="#2eb67d" transform="rotate(90 12 12)"><rect x="8.5" y="2" width="4" height="10" rx="2"/><rect x="3" y="8" width="4.6" height="4" rx="2"/></g><g fill="#ecb22e" transform="rotate(180 12 12)"><rect x="8.5" y="2" width="4" height="10" rx="2"/><rect x="3" y="8" width="4.6" height="4" rx="2"/></g><g fill="#e01e5a" transform="rotate(270 12 12)"><rect x="8.5" y="2" width="4" height="10" rx="2"/><rect x="3" y="8" width="4.6" height="4" rx="2"/></g></svg><span class="tl">Slack</span><span class="n" id="n-td"></span></button>
       <button class="tab" role="tab" data-v="sentry" title="Sentry" aria-label="Sentry" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h3.5a6 6 0 00-3-5"/><path d="M8.5 20h3a11 11 0 00-5.5-9.5L12 4l9 16h-4"/></svg><span class="tl">Sentry</span><span class="n" id="n-sn"></span></button>
       <button class="tab" role="tab" data-v="claude" title="Claude" aria-label="Claude"><svg class="clawd" viewBox="0 -1 18 12" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><g class="cb"><rect x="3" y="0" width="1.02" height="2.02"/><rect x="3" y="2" width="1.02" height="2.02"/><rect x="4" y="0" width="1.02" height="2.02"/><rect x="5" y="0" width="1.02" height="2.02"/><rect x="4" y="2" width="1.02" height="2.02"/><rect x="6" y="0" width="1.02" height="2.02"/><rect x="7" y="0" width="1.02" height="2.02"/><rect x="6" y="2" width="1.02" height="2.02"/><rect x="7" y="2" width="1.02" height="2.02"/><rect x="8" y="0" width="1.02" height="2.02"/><rect x="9" y="0" width="1.02" height="2.02"/><rect x="8" y="2" width="1.02" height="2.02"/><rect x="9" y="2" width="1.02" height="2.02"/><rect x="10" y="0" width="1.02" height="2.02"/><rect x="11" y="0" width="1.02" height="2.02"/><rect x="10" y="2" width="1.02" height="2.02"/><rect x="11" y="2" width="1.02" height="2.02"/><rect x="12" y="0" width="1.02" height="2.02"/><rect x="13" y="0" width="1.02" height="2.02"/><rect x="13" y="2" width="1.02" height="2.02"/><rect x="14" y="0" width="1.02" height="2.02"/><rect x="14" y="2" width="1.02" height="2.02"/><rect x="1" y="4" width="1.02" height="2.02"/><rect x="2" y="4" width="1.02" height="2.02"/><rect x="3" y="4" width="1.02" height="2.02"/><rect x="3" y="6" width="1.02" height="2.02"/><rect x="4" y="4" width="1.02" height="2.02"/><rect x="5" y="4" width="1.02" height="2.02"/><rect x="4" y="6" width="1.02" height="2.02"/><rect x="5" y="6" width="1.02" height="2.02"/><rect x="6" y="4" width="1.02" height="2.02"/><rect x="7" y="4" width="1.02" height="2.02"/><rect x="6" y="6" width="1.02" height="2.02"/><rect x="7" y="6" width="1.02" height="2.02"/><rect x="8" y="4" width="1.02" height="2.02"/><rect x="9" y="4" width="1.02" height="2.02"/><rect x="8" y="6" width="1.02" height="2.02"/><rect x="9" y="6" width="1.02" height="2.02"/><rect x="10" y="4" width="1.02" height="2.02"/><rect x="11" y="4" width="1.02" height="2.02"/><rect x="10" y="6" width="1.02" height="2.02"/><rect x="11" y="6" width="1.02" height="2.02"/><rect x="12" y="4" width="1.02" height="2.02"/><rect x="13" y="4" width="1.02" height="2.02"/><rect x="12" y="6" width="1.02" height="2.02"/><rect x="13" y="6" width="1.02" height="2.02"/><rect x="14" y="4" width="1.02" height="2.02"/><rect x="15" y="4" width="1.02" height="2.02"/><rect x="14" y="6" width="1.02" height="2.02"/><rect x="16" y="4" width="1.02" height="2.02"/></g><g class="l1"><rect x="4" y="8" width="1.02" height="2.02"/><rect x="11" y="8" width="1.02" height="2.02"/></g><g class="l2"><rect x="6" y="8" width="1.02" height="2.02"/><rect x="13" y="8" width="1.02" height="2.02"/></g></svg><span class="tl">Claude</span><span class="n" id="n-cl"></span></button>
+      <button class="tab" role="tab" data-v="usage" title="Usage" aria-label="Usage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="tl">Usage</span><span class="n"></span></button>
+      <button class="tab" role="tab" data-v="inbox" title="Notifications" aria-label="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21a2 2 0 004 0"/></svg><em class="rbd" id="n-nt"></em></button>
       <button class="tab gear" role="tab" data-v="settings" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg><span class="tl">Settings</span><span class="n"></span></button>
     </div>
     <div class="vhead" id="vtitle"></div>
@@ -652,6 +679,8 @@ button,a,.chip,.qo,.ni,.rc,.crow,.pchip,.ic,.ib,.vswb,.t tr.r>td,.t th[data-sort
           <div class="sline"><select id="sc-mode" class="fsel" aria-label="What Claude may do"><option value="read">Read only</option><option value="edit">Can edit files</option></select><select id="sc-model" class="fsel" aria-label="Model"><option value="opus">Opus</option><option value="sonnet">Sonnet</option></select><span style="flex:1"></span><button class="sm" type="button" id="sc-cancel">Cancel</button><button class="sm go">Create (runs daily 09:00; change it after)</button></div>
         </form>
     </section>
+    <section class="view" data-view="inbox"><div class="nsplit"><div class="nsrc" id="nt-src" role="listbox" aria-label="Sources"><div data-skel="opts:6"></div></div>
+      <div class="nfeed"><div class="strip nlv" id="nt-lv"></div><div class="fbar" id="nt-bar"></div><div class="vlist" id="nt"><div data-skel="Notification|When:tm|a"></div></div></div></div></section>
     <section class="view" data-view="merge" id="amv">
       <span class="seg cltabs amtabs" role="tablist" aria-label="Auto-merge">
         <button class="chip" role="tab" data-ap="rules">Automations<span class="cn" id="n-amr" title="Switched on"></span></button>
@@ -683,7 +712,17 @@ button,a,.chip,.qo,.ni,.rc,.crow,.pchip,.ic,.ib,.vswb,.t tr.r>td,.t th[data-sort
         <div class="srow"><div><div class="name">Name and icon</div><div class="meta">The name people write to call it (any case), one word nobody uses otherwise, like "alibot"; and the emoji its messages start with, card questions too.</div></div><span class="sline mbname"><input id="mb-nick" class="sin" style="width:110px" placeholder="alibot" aria-label="The assistant's name" spellcheck="false" autocomplete="off"><img id="mb-ico" class="mbi" alt="" hidden><span class="cb"><input id="mb-icon" class="sin" style="width:150px" data-cb="emoji:" placeholder=":robot_face:" aria-label="The assistant's icon" spellcheck="false" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false"><ul class="cbl" role="listbox" hidden data-own data-keepa="hidden"></ul></span><button class="sm" id="mb-save">Save</button></span></div>
         <div class="srow"><div><div class="name">Daily limits</div><div class="meta" id="mb-used">Answers and task requests a day. Past them it waits until tomorrow; Reset lets it go on today.</div></div><span class="sline mblim"><label><select id="mb-daily" class="fsel" aria-label="Answers a day"><option value="10">10</option><option value="20">20</option><option value="30">30</option><option value="50">50</option><option value="100">100</option></select> answers</label><label><select id="mb-tasks" class="fsel" aria-label="Task requests a day"><option value="1">1</option><option value="3">3</option><option value="5">5</option><option value="10">10</option><option value="20">20</option></select> tasks</label><button class="sm" id="mb-reset">Reset today</button></span></div>
         <div class="srow"><div><div class="name">Check Slack every</div><div class="meta">How soon it notices a message that calls it. Checking is free; only answers use Claude. 15 seconds is the floor: each check makes a few Slack calls, and Slack limits search to 20 a minute.</div></div><select id="mb-every" class="fsel" aria-label="How often the assistant checks Slack"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option><option value="600">10 minutes</option><option value="900">15 minutes</option></select></div>
+      </div>
+      <div class="card set">
+        <div class="srow"><div><div class="name">Memory</div><div class="meta">Notes it keeps between answers, like ChatGPT's and Claude's memory. People with the Memory permission can ask it to remember how to address them (kept at once, used only for them) or to forget it; anything else waits for your OK in Activity. Off pauses it: the notes stay but aren't used or added to. The built-in lines come from these settings, and permissions only ever from User permissions: memory never keeps them.</div></div><button class="sw" role="switch" id="mb-mem-on" aria-checked="false" aria-label="The assistant uses memory"></button></div>
+        <div id="mb-mem"><div data-skel="Note|For|Added:tm|a"></div></div>
       </div></div>
+    </section>
+    <section class="view" data-view="usage" id="usage">
+      <div class="sline"><span class="seg cltabs" role="tablist" aria-label="Usage"><button class="chip" role="tab" data-up="overview">Overview</button><button class="chip" role="tab" data-up="calls">Calls</button></span><span class="sp"></span>
+        <span class="seg cltabs" role="radiogroup" aria-label="Range"><button class="chip" role="radio" data-ur="1">Today</button><button class="chip" role="radio" data-ur="7">7 days</button><button class="chip" role="radio" data-ur="30">30 days</button></span></div>
+      <div class="clp" data-upp="overview"><div class="ukp" id="us-kpi"></div><div id="us-chart"></div><div id="us-src"><div data-skel="Source|Calls:tm|Tokens:tm|Cost:tm|Share"></div></div></div>
+      <div class="clp" data-upp="calls" hidden><div class="fbar" id="us-bar"></div><div id="us-list"><div data-skel="Call|Source|Tokens:tm|Cost:tm|When:tm"></div></div></div>
     </section>
     <section class="view" data-view="claude" id="claude">
       <span class="seg cltabs" role="tablist" aria-label="Claude">
@@ -693,7 +732,7 @@ button,a,.chip,.qo,.ni,.rc,.crow,.pchip,.ic,.ib,.vswb,.t tr.r>td,.t th[data-sort
         <button class="chip" role="tab" data-cp="usage">Usage</button>
       </span>
       <div class="clp" data-cpp="usage" hidden><div class="ug" id="cl-use"></div></div>
-      <div class="clp" data-cpp="sessions"><div id="cl-list"><div data-skel="Session|Kind|Status|Started:tm|a"></div></div></div>
+      <div class="clp" data-cpp="sessions"><div class="fbar" id="cl-bar"></div><div id="cl-list"><div data-skel="Session|Kind|Status|Started:tm|a"></div></div></div>
       <div id="cards" style="display:contents">
         <div class="clp" data-cpp="tasks" hidden><div class="strip" id="cf-job"></div><div class="strip qbar" data-qbar></div><div class="fbar" id="cf-bar"></div><div id="cf-list"><div data-skel="Card|Status|Repo|Fix round|Automate"></div></div></div>
         <div class="clp" data-cpp="new" hidden><div class="card" id="cf-quiz"></div></div>
@@ -884,10 +923,15 @@ const q = (s) => "'" + String(s).replace(/'/g, "'\\''") + "'";
 // (kept); data-own: an element whose children script fills (left alone); data-keepa: attributes script set (not removed).
 const MKEY = (n) => (n.nodeType === 1 ? n.id || n.getAttribute("data-key") || n.getAttribute("data-id") || n.getAttribute("data-tid") || n.getAttribute("data-rid") || "" : "");
 const mKeep = (n) => n.nodeType === 1 && n.hasAttribute("data-keep");
+// a table box's sheet and pin state (shDress, pinCols) is script's: a redraw that reset it dropped .shopen for a frame, so WebKit
+// clipped the open sheet (its backdrop flashed when a save bar appeared), and lost data-st, so closing scrolled the box to the top
+const BOX_KEEP = ["data-st", "data-pl"];
 function morphAttrs(a, b) {
-  const keepa = (a.getAttribute("data-keepa") || "").split(" ");
-  for (const { name } of [...a.attributes]) if (!b.hasAttribute(name) && !keepa.includes(name) && !(name === "open" && a.tagName === "DETAILS")) a.removeAttribute(name);
-  for (const { name, value } of b.attributes) {
+  const keepa = (a.getAttribute("data-keepa") || "").split(" "), box = a.classList.contains("shopen") || a.hasAttribute("data-pl");
+  const kept = (name) => keepa.includes(name) || (box && (BOX_KEEP.includes(name) || name === "style"));
+  for (const { name } of [...a.attributes]) if (!b.hasAttribute(name) && !kept(name) && !(name === "open" && a.tagName === "DETAILS")) a.removeAttribute(name);
+  for (let { name, value } of b.attributes) {
+    if (name === "class" && a.classList.contains("shopen") && !b.classList.contains("shopen")) value += " shopen";
     const was = a.getAttribute(name); if (was === value || keepa.includes(name)) continue;
     a.setAttribute(name, value);
     // the markup asks for a new value: the live property follows, unless you're typing in it
@@ -918,7 +962,7 @@ function morphKids(a, b) {
   while (cur) { const n = cur.nextSibling; if (!mKeep(cur)) a.removeChild(cur); cur = n; }
 }
 const mTpl = document.createElement("template");
-const LAZY = new Set(["jobs", "claude", "todo", "merge", "vercel", "sentry", "music", "dev"]), FILLED = new Set();
+const LAZY = new Set(["jobs", "inbox", "usage", "claude", "todo", "merge", "vercel", "sentry", "music", "dev"]), FILLED = new Set();
 let parked = false; // the notch is closed and its tab emptied (park): nothing draws into it until it opens again
 Object.defineProperty(HTMLElement.prototype, "html", { set(v) {
   const sec = this.closest("section[data-view]");
@@ -1025,8 +1069,22 @@ const sh = async (cmd, timeout = 20000) => {
 };
 let toastT = 0;
 const say = (t, bad = false) => { const el = $("toast"); el.textContent = t; el.title = t; el.className = `toast show${bad ? " bad" : ""}`; clearTimeout(toastT); toastT = setTimeout(() => (el.className = "toast"), 4000); };
+let usAt = 0, usSum = null, usList = null, usPane = "overview", usOpen = null, usDays = +store.get("pc-us-days") || 7; // the Usage tab
 let expanded = null, removeArmed = null, removeT = 0, jxAnim = false;
 const busyBtn = async (b, fn) => { if (b) b.disabled = true; try { return await fn(); } finally { if (b && b.isConnected) b.disabled = false; } };
+// Optimistic switches (Enes's ask, Dec 2026): show the change at once, run the command, and undo it if the command fails (run says
+// why with its own toast). Only one-field switches: creating, deleting, two-press and deploy actions keep waiting. A second press on
+// the same key while its command runs is ignored, so a quick double press can't send stop after start.
+const optPending = new Set();
+async function optimistic(key, apply, run, undo, redraw) {
+  if (optPending.has(key)) return false;
+  optPending.add(key); apply(); redraw();
+  let ok = false;
+  try { ok = (await run()) !== false; } catch (e) { say(`Didn't work: ${e.message || e}`, true); }
+  finally { optPending.delete(key); }
+  if (!ok) { undo(); redraw(); }
+  return ok;
+}
 
 function applyTabs() {
   for (const t of document.querySelectorAll(".tab[data-v]")) t.hidden = !tabOn(t.dataset.v) || (t.dataset.v === "sentry" && !SENTRY);
@@ -1047,18 +1105,20 @@ function leaveView(v) {
   for (const i of document.querySelectorAll(`section[data-view="${v}"] input[type=search]`)) i.value = "";
   expanded = null; draft = null; amDraft = null; amOpen = null; amQ = null; cfOpen = ""; skOpen = ""; snOpen = ""; tdOpen = null; spOpen = null;
   if (cfQ.open) cfQ = { step: "card" };
-  clPane = "sessions"; amPane = "rules"; tdPane = "todos"; vcTab = "all"; spKind = "all";
+  clPane = "sessions"; usPane = "overview"; usOpen = null; amPane = "rules"; tdPane = "todos"; vcTab = "all"; spKind = "all";
   for (const k in FLT) delete FLT[k]; for (const k in SORT) delete SORT[k];
 }
 // draw a tab from what's already loaded
 const SHOW = {
-  jobs: () => renderJobs(), dev: () => renderSvcs(), sentry: () => renderSentry(), todo: () => showTdPane(tdPane),
+  jobs: () => renderJobs(), inbox: () => renderNotes(), usage: () => showUsPane(usPane), dev: () => renderSvcs(), sentry: () => renderSentry(), todo: () => showTdPane(tdPane),
   music: () => { renderSpotify(); renderLib(); }, merge: () => { renderAmJob(); showAmPane(amPane); },
   claude: () => { renderClList(); renderSkills(); renderCards(); showClPane(clPane); },
-  vercel: () => renderVercel(), settings: () => desktop?.fs && loadSettings(),
+  vercel: () => renderVercel(), settings: () => { renderTabsSet(); return desktop?.fs && loadSettings(); }, // park() empties the Install/Uninstall rows too
 };
 // load what a tab shows, only when it's opened or hovered; each loader skips while its data is fresh
 const WARM = {
+  inbox: () => loadNotes(),
+  usage: () => Date.now() - usAt > 30000 && loadUsage(),
   music: () => Date.now() - libAt > 60000 && loadLibrary(),
   dev: () => (Date.now() - svcAt > 60000 ? loadProjects().then(loadDevs) : loadDevs()),
   todo: () => CFG.slack && Date.now() - tdAt > 30000 && loadTodos(),
@@ -1218,7 +1278,10 @@ function pillItem(k) {
   if (k === "wait") {
     // a bell and a count, not a preview of the first item (Enes's ask, Dec 2026)
     const bell = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21a2 2 0 004 0"/></svg>`;
-    return n(waits.length, bell, waits.length ? `${waits.length} thing${waits.length > 1 ? "s" : ""} waiting on you` : "Nothing is waiting on you");
+    const c = bellN();
+    // a new notification shows in the bar for a few seconds, like a Dynamic Island alert (Dec 2026)
+    if (flashN && !isOpen) return `<span class="pi nfl">${noteIcon(flashN)}<span class="nft">${esc(flashN.text)}</span>${c > 1 ? `<b>${c}</b>` : ""}</span>`;
+    return n(c, bell, c ? `${c} new or waiting on you` : "Nothing new");
   }
   if (k === "jobs") { const on = jobs.filter((j) => j.loaded).length; const bad = $("pdot").classList.contains("bad"); return `<span class="pi${bad ? " bad" : ""}" title="${on} of ${jobs.length} jobs on${bad ? ", one failed" : ""}">${railIcon("jobs")}<b>${on}/${jobs.length}</b></span>`; }
   if (k === "servers") return n(devs.length, railIcon("dev"), `${devs.length} dev server${devs.length === 1 ? "" : "s"} running`);
@@ -1359,7 +1422,7 @@ function collapse(now = false) {
 const keepTab = () => !LAZY.has(view) || !!document.querySelector(`section[data-view="${view}"] .savebar`);
 function unfloat() {
   let fading = hideQr(); clearTimeout(toastT); $("toast").className = "toast"; spMenu(false); vcMenu = ""; snMenu = false;
-  for (const m of document.querySelectorAll("#notch .vmenu,#notch .inbox")) m.remove();
+  waitInbox(false); for (const m of document.querySelectorAll("#notch .vmenu")) m.remove();
   if (!keepTab()) for (const r of document.querySelectorAll("#notch tr.dx")) { // the sheet goes now; park() drops its state
     if (calm()) { r.classList.remove("dx"); continue; }
     r.classList.add("closing"); fading = true; setTimeout(() => r.classList.remove("dx", "closing"), 160);
@@ -1421,11 +1484,20 @@ function morph(open) {
 const pillAt = (x) => { const r = $("notch").getBoundingClientRect(); return document.elementFromPoint(r.left + x, r.top + PILL.height / 2)?.closest("#pl .pit,#pright .pit"); };
 const PILL_GO = { claude: "claude", tasks: "cards", jobs: "jobs", servers: "dev" };
 // Waiting on you (Enes's pick D, Dec 2026, design/links-options.html): what Dev Notch's automations need from you, from every product,
-// read from cards.json and muhobot.json (two small files, free). The bar shows the first; the header bell lists them all, one action each.
+// read from dev-notch.db's cards and muhobot.json (free). The bar shows the first; the header bell lists them all, one action each.
 let waits = [];
+// card-flow's cards, read again only when dev-notch.db moved
+let cardsDb = {}, cardsDbAt = 0;
+async function dbCards() {
+  const m = await dbAt();
+  if (m !== cardsDbAt) try { cardsDb = JSON.parse((await DB("--cards")).out) || {}; cardsDbAt = m; } catch {}
+  return cardsDb;
+}
 async function loadWaits() {
   const rd = async (n) => { try { return JSON.parse(await desktop.fs.readFile(TD_FILE(n), "utf8")); } catch { return {}; } };
-  const [cards, mb] = await Promise.all([rd("cards.json"), rd("muhobot.json")]), w = [], now = Date.now() / 1000;
+  const [cards, mb, mem] = await Promise.all([dbCards(), rd("muhobot.json"), rd("assistant-memory.json")]), w = [], now = Date.now() / 1000;
+  for (const x of mem.pending || []) w.push({ id: `mm${x.id}`, rank: 0, at: x.at, icon: "todo", where: "the Slack message", chip: `${(x.by || "").split(" ")[0]} · memory`,
+    title: `${x.by || "Someone"} asks it to remember`, sub: x.text, link: x.link, act: ["Approve", `${q(TD())} --mem-approve ${q(x.id)}`] });
   for (const x of mb.pending || []) w.push({ id: `mb${x.id}`, rank: 0, at: x.entry?.at, icon: "todo", where: "the Slack message", chip: `${(x.entry?.name || "").split(" ")[0]} · task`,
     title: `${x.entry?.name || "Someone"} asks for a task`, sub: `${x.task?.title || ""} · ${x.task?.repo || ""}`, link: x.link, act: ["Approve", `${q(TD())} --muho-approve ${q(x.id)}`] });
   for (const [k, c] of Object.entries(cards)) {
@@ -1441,24 +1513,27 @@ async function loadWaits() {
       title: `#${k} opened a pull request`, sub: c.pr.replace("https://github.com/", ""), link: c.pr });
   }
   waits = w.sort((a, b) => a.rank - b.rank || (b.at || 0) - (a.at || 0));
-  const mbn = (mb.pending || []).length; if ($("n-mb")) $("n-mb").textContent = mbn || "";
+  const mbn = (mb.pending || []).length + (mem.pending || []).length; if ($("n-mb")) $("n-mb").textContent = mbn || "";
   const box = document.querySelector("#notch .inbox");
   renderPill(); if (box && !box.contains(document.activeElement)) waitInbox(true);  // not while you type an answer
 }
-const waitBell = () => `<button class="ib wbell" data-wait title="${waits.length ? `${waits.length} thing${waits.length > 1 ? "s" : ""} waiting on you` : "Nothing is waiting on you"}" aria-label="Waiting on you: ${waits.length}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21a2 2 0 004 0"/></svg>${waits.length ? `<em>${waits.length}</em>` : ""}</button>`;
+const waitBell = () => `<button class="ib wbell" data-wait title="${bellN() ? `${waits.length} waiting on you, ${unseen().length} new` : "Nothing new"}" aria-label="Waiting on you: ${waits.length}, new: ${unseen().length}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21a2 2 0 004 0"/></svg>${bellN() ? `<em>${bellN()}</em>` : ""}</button>`;
 function waitInbox(show) {
   let m = document.querySelector("#notch .inbox");
-  if (!show) return m?.remove();
+  if (!show) { inboxHover = false; markSeen(inboxNew); inboxNew = []; return m?.remove(); }
   if (!m) { m = document.createElement("div"); m.className = "inbox"; m.setAttribute("data-keep", ""); m.setAttribute("role", "dialog"); m.setAttribute("aria-label", "Waiting on you"); $("notch").append(m); }
   const typed = {}; for (const t of m.querySelectorAll("textarea[data-qa]")) typed[t.dataset.qa] = t.value;  // a redraw keeps what you typed
-  const mine = waits.filter((x) => x.qs), rest = waits.filter((x) => !x.qs);
-  m.innerHTML = `<h5>Waiting on you <span>${waits.length || ""}</span></h5>${!waits.length ? `<p class="meta" style="margin:4px 8px 8px">Nothing right now. Claude's questions for you, task requests from Slack, Slack questions waiting on replies, tasks that ended without a PR and new pull requests show up here.</p>`
+  const mine = waits.filter((x) => x.qs), rest = waits.filter((x) => !x.qs), news = unseen().slice(0, 8);
+  inboxNew = [...new Set([...inboxNew, ...news.map((n) => n.id)])]; // what it showed counts as seen once it closes
+  m.innerHTML = `<h5>Waiting on you <span>${waits.length + news.length || ""}</span></h5>${!waits.length && !news.length ? `<p class="meta" style="margin:4px 8px 8px">Nothing right now. Claude's questions for you, task requests from Slack, Slack questions waiting on replies, tasks that ended without a PR, new pull requests and new notifications show up here.</p>`
     : (mine.length ? `<h5>Your questions</h5>${mine.map((x) => `<div class="wq" data-wid="${esc(x.id)}"><span><b>${esc(x.title)}</b><small> · ${esc(x.sub)}</small></span>${x.qs.map((y, i) => `<label>${i + 1}. ${esc(y.q)}<textarea data-qa="${esc(x.id)}:${i}" rows="2" placeholder="Your answer (leave empty to skip)"></textarea></label>`).join("")}<span class="bt"><button class="sm go" data-wsend="${esc(x.id)}">Send answers</button></span></div>`).join("")}${rest.length ? "<h5>Other</h5>" : ""}` : "")
     + rest.map((x) => `<div class="wi" data-wid="${esc(x.id)}">${railIcon(x.icon)}<span><b>${esc(x.title)}</b><small>${esc(x.sub)}</small></span><span class="bt">${x.link ? `<button class="sm" data-wopen="${esc(x.link)}">Open</button>` : ""}${x.act ? `<button class="sm go" data-wact="${esc(x.id)}">${esc(x.act[0])}</button>` : ""}</span></div>`).join("")}`;
+  m.insertAdjacentHTML("beforeend", `${news.length ? `<h5>New</h5>${news.map((n) => `<div class="wi nw" data-nid="${esc(n.id)}">${noteIcon(n)}<span><b>${esc(n.text)}</b><small>${esc(noteSrcName(n.src))} · ${ago(n.at * 1000)}</small></span><span class="bt">${noteBtn(n)}</span></div>`).join("")}` : ""}<button class="sm nall" data-nall>All notifications</button>`);
   for (const t of m.querySelectorAll("textarea[data-qa]")) t.value = typed[t.dataset.qa] || "";
 }
 document.addEventListener("click", (e) => {
-  if (e.target.closest("[data-wait]")) { e.stopPropagation(); return waitInbox(!document.querySelector("#notch .inbox")); }
+  if (e.target.closest("#notch .inbox")) inboxHover = false; // a click inside a hover preview keeps it open
+  if (e.target.closest("[data-wait]")) { e.stopPropagation(); const o = !!document.querySelector("#notch .inbox"); if (o && inboxHover) { inboxHover = false; return; } return waitInbox(!o); }
   const o = e.target.closest("[data-wopen]"); if (o) return sh(`open ${q(o.dataset.wopen)}`);
   const sd = e.target.closest("[data-wsend]"); if (sd) { const x = waits.find((w) => w.id === sd.dataset.wsend); if (x) busyBtn(sd, async () => {
     const answers = x.qs.map((_, i) => document.querySelector(`#notch .inbox textarea[data-qa="${CSS.escape(`${x.id}:${i}`)}"]`)?.value || "");
@@ -1467,6 +1542,148 @@ document.addEventListener("click", (e) => {
     say(`#${x.short}: answers sent, Claude goes on`); sd.closest(".wq")?.remove(); await loadWaits(); if (cfData) loadCards(); }); return; }
   const a = e.target.closest("[data-wact]"); if (a) { const x = waits.find((w) => w.id === a.dataset.wact); if (x) busyBtn(a, async () => { await sh(x.act[1], 300000); say(`${x.title}: done`); await loadWaits(); if (cfData) loadCards(); }); return; }
   if (!e.target.closest("#notch .inbox")) waitInbox(false);
+});
+// Notifications (Enes's pick B, Dec 2026, design/notifications-options.html): every notify() in the scripts, and each finished
+// job you flag, is a line in dev-notch/notifications.jsonl ({id, at, src, text, go}). Each source has a level in config.json
+// notify.<src>: off, app (logged only) or banner (also a macOS banner). Script sources default to banner (as before), jobs to off.
+// New ones flash in the closed bar and count on the bell; the bell's hover preview and its list mark what they showed as seen
+// once they close (seen is per id, localStorage pc-note-seen). The tab keeps the last 500.
+const NOTE_STAMP = () => TD_FILE("notes.stamp"); // notchdb touches it on each notification: one stat per poll, no database read
+const DB = (args, input) => sh(`${input === undefined ? "" : `printf %s ${q(input)} | `}${q(`${BIN}/notchdb.py`)} ${args}`, 30000);
+const NOTE_SRC = { tasks: ["Claude tasks", "claude"], assistant: ["Slack assistant", "todo"], "todo-rules": ["To-do automations", "todo"], "todo-digest": ["To-do digest", "todo"] };
+const noteLv = (k) => CFG?.notify?.[k] || (NOTE_SRC[k] ? "banner" : "off");
+const noteSrcName = (k) => NOTE_SRC[k]?.[0] || k;
+const noteJob = (k) => jobs.find((j) => jobName(j) === k);
+const noteKey = (j) => (jobName(j) === "card-flow" ? "tasks" : jobName(j)); // card-flow's sheet sets the Claude tasks level
+const noteIcon = (n) => (NOTE_SRC[n.src] ? railIcon(NOTE_SRC[n.src][1]) : noteJob(n.src) ? jobIcon(noteJob(n.src)) : railIcon("jobs"));
+let notes = [], noteAt = 0, notesBooted = false, noteSrc = "all", flashN = null, flashT = 0, tipNew = [], inboxNew = [], inboxHover = false, inboxT = 0;
+const noteSeen = new Set(JSON.parse(store.get("pc-note-seen") || "[]"));
+const unseen = () => notes.filter((n) => !noteSeen.has(n.id));
+const bellN = () => waits.length + unseen().length;
+async function loadNotes() {
+  if (!desktop?.fs) return;
+  const st = await desktop.fs.stat(NOTE_STAMP()).catch(() => null);
+  if (st && st.mtimeMs === noteAt) return;
+  noteAt = st?.mtimeMs || -1;
+  // on Mondays (switch: config notify_clear, on by default, Enes's ask Dec 2026) drop what you saw before Monday; past 1000 keep 500
+  const mon = mondayMs();
+  if (CFG && CFG.notify_clear !== false && +(store.get("pc-note-clear") || 0) < mon) {
+    store.set("pc-note-clear", String(Date.now()));
+    const r = await DB(`--notes-trim ${Math.floor(mon / 1000)}`, JSON.stringify([...noteSeen]));
+    if (!r.code) { noteAt = 0; return loadNotes(); }
+  }
+  let got; try { got = JSON.parse((await DB("--notes 500")).out); } catch { return; }
+  const had = new Set(notes.map((n) => n.id));
+  notes = got.filter((n) => n?.id && n.text);
+  const fresh = notesBooted ? notes.filter((n) => !had.has(n.id) && !noteSeen.has(n.id)) : [];
+  notesBooted = true;
+  if (fresh.length && mode === "notch" && !isOpen && pillOn("wait")) { flashN = fresh[0]; clearTimeout(flashT); flashT = setTimeout(() => { flashN = null; renderPill(); }, calm() ? 4000 : 6000); }
+  noteBadge(); renderPill(); renderNotes();
+  if (document.querySelector("#notch .inbox")) waitInbox(true);
+}
+const mondayMs = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return +d; };
+function noteBadge() { if ($("n-nt")) $("n-nt").textContent = unseen().length || ""; }
+function markSeen(ids) {
+  ids = ids.filter((id) => !noteSeen.has(id)); if (!ids.length) return;
+  for (const id of ids) noteSeen.add(id);
+  const live = new Set(notes.map((n) => n.id)); for (const id of noteSeen) if (!live.has(id)) noteSeen.delete(id);
+  store.set("pc-note-seen", JSON.stringify([...noteSeen]));
+  noteBadge(); renderPill(); renderNotes();
+}
+// what a notification's button does: go is "cards:<short>", "todo:<pane>", "jobs:<label>" or "clean"
+const noteAct = (n) => { const k = (n.go || "").split(":")[0]; return { cards: "Open task", todo: n.go === "todo:act" ? "Open Activity" : "Open to-dos", jobs: "Open job", clean: "Cleanup now" }[k] || (https(n.link) ? "Open" : ""); };
+const noteBtn = (n) => (noteAct(n) ? `<button class="sm" data-ngo="${esc(n.id)}">${noteAct(n)}</button>` : "");
+async function noteGo(n) {
+  markSeen([n.id]); waitInbox(false);
+  const i = (n.go || "").indexOf(":"), k = i < 0 ? n.go : n.go.slice(0, i), a = i < 0 ? "" : n.go.slice(i + 1);
+  if (k === "clean") return openCleanup(); // opens the Cleanup window on what's ready; nothing is deleted from here
+  if (!k && https(n.link)) return sh(`open ${q(n.link)}`);
+  await expand();
+  if (k === "cards") { showView("cards"); cfOpen = a; renderCards(); }
+  else if (k === "todo") { showView("todo"); showTdPane(a); }
+  else if (k === "jobs") { showView("jobs"); expanded = a; renderJobs(); showLog().catch(() => {}); }
+}
+// a flagged job that ran since the last look (its heartbeat or log moved and it isn't running) gets a "finished" line
+async function noteJobs(list) {
+  const last = JSON.parse(store.get("pc-note-jobs") || "{}"); let ch = false;
+  for (const j of list) {
+    const k = jobName(j);
+    if (k === "card-flow" || NOTE_SRC[k] || j.state === "running" || !j.lastLog || last[k] === j.lastLog) continue; // those notify themselves
+    const ran = last[k] && j.lastLog > last[k]; last[k] = j.lastLog; ch = true;
+    if (ran && noteLv(k) !== "off") await jobDone(j, k);
+  }
+  if (ch) store.set("pc-note-jobs", JSON.stringify(last));
+}
+async function jobDone(j, k) {
+  let text = `${k} finished`, go = `jobs:${j.label}`;
+  const wrote = j.lastLog > (j.beat || 0) + 1000; // the log changed after the run began: it has news
+  if (j.cleaner) {
+    try { const r = JSON.parse(await desktop.fs.readFile(CLEAN(), "utf8")), kb = (r.items || []).reduce((t, i) => t + (i.kb || 0), 0);
+      text = `Cleanup scan finished: ${r.items.length} item${r.items.length === 1 ? "" : "s"} to look at${kb ? `, ${mb(kb)}` : ""}`; go = "clean"; } catch {}
+  } else if (wrote) { const l = jobLogs[k]?.at * 1000 >= j.lastLog - 1000 ? jobLogs[k].text : (j.log && (await sh(`tail -n 20 ${q(j.log)} | grep -v '^[[:space:]]*$' | tail -n 1`)).out.trim()); if (l) text += `: ${l.slice(0, 160)}`; }
+  else if (j.interval) return; // an interval job with nothing to say would notify every few minutes
+  else text += ", nothing new";
+  await DB("--notify", JSON.stringify({ src: k, text, go }));
+  if (noteLv(k) === "banner") sh(`osascript -e ${q(`display notification ${JSON.stringify(text.slice(0, 200))} with title "Dev Notch"`)}`);
+  await loadNotes();
+}
+// the sources: Everything, the scripts' own, then every job Dev Notch made (card-flow's lines come as Claude tasks)
+function noteSources() {
+  const out = [{ k: "all", name: "Everything", icon: railIcon("inbox") }, ...Object.entries(NOTE_SRC).map(([k, [name, ic]]) => ({ k, name, icon: railIcon(ic) })),
+    ...jobs.filter((j) => jobName(j) !== "card-flow" && !NOTE_SRC[jobName(j)]).map((j) => ({ k: jobName(j), name: jobName(j).replace(/^claude-/, ""), icon: jobIcon(j), job: true }))];
+  for (const n of notes) if (!out.some((s) => s.k === n.src)) out.push({ k: n.src, name: n.src, icon: railIcon("jobs") });
+  return out;
+}
+const NOTE_LV = [["off", "Off"], ["app", "In Dev Notch"], ["banner", "+ macOS banner"]];
+function renderNotes() {
+  if (view !== "inbox") return;
+  const srcs = noteSources(), cur = srcs.find((x) => x.k === noteSrc) || srcs[0];
+  const item = (x) => { const c = x.k === "all" ? unseen().length : unseen().filter((n) => n.src === x.k).length;
+    return `<button class="nsi${x.k === cur.k ? " on" : ""}" data-nsrc="${esc(x.k)}" role="option" aria-selected="${x.k === cur.k}">${x.icon}<span>${esc(x.name)}</span><em${c ? ' class="c"' : ""}>${c || (x.k !== "all" && noteLv(x.k) === "off" ? "off" : "")}</em></button>`; };
+  const js = srcs.filter((x) => x.job), own = srcs.filter((x) => !x.job);
+  $("nt-src").html = own.map(item).join("") + (js.length ? `<div class="nsh">Jobs</div>${js.map(item).join("")}` : "")
+    + `<label class="fchk nsf" title="Every Monday, notifications you saw before then are deleted; new ones stay"><input type="checkbox" data-nclear ${CFG?.notify_clear !== false ? "checked" : ""}><span>Clear viewed on Mondays</span></label>`;
+  const mine = notes.filter((n) => cur.k === "all" || n.src === cur.k), list = mine.filter((n) => found("inbox", n.text, noteSrcName(n.src)));
+  const nNew = mine.filter((n) => !noteSeen.has(n.id)).length;
+  // two rows: the source and its count with Mark all read, then (not for Everything) how it notifies you
+  $("nt-lv").html = `<div class="nlr"><b>${esc(cur.name)}</b><span>${nNew ? `${nNew} new` : "All seen"}</span><span class="sp"></span>${nNew ? `<button class="sm" data-nread>Mark all read</button>` : ""}</div>${cur.k === "all" ? ""
+    : `<div class="nlr"><small>Notify${cur.job ? " when it finishes" : ""}</small><span class="og" role="radiogroup" aria-label="Notify">${NOTE_LV.map(([v, t]) => ob("r", `data-nlv="${v}"`, noteLv(cur.k) === v, t)).join("")}</span></div>`}`;
+  fbar("nt-bar", "inbox", fq("inbox"), mine.length);
+  const day = (n) => { const t = new Date(); t.setHours(0, 0, 0, 0); return n.at * 1000 >= +t ? "today" : n.at * 1000 >= +t - 86400000 ? "yday" : "older"; };
+  const row = (n) => `<tr class="r${noteSeen.has(n.id) ? "" : " unread"}" data-nid="${esc(n.id)}"><td class="x"><div class="nrow"><span class="ndot"></span><span class="ji">${noteIcon(n)}</span><span class="ntx" title="${esc(n.text)}">${esc(n.text)}${cur.k === "all" ? `<small>${esc(noteSrcName(n.src))}</small>` : ""}</span></div></td><td class="tm">${ago(n.at * 1000)}</td><td>${noteBtn(n)}</td></tr>`;
+  $("nt").html = !mine.length ? `<p class="msg">${cur.k === "all" ? "No notifications yet. Claude tasks, the Slack assistant, to-do automations and the jobs you switch on here show up as they happen."
+      : noteLv(cur.k) === "off" ? `${esc(cur.name)} doesn't notify you. Pick In Dev Notch to keep a line here${cur.job ? " each time it finishes" : ""}.` : `Nothing from ${esc(cur.name)} yet.`}</p>`
+    : !list.length ? `<p class="msg">Nothing matches the search.</p>`
+    : `<table class="t"><thead><tr><th>Notification</th><th class="tm">When</th><th><span class="sr">Actions</span></th></tr></thead>${grouped("inbox", list, day, [["today", "Today"], ["yday", "Yesterday"], ["older", "Earlier"]], 3, row)}</table>`;
+}
+RERENDER.inbox = renderNotes;
+document.addEventListener("change", async (e) => {
+  if (!e.target.matches?.("[data-nclear]") || !CFG) return;
+  CFG.notify_clear = e.target.checked; const r = await saveConfig();
+  say(r.code ? "Couldn't save it" : e.target.checked ? "Viewed notifications clear every Monday" : "Viewed notifications stay until you clear them", !!r.code);
+});
+// the bell's preview in the closed bar: what waits on you, then what's new (what it shows is seen once it closes)
+function notePreview() {
+  const news = unseen().slice(0, 4), w = waits.slice(0, 3); tipNew = news.map((n) => n.id);
+  if (!w.length && !news.length) return "<small>Nothing new · click for the bell</small>";
+  return `${w.length ? `<h6>Waiting on you · ${waits.length}</h6>${w.map((x) => `<p>${railIcon(x.icon)}<span>${esc(x.title)}</span></p>`).join("")}` : ""}${news.length ? `<h6>New · ${unseen().length}</h6>${news.map((n) => `<p>${noteIcon(n)}<span>${esc(n.text)}</span><i>${ago(n.at * 1000)}</i></p>`).join("")}` : ""}<small>Click to open</small>`;
+}
+// the open header's bell shows its list on hover and hides it when the pointer leaves; a click keeps it open
+function bellHover(on) {
+  if (on === bellHover.on) return; bellHover.on = on;
+  clearTimeout(inboxT);
+  const open = !!document.querySelector("#notch .inbox");
+  if (on && !open) inboxT = setTimeout(() => { inboxHover = true; waitInbox(true); }, 250);
+  else if (!on && open && inboxHover) inboxT = setTimeout(() => waitInbox(false), 350);
+}
+document.addEventListener("mouseover", (e) => { if (!desktop?.native && (isOpen || mode !== "notch")) bellHover(!!e.target.closest?.("[data-wait],#notch .inbox")); });
+document.addEventListener("click", async (e) => {
+  const g = e.target.closest("[data-ngo]"); if (g) { e.stopPropagation(); const n = notes.find((x) => x.id === g.dataset.ngo); return n && noteGo(n); }
+  if (e.target.closest("[data-nall]")) { waitInbox(false); return showView("inbox"); }
+  const sr = e.target.closest("[data-nsrc]"); if (sr) { noteSrc = sr.dataset.nsrc; renderNotes(); return subTab(); }
+  const lv = e.target.closest("[data-nlv]"); if (lv && CFG) { CFG.notify = { ...(CFG.notify || {}), [noteSrc]: lv.dataset.nlv }; renderNotes(); const r = await saveConfig(); return r.code && say("Couldn't save the notify setting", true); }
+  if (e.target.closest("[data-nread]")) return markSeen(notes.filter((n) => noteSrc === "all" || n.src === noteSrc).map((n) => n.id));
+  const tr = e.target.closest("#nt tr[data-nid]"); if (tr) markSeen([tr.dataset.nid]);
 });
 function tipFor(k) {
   if (k === "spotify") return sp.state === "off" ? "Spotify isn't open · click to open the player" : `${$("pnp").title} · click to ${sp.state === "playing" ? "pause" : "play"}`;
@@ -1484,14 +1701,19 @@ function showTip(el) {
   el.classList.add("hov");
   if (desktop?.native) desktop.cursor(true);
   const r = el.getBoundingClientRect(), tip = $("ptip");
-  tip.textContent = tipFor(k);
+  if (k === "wait") { tip.innerHTML = notePreview(); tip.classList.add("pv"); } else { tip.textContent = tipFor(k); tip.classList.remove("pv"); }
   tip.hidden = false;
   tip.style.left = `${Math.max(8, Math.min(innerWidth - tip.offsetWidth - 8, r.left + r.width / 2 - tip.offsetWidth / 2))}px`;
   tip.style.top = `${PILL.height + 6}px`;
 }
-function hideTip() { if (tipK && desktop?.native) desktop.cursor(false); tipK = ""; $("ptip").hidden = true; for (const p of document.querySelectorAll(".pit.hov")) p.classList.remove("hov"); }
+// seen: the bell's preview closing marks what it showed as seen (a click opens the bell, which shows them again instead)
+function hideTip(seen = true) {
+  const wasBell = tipK === "wait";
+  if (tipK && desktop?.native) desktop.cursor(false); tipK = ""; $("ptip").hidden = true; for (const p of document.querySelectorAll(".pit.hov")) p.classList.remove("hov");
+  if (wasBell) { const ids = tipNew; tipNew = []; if (flashN) { flashN = null; clearTimeout(flashT); } if (seen) markSeen(ids); renderPill(); }
+}
 async function pillClick(k, el) {
-  hideTip();
+  hideTip(k !== "wait");
   if (k === "awake") return desktop?.fs && busyBtn(el, toggleAwake).then(renderPill);
   if (k === "wait") { await expand(); return waitInbox(true); }
   if (k === "spotify" && sp.state !== "off") { sp.state = sp.state === "playing" ? "paused" : "playing"; spAt = Date.now(); renderSpotify(); renderPill(); return spCmd("playpause"); }
@@ -1511,6 +1733,7 @@ window.pcPoint = (x, y) => {
   const sp_ = x < 0 ? null : document.elementFromPoint(x, y)?.closest(".spt");
   for (const r of document.querySelectorAll(".spt.hov")) if (r !== sp_) r.classList.remove("hov");
   sp_?.classList.add("hov");
+  if (isOpen) bellHover(x >= 0 && !!document.elementFromPoint(x, y)?.closest("[data-wait],#notch .inbox"));
 };
 window.pcHover = (inside, x = 0) => {
   clearTimeout(closeT);
@@ -1734,9 +1957,17 @@ async function readJob(file, live) {
     // launchd keeps no run times: the scripts touch dev-notch/beats/<label> each run (Dec 2026); else the log's last write
     ...(await (async () => { const mt = async (f) => (f ? (await desktop.fs.stat(f).catch(() => null))?.mtimeMs || 0 : 0);
       const beat = await mt(`${home}/Library/Application Support/dev-notch/beats/${label}`), log = await mt(cfg.StandardOutPath || cfg.StandardErrorPath);
-      return { beat, lastLog: Math.max(beat, log) || null }; })()) };
+      return { beat, lastLog: Math.max(beat, log, (jobLogs[label.slice(PREFIX.length)]?.at || 0) * 1000) || null }; })()) };
 }
 let lastReview = 0; // claude.json reviewed_at, for the cleanup job's line
+// each job's newest log line from dev-notch.db (job_log), read again only when the database changed (its file or WAL moved)
+let jobLogs = {}, jobLogsAt = 0;
+const dbAt = async () => { const f = TD_FILE("dev-notch.db"); return Math.max(...(await Promise.all([f, `${f}-wal`].map((x) => desktop.fs.stat(x).then((s) => s.mtimeMs, () => 0))))); };
+async function loadJobLogs() {
+  const m = await dbAt();
+  if (m === jobLogsAt) return;
+  try { jobLogs = JSON.parse((await DB("--jobs")).out) || {}; jobLogsAt = m; } catch {}
+}
 // an interval job whose heartbeat is three runs overdue has stopped running (asleep Macs catch up within one interval)
 const jobLate = (j) => j.loaded && j.interval && j.beat && Date.now() - j.beat > 3 * j.interval * 1000 + 60000;
 const jobName = (j) => j.label.slice(PREFIX.length) || j.label;
@@ -1787,20 +2018,21 @@ async function loadJobs() {
   // (The notch job is Dev Notch itself and isn't listed: switching it off from here would quit this panel.)
   const files = (await desktop.fs.readdir(`${home}/Library/LaunchAgents`)).filter((e) => e.isFile && e.name.startsWith(PREFIX) && e.name.endsWith(".plist") && MADE_HERE(e.name.slice(0, -6))).map((e) => e.name).sort();
   try { lastReview = JSON.parse(await desktop.fs.readFile(`${home}/Library/Application Support/tg-cleanup/claude.json`, "utf8")).reviewed_at * 1000 || 0; } catch { lastReview = 0; }
-  const live = await launchList();
+  const [live] = await Promise.all([launchList(), loadJobLogs()]);
   jobs = await Promise.all(files.map((f) => readJob(f, live)));
   const listed = jobs.filter(inJobs);
   boltLevel(listed.length ? listed.filter((j) => j.loaded).length / listed.length : 0);
   const run = new Set(jobs.filter((j) => j.state === "running").map((j) => j.label));
   if (wasRunning && [...run].some((l) => !wasRunning.has(l))) bounceBolt();
   wasRunning = run;
+  noteJobs(jobs).catch(console.error);
   renderJobs();
   if (expanded) await showLog();
 }
 // each job is a collapsed row: tap it to open its schedule, actions and log (one open at a time); Jobs and Claude > Scheduled share it
 // a job's editable settings; the sheet edits a draft of these and the save bar applies them (Dec 2026, Enes's pick)
 const jobPrompt = {};
-const jobBase = (j) => ({ sched: { interval: j.interval || 0, times: j.times || [], extra: j.extra || [] }, icon: jobIcons[j.label] || iconDefault(j.label) || "bolt", weekly: !!j.weekly,
+const jobBase = (j) => ({ notify: noteLv(noteKey(j)), sched: { interval: j.interval || 0, times: j.times || [], extra: j.extra || [] }, icon: jobIcons[j.label] || iconDefault(j.label) || "bolt", weekly: !!j.weekly,
   ...(j.task ? { repo: j.task.repo, mode: j.task.mode, model: j.task.model, prompt: jobPrompt[j.label] ?? null } : {}) });
 const jobErrs = (j) => { const d = dCur(`job:${j.label}`, jobBase(j)); return [schedNever(d.sched) && "sched", j.task && d.prompt === "" && "prompt"].filter(Boolean); };
 function jobForm(j) {
@@ -1810,6 +2042,8 @@ function jobForm(j) {
       + frow("Claude may", "Read only can't change files", `<select class="fsel" data-jf="mode" aria-label="What Claude may do">${opt("read", d.mode, "Read only")}${opt("edit", d.mode, "Edit files")}</select>`)
       + frow("Model", "Each run uses tokens", `<select class="fsel" data-jf="model" aria-label="Model">${opt("opus", d.model, "Opus")}${opt("sonnet", d.model, "Sonnet")}</select>`)) : ""}
     ${fsec("Schedule", schedEditor({ ...j, ...d.sched }), "fpad")}
+    ${fsec("Notify", frow(noteKey(j) === "tasks" ? "Claude tasks" : "When it finishes", noteKey(j) === "tasks" ? "PRs, questions and fix rounds from card tasks" : j.interval ? "Only runs whose log has news" : "Each run, with the log's last line",
+      `<span class="og" role="radiogroup" aria-label="Notify">${NOTE_LV.map(([v, t]) => ob("r", `data-jf="notify" data-k="${v}"`, d.notify === v, t)).join("")}</span>`))}
     ${j.cleaner ? fsec("Cleanup", ftick(`data-jf="weekly"`, d.weekly, "Claude review weekly", `${lastReview ? `Last reviewed ${ago(lastReview)}` : "Never reviewed"}; about $0.06 a run`)
       + frow("Files", "Scan results and what's safe to remove", `<span class="sline"><button class="sm go" data-act="openclean">Open Cleanup</button><button class="sm" data-act="review" title="Asks Claude about files in your home folder, then rescans">Review now</button></span>`)) : ""}
     ${BUILTIN.has(j.label) || j.task ? "" : fsec("Icon", `<div class="frow"><div class="icons" role="radiogroup" aria-label="Icon">${Object.entries(JOB_ICONS).filter(([k]) => k !== "bin" && k !== "layers").map(([k, dd]) => `<button class="ic" data-jf="icon" data-k="${k}" role="radio" aria-label="${k} icon" aria-checked="${d.icon === k}" aria-pressed="${d.icon === k}">${svg(dd)}</button>`).join("")}</div></div>`)}`;
@@ -1851,12 +2085,13 @@ function renderJobs() {
 }
 async function jobAct(job, what) {
   const t = `gui/${uid}/${q(job.label)}`;
-  const cmd = { start: `launchctl bootstrap gui/${uid} ${q(job.path)}`, stop: `launchctl bootout ${t}`, run: `launchctl kickstart ${t}`, kill: `launchctl kill SIGTERM ${t}`, deploy: `${q(job.script)} --deploy >> ${q(job.log || "/dev/null")} 2>&1` }[what];
+  const cmd = { start: `launchctl bootstrap gui/${uid} ${q(job.path)}`, stop: `launchctl bootout ${t}`, run: `launchctl kickstart ${t}`, kill: `launchctl kill SIGTERM ${t}`, deploy: `DEV_NOTCH_JOB=${q(jobName(job))} ${q(job.script)} --deploy` }[what];
   const r = await sh(cmd);
-  if (r.code !== 0) say(`${what} failed: ${(r.err || r.out).trim().slice(0, 140)}`, true);
-  else say(what === "deploy" ? "Deploy requested: Porta updates within a minute" : `${job.label.slice(PREFIX.length)}: ${{ start: "started", stop: "stopped", run: "running now", kill: "run stopped" }[what]}`);
+  if (r.code !== 0) { say(`${what} failed: ${(r.err || r.out).trim().slice(0, 140)}`, true); return false; }
+  say(what === "deploy" ? "Deploy requested: Porta updates within a minute" : `${job.label.slice(PREFIX.length)}: ${{ start: "started", stop: "stopped", run: "running now", kill: "run stopped" }[what]}`);
   if (what === "deploy") setTimeout(slow, 8000);
   setTimeout(fast, what === "start" || what === "stop" ? 300 : 1500);
+  return true;
 }
 async function showLog() {
   const j = jobs.find((x) => x.label === expanded);
@@ -1867,9 +2102,10 @@ async function showLog() {
     renderJobs();
   }
   const logDone = () => { $("log").classList.remove("ld"); $("log").removeAttribute("aria-busy"); };
-  if (!j.log) { $("log").textContent = "This job writes no log file."; return logDone(); }
-  const r = await sh(`tail -n 40 ${q(j.log)}`);
-  $("log").textContent = r.code === 0 ? r.out.trim() || "Log is empty: nothing has happened yet." : "No log file yet."; logDone();
+  // the job's lines from dev-notch.db, then what launchd caught in its .log file (crashes; a scheduled Claude prompt's answer)
+  const [d, f] = await Promise.all([DB(`--log ${q(jobName(j))} 40`), j.log ? sh(`tail -n 20 ${q(j.log)} 2>/dev/null`) : { out: "" }]);
+  const out = [d.out.trim(), f.out.trim() && `── ${j.log.replace(home, "~")} ──\n${f.out.trim()}`].filter(Boolean).join("\n\n");
+  $("log").textContent = out || "Log is empty: nothing has happened yet."; logDone();
 }
 
 /* Servers (Dec 2026 rework): every service in the projects folder, grouped by repo, the way Docker Desktop or VS Code's
@@ -2129,7 +2365,7 @@ function renderAM() {
   if (amPane === "new" && amQ) $("am-quiz").html = amQuiz();
 }
 async function loadAmLog() {
-  const r = await sh(`tail -n 400 ${q(home + "/Library/Logs/automerge.log")} 2>/dev/null | grep -E 'merged|approved|deploy|failed|not merged' | tail -n 60`);
+  const r = await sh(`${q(`${BIN}/notchdb.py`)} --log automerge 400 | grep -E 'merged|approved|deploy|failed|not merged' | tail -n 60`);
   const rows = r.out.trim().split("\n").filter(Boolean).reverse().map((l) => { const m = l.match(/^(\S+ \S+) (.*)$/) || [, "", l]; return { t: m[1], s: m[2] }; });
   $("am-log").html = !rows.length ? `<p class="msg">Nothing merged yet. Each merge, approval and deploy shows here.</p>`
     : `<table class="t"><thead><tr><th>When</th><th>What happened</th></tr></thead><tbody>${rows.map((x) => `<tr><td class="tm">${esc(x.t.slice(5, 16))}</td><td style="white-space:normal">${/fail|not merged/.test(x.s) ? st("Failed", "bad") : /merged/.test(x.s) ? st("Merged", "ok") : /deploy/.test(x.s) ? st("Deploy", "run") : st("Approved")} ${esc(x.s)}</td></tr>`).join("")}</tbody></table>`;
@@ -2137,8 +2373,8 @@ async function loadAmLog() {
 async function saveAM(removedLast = false) {
   if (!amRules.length && !removedLast) return say("Didn't save: the automations hadn't loaded", true);
   const r = await sh(`mkdir -p ${q(AMF().replace(/\/[^/]+$/, ""))} && printf '%s\n' ${q(JSON.stringify({ rules: amRules }, null, 1))} > ${q(AMF())}`);
-  if (r.code !== 0) say("Couldn't save the automations", true);
-  await amSync(); renderAM(); loadAM();
+  if (r.code !== 0) { say("Couldn't save the automations", true); return false; }
+  await amSync(); renderAM(); loadAM(); return true;
 }
 
 // the automerge job isn't listed in Jobs: it runs while any automation is on and stops when none is
@@ -2209,7 +2445,7 @@ function amQuiz() {
 }
 function amRepoTiles(x) {
   const t = (x.rq || "").toLowerCase(), list = amGh.filter((r) => !t || r.repo.toLowerCase().includes(t));
-  return list.map((r) => { const [o, n] = r.repo.split("/"); return tile(`data-qr="${esc(r.repo)}"`, x.repo === r.repo, esc(n), `${esc(o)} · pushed ${ago(Date.parse(r.at))}${r.priv ? " · private" : ""}`); }).join("") || `<p class="msg">No repo matches.</p>`;
+  return list.map((r) => { const [o, n] = r.repo.split("/"); return tile(`data-qrepo="${esc(r.repo)}"`, x.repo === r.repo, esc(n), `${esc(o)} · pushed ${ago(Date.parse(r.at))}${r.priv ? " · private" : ""}`); }).join("") || `<p class="msg">No repo matches.</p>`;
 }
 async function amStep(step) {
   amQ.step = step; renderAM();
@@ -2260,11 +2496,11 @@ $("amv").addEventListener("change", (e) => {
 $("amv").addEventListener("click", async (e) => {
   const ap = e.target.closest("[data-ap]"); if (ap) return showAmPane(ap.dataset.ap);
   if (e.target.closest("input,select,label,a,.amprs")) return;
-  const z = e.target.closest("[data-qr],[data-qb],[data-qw],[data-qt],[data-qm],[data-qe],[data-qz]");
+  const z = e.target.closest("[data-qrepo],[data-qb],[data-qw],[data-qt],[data-qm],[data-qe],[data-qz]");
   if (z && amQ) {
     const d = z.dataset, i = AM_STEPS.findIndex(([k]) => k === amQ.step);
-    if (d.qr) {
-      if (amQ.repo !== d.qr) amQ = { step: "repo", repo: d.qr, rq: amQ.rq, which: "all", checks: true, method: "merge" };
+    if (d.qrepo) {
+      if (amQ.repo !== d.qrepo) amQ = { step: "repo", repo: d.qrepo, rq: amQ.rq, which: "all", checks: true, method: "merge" };
       return amStep("base");
     }
     if (d.qb) { amQ.base = d.qb; return amStep("which"); }
@@ -2291,8 +2527,8 @@ $("amv").addEventListener("click", async (e) => {
     say("Save or discard your changes first"); const sb = $("am").querySelector(".savebar"); sb?.classList.remove("flash"); void sb?.offsetWidth; sb?.classList.add("flash"); return;
   }
   if (a === "new") { amQ = { step: "repo" }; showAmPane("new"); amStep("repo"); }
-  else if (a === "run") busyBtn(b, async () => { await sh(`${q(BIN + "/automerge.py")} --now >> ${q(home + "/Library/Logs/automerge.log")} 2>&1`, 180000); say("Checked every automation that's on"); loadAM(); if (amPane === "log") loadAmLog(); });
-  else if (a === "on") { r.on = !r.on; saveAM(); }
+  else if (a === "run") busyBtn(b, async () => { await sh(`DEV_NOTCH_JOB=automerge ${q(BIN + "/automerge.py")} --now`, 180000); say("Checked every automation that's on"); loadAM(); if (amPane === "log") loadAmLog(); });
+  else if (a === "on") { const on = !r.on; optimistic(`am:${r.id || r.repo}`, () => { r.on = on; }, () => saveAM(), () => { r.on = !on; }, renderAM); }
   else if (a === "gh") sh(`open ${q(`https://github.com/${r.repo}/pulls?q=${encodeURIComponent(`is:pr is:open base:${r.base}`)}`)}`);
   else if (a === "deploy") busyBtn(b, async () => { const x = await sh(`${q(BIN + "/automerge.py")} --deploy ${q(r.id)}`); say(/triggered/.test(x.out) ? "Deploy triggered" : `Deploy failed: ${(x.out || x.err).trim().slice(-140)}`, !/triggered/.test(x.out)); });
   else if (a === "del") {
@@ -2463,8 +2699,12 @@ function shDress() {
   // so while a sheet is open its box stops scrolling (.shopen); its scroll position comes back when the sheet closes
   for (const t of document.querySelectorAll("table.t")) {
     const b = t.parentElement, open = !!t.querySelector("tr.dx");
-    if (open && !b.classList.contains("shopen")) { b.dataset.st = b.scrollTop; b.classList.add("shopen"); }
-    else if (!open && b.classList.contains("shopen")) { b.classList.remove("shopen"); b.scrollTop = +b.dataset.st || 0; }
+    // and nothing under the sheet moves: the scrollbar's width stays as padding (--sbw) and the rows stay where they were scrolled (--sto)
+    if (open && !b.classList.contains("shopen")) {
+      const cs = getComputedStyle(b), sbw = b.offsetWidth - b.clientWidth - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth);
+      b.dataset.st = b.scrollTop; b.style.setProperty("--sbw", `${Math.max(0, sbw)}px`); b.style.setProperty("--sto", `${-b.scrollTop}px`); b.classList.add("shopen");
+    }
+    else if (!open && b.classList.contains("shopen")) { b.classList.remove("shopen"); b.style.removeProperty("--sbw"); b.style.removeProperty("--sto"); b.scrollTop = +b.dataset.st || 0; }
   }
   // a closed sheet's cells get reused for ordinary rows by the next redraw, and its title (data-keep) came along: drop it
   for (const h of document.querySelectorAll(".t .shh")) if (!h.closest("tr.dx")) h.remove();
@@ -3115,7 +3355,7 @@ const jobRedraw = () => { clearTimeout(jobRedraw.t); jobRedraw.t = setTimeout(()
 function jobEdit(j, el) {
   const d = dEdit(`job:${j.label}`, jobBase(j)), a = el.dataset.act, f = el.dataset.jf;
   if (/^s(n|d|u|t|mode|add|del)$/.test(a || "")) d.sched = schedOf(schedFromUI(d.sched, el.closest("[data-sched]"), a, el), d.sched);
-  else if (f === "icon") d.icon = el.dataset.k;
+  else if (f === "icon" || f === "notify") d[f] = el.dataset.k;
   else if (f === "weekly") d.weekly = el.checked;
   else if (f) d[f] = f === "prompt" ? el.value.trim() : el.value;
   else return false;
@@ -3125,6 +3365,7 @@ async function jobSave(j) {
   const base = jobBase(j), d = draft.v;
   if (JSON.stringify(d.sched) !== JSON.stringify(base.sched)) await setSchedule(j, d.sched.interval ? { interval: d.sched.interval } : d.sched.times.length ? { times: d.sched.times } : { login: true });
   if (d.icon !== base.icon) await setJobIcon(j, d.icon);
+  if (d.notify !== base.notify && CFG) { CFG.notify = { ...(CFG.notify || {}), [noteKey(j)]: d.notify }; await saveConfig(); }
   if (d.weekly !== base.weekly) await setWeekly(j, d.weekly);
   if (j.task && ["repo", "mode", "model", "prompt"].some((k) => d[k] !== base[k])) { await saveTask(j, d); jobPrompt[j.label] = d.prompt; }
   draft = null; say(`${jobName(j).replace(/^claude-/, "")} saved`); renderJobs();
@@ -3147,8 +3388,8 @@ async function reviewNow(b) {
   say("Claude review running: it takes a few minutes");
   b.textContent = "Reviewing…";
   if (!CLAUDE) return say("Claude review needs Claude Code (the claude CLI) installed", true);
-  const r = await sh(`PATH=${q(CLAUDE.replace(/\/[^/]+$/, ""))}:"$PATH" ${q(BIN + "/claude-review.py")} >> ${q(home + "/Library/Logs/claude-review.log")} 2>&1`, 1800000);
-  say(r.code === 0 ? "Review done: new picks are under Cleanup" : "Review failed: see ~/Library/Logs/claude-review.log", r.code !== 0);
+  const r = await sh(`DEV_NOTCH_JOB=cleanup PATH=${q(CLAUDE.replace(/\/[^/]+$/, ""))}:"$PATH" ${q(BIN + "/claude-review.py")}`, 1800000);
+  say(r.code === 0 ? "Review done: new picks are under Cleanup" : "Review failed: see the cleanup job's log in Jobs", r.code !== 0);
   await loadJobs();
 }
 function onJobClick(e) {
@@ -3159,7 +3400,7 @@ function onJobClick(e) {
   if (jd === "discard") { draft = null; return jobRedraw(); }
   if (jf) return jobEdit(j, jf);
   if (a === "smode" || a === "sadd" || a === "sdel") return jobEdit(j, b);
-  if (a === "toggle") busyBtn(b, () => jobAct(j, j.loaded ? "stop" : "start"));
+  if (a === "toggle") { const on = !j.loaded; optimistic(`job:${j.label}`, () => { j.loaded = on; }, () => jobAct(j, on ? "start" : "stop"), () => { j.loaded = !on; }, renderJobs); }
   else if (a === "run" || a === "deploy" || a === "kill") busyBtn(b, () => jobAct(j, a));
   else if (a === "review") busyBtn(b, () => reviewNow(b));
   else if (a === "openclean") openCleanup();
@@ -3206,6 +3447,7 @@ async function fast() {
       (!closed || quiet) && loadAwake(),
       want("spotify") && tabOn("music") && (sp.state === "playing" || !closed || quiet) && loadSpotify().catch(() => {}),
       want("claude") && loadClBusy().catch(() => {}),
+      (!closed || pillOn("wait")) && loadNotes().catch(() => {}), // one stat while nothing is new
       ...(full ? [(!closed || pillOn("wait")) && loadWaits().catch(() => {}), loadJobs(), tabOn("dev") && (!closed || pillOn("servers") || devs.length) && loadDevs()] : []),
     ]);
     if (quiet) quietAt = Date.now();
@@ -3237,7 +3479,7 @@ function revalidate() {
 const REFRESH_GAP = 30000;
 $("refresh").onclick = () => {
   const b = $("refresh"); if (!desktop?.fs || b.disabled) return;
-  libAt = svcAt = tdAt = snAt = vcAt = amAt = clAt = cfAt = skAt = fullAt = slowAt = 0;
+  libAt = svcAt = tdAt = snAt = vcAt = amAt = clAt = cfAt = skAt = usAt = fullAt = slowAt = 0;
   b.disabled = true; b.title = "Refreshed: you can refresh again in 30 seconds";
   setTimeout(() => { b.disabled = false; b.title = "Refresh"; }, REFRESH_GAP);
   Promise.all([fast(), slow()]).catch(console.error);
@@ -3320,6 +3562,77 @@ function usageCharts(u) {
     <div class="card"><div class="card-h">By model<span class="meta">7 days</span></div>${rank(u.models ?? [], model)}</div>`;
 }
 const tok = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : String(n));
+
+/* Usage (Enes's pick A, Dec 2026): every Claude call Dev Notch makes, from notchdb.py (SQLite, dev-notch.db).
+   Sessions you start yourself are in Claude > Usage. Cost is Claude's own total_cost_usd. */
+const US_SRC = { "card-task": ["Card tasks", "#d77757"], assistant: ["Slack assistant", "#e5b84b"], "sentry-fix": ["Sentry fixes", "#6fa8dc"], "card-fix": ["Fix rounds", "#8d7fe0"],
+  "card-review": ["PR review fixes", "#7fbf7f"], "card-flow": ["Card one-shots", "#c9a27e"], "sentry-rank": ["Sentry ranking", "#9b8fd6"], "cleanup-review": ["Cleanup review", "#8a8780"], "skills-review": ["Skills review", "#6b6a65"] };
+const usName = (k) => (k === "assistant" && CFG.slack?.nick) || US_SRC[k]?.[0] || k, usCol = (k) => US_SRC[k]?.[1] || "#555";
+const usd = (n) => `$${(+n || 0) < 100 ? (+n || 0).toFixed(2) : Math.round(+n)}`;
+const usTok = (x) => (x.input || 0) + (x.output || 0) + (x.cache_read || 0) + (x.cache_write || 0);
+const US_ONESHOT = new Set(["card-flow", "sentry-rank", "cleanup-review", "skills-review"]); // run with --no-session-persistence: nothing to open
+async function loadUsage() {
+  if (!desktop?.fs) return;
+  usAt = Date.now();
+  const [a, b] = await Promise.all([sh(`${q(`${BIN}/notchdb.py`)} --summary ${usDays}`), sh(`${q(`${BIN}/notchdb.py`)} --list 500`)]);
+  try { usSum = JSON.parse(a.out); usList = JSON.parse(b.out); }
+  catch { usSum = { err: (a.err || a.out || b.err || "").trim().slice(0, 160) }; }
+  if (view === "usage") showUsPane(usPane);
+}
+function showUsPane(k) {
+  usPane = k;
+  for (const b of document.querySelectorAll("[data-up]")) b.setAttribute("aria-selected", b.dataset.up === k);
+  for (const b of document.querySelectorAll("[data-ur]")) b.setAttribute("aria-checked", +b.dataset.ur === usDays), b.setAttribute("aria-selected", +b.dataset.ur === usDays);
+  for (const p of document.querySelectorAll("[data-upp]")) p.hidden = p.dataset.upp !== k;
+  k === "calls" ? renderUsCalls() : renderUsage();
+}
+function renderUsage() {
+  const d = usSum;
+  if (!d) { $("us-kpi").html = ""; $("us-src").html = skel("Source|Calls:tm|Tokens:tm|Cost:tm|Share"); return; }
+  if (d.err !== undefined) { $("us-kpi").html = ""; $("us-chart").html = ""; $("us-src").html = `<p class="err">Couldn't read the usage log. ${esc(d.err)}</p>`; return; }
+  const mb = (d.today || []).find((x) => x.src === "assistant"), cap = +CFG.slack?.muhobot?.daily || 20;
+  const range = usDays === 1 ? "today" : `${usDays} days`;
+  $("us-kpi").html = `<div><small>Cost · ${range}</small><b>${usd(d.cost)}</b></div><div><small>Tokens</small><b>${tok(d.tokens || 0)}</b></div><div><small>Calls</small><b>${d.calls || 0}</b></div>`
+    + `<div title="Its answers and memory edits today, against its daily cap (Slack > Assistant)"><small>${esc(usName("assistant"))} today</small><b>${usd(mb?.cost)}</b><em>${mb?.calls || 0}/${cap}</em></div>`;
+  // cost per day, stacked by source (the Claude > Usage bars); not for Today, which is one bar
+  const days = []; for (let i = usDays - 1; i >= 0; i--) { const t = new Date(); t.setDate(t.getDate() - i); days.push(t.toLocaleDateString("sv")); }
+  const per = (day) => d.daily.filter((x) => x.day === day), max = Math.max(0.0001, ...days.map((day) => per(day).reduce((a, x) => a + (x.cost || 0), 0)));
+  const srcs = d.sources.map((x) => x.src);
+  $("us-chart").html = usDays === 1 ? "" : `<div class="card wide"><div class="card-h">Cost per day, by source<span class="meta">hover a bar for its tokens</span></div><div class="uday" role="img" aria-label="Cost per day by source">${days.map((day, k) => {
+      const xs = per(day), c = xs.reduce((a, x) => a + (x.cost || 0), 0), t = xs.reduce((a, x) => a + (x.tokens || 0), 0);
+      return `<div class="ub${k === days.length - 1 ? " now" : ""}" title="${day}: ${usd(c)}, ${tok(t)} tokens${xs.map((x) => `\n${usName(x.src)}: ${usd(x.cost)}`).join("")}"><div class="ubw"><div class="us" style="height:${(c / max) * 100}%">${srcs.map((s) => { const x = xs.find((y) => y.src === s); return x?.cost ? `<i style="flex:${x.cost};background:${usCol(s)}"></i>` : ""; }).join("")}</div></div><span>${usDays > 14 && k % 3 ? "" : +day.slice(8)}</span></div>`; }).join("")}</div>
+    <div class="ulg" style="flex-wrap:wrap">${srcs.map((s) => `<span><i style="background:${usCol(s)}"></i>${esc(usName(s))}</span>`).join("")}</div></div>`;
+  const top = Math.max(0.0001, ...d.sources.map((x) => x.cost || 0));
+  $("us-src").html = !d.sources.length ? `<p class="msg">No Claude calls ${usDays === 1 ? "today" : `in the last ${usDays} days`}. Card tasks, Sentry fixes, the Slack assistant and the weekly reviews show up here as they run.</p>`
+    : `<table class="t"><thead><tr><th>Source</th><th class="tm">Calls</th><th class="tm">Tokens</th><th class="tm">Cost</th><th>Share</th></tr></thead><tbody>${d.sources.map((x) =>
+      `<tr data-id="s-${esc(x.src)}"><td class="x"><span class="udot" style="background:${usCol(x.src)}"></span>${esc(usName(x.src))}<small>${esc((x.models || "").split(",").map((m) => m.replace(/^claude-/, "")).join(", "))}</small></td><td class="tm">${x.calls}</td><td class="tm">${tok(x.tokens || 0)}</td><td class="tm">${usd(x.cost)}</td><td><span class="ush" title="${Math.round(((x.cost || 0) / (d.cost || 1)) * 100)}% of the cost"><i style="width:${((x.cost || 0) / top) * 100}%"></i></span></td></tr>`).join("")}</tbody></table>`;
+}
+function renderUsCalls() {
+  if (!usList) { $("us-list").html = usSum?.err !== undefined ? `<p class="err">Couldn't read the usage log. ${esc(usSum.err)}</p>` : skel("Call|Source|Tokens:tm|Cost:tm|When:tm"); return; }
+  const since = usSum?.since || 0, inRange = usList.filter((x) => x.at >= since);
+  const list = inRange.filter((x) => (!flt("usage").src || x.src === flt("usage").src) && found("usage", x.what, x.ref, usName(x.src), x.model));
+  fbar("us-bar", "usage", fq("usage") + fsel("usage", "src", "All sources", [...new Set(inRange.map((x) => x.src))].map((k) => [k, usName(k)])), inRange.length);
+  const day = (x) => { const t = new Date(); t.setHours(0, 0, 0, 0); return x.at * 1000 >= +t ? "today" : x.at * 1000 >= +t - 86400000 ? "yday" : "older"; };
+  const link = (x) => https(x.ref) ? `<button class="sm" data-us-url="${esc(x.ref)}">Open link</button>` : "";
+  const sess = (x) => x.sid && !US_ONESHOT.has(x.src) ? `<button class="sm" data-us-sid="${esc(x.sid)}">Open session</button>` : "";
+  const row = (x) => `<tr data-id="c${x.id}" data-uid="${x.id}"><td class="x">${esc((x.what || "call").replace(/^./, (c) => c.toUpperCase()))}<small>${esc(x.ref && !https(x.ref) ? x.ref : (x.model || "").replace(/^claude-/, ""))}</small></td><td>${esc(usName(x.src))}</td><td class="tm">${tok(usTok(x))}</td><td class="tm">${usd(x.cost)}</td><td class="tm" title="${new Date(x.at * 1000).toLocaleString()}">${x.ok ? "" : `${st("Failed", "bad")} `}${ago(x.at * 1000)}</td></tr>`
+    + (usOpen === x.id ? `<tr class="dx" data-id="d${x.id}"><td colspan="5"><div class="ukv"><span>Source</span>${esc(usName(x.src))}<span>Model</span>${esc(x.model || "unknown")}
+      <span>Tokens</span>in ${tok(x.input || 0)} · out ${tok(x.output || 0)} · cache read ${tok(x.cache_read || 0)} · cache write ${tok(x.cache_write || 0)}
+      <span>Cost · time</span>${usd(x.cost)}${x.ms ? ` · ${(x.ms / 1000).toFixed(1)} s` : ""}${x.turns ? ` · ${x.turns} turn${x.turns > 1 ? "s" : ""}` : ""}<span>When</span>${esc(new Date(x.at * 1000).toLocaleString())}
+      ${x.ok ? "" : `<span>Result</span>No result from Claude (failed, stopped or over budget)`}</div><div class="sline">${link(x)}${sess(x)}</div></td></tr>` : "");
+  $("us-list").html = !inRange.length ? `<p class="msg">No Claude calls ${usDays === 1 ? "today" : `in the last ${usDays} days`}.</p>` : !list.length ? `<p class="msg">Nothing matches.</p>`
+    : `<table class="t"><thead><tr><th>Call</th><th>Source</th><th class="tm">Tokens</th><th class="tm">Cost</th><th class="tm">When</th></tr></thead>${grouped("usage", list, day, [["today", "Today"], ["yday", "Yesterday"], ["older", "Earlier"]], 5, row)}</table>`;
+}
+RERENDER.usage = () => showUsPane(usPane);
+$("usage").addEventListener("click", (e) => {
+  const p = e.target.closest("[data-up]"); if (p) { usOpen = null; showUsPane(p.dataset.up); return subTab(); }
+  const r = e.target.closest("[data-ur]");
+  if (r) { usDays = +r.dataset.ur; store.set("pc-us-days", usDays); usOpen = null; usAt = 0; showUsPane(usPane); return loadUsage(); }
+  const u = e.target.closest("[data-us-url]"); if (u) return sh(`open ${q(u.dataset.usUrl)}`);
+  const s = e.target.closest("[data-us-sid]"); if (s && SID.test(s.dataset.usSid)) return sh(`open ${q(`claude://resume?session=${s.dataset.usSid}`)}`);
+  const row = e.target.closest("tr[data-uid]");
+  if (row) { usOpen = usOpen === +row.dataset.uid ? null : +row.dataset.uid; renderUsCalls(); requestAnimationFrame(fitH); }
+});
 async function loadClaude() {
   if (!desktop?.fs) return;
   clAt = Date.now();
@@ -3340,14 +3653,14 @@ function renderClList() {
   const d = clLast; if (!d) return;
   $("cl-use").html = usageCharts(d.usage); // redrawn here too: leaving the tab empties it, and loadClaude skips for 30 s
   const live = (s) => s.status === "working" || s.status === "idle" || s.status === "waiting", all = d.sessions.map((s, i) => ({ s, i }));
-  const rows = all.filter(({ s }) => clWho === "all" || s.kind !== "other"), others = all.length - all.filter(({ s }) => s.kind !== "other").length;
-  const seg = `<div class="fbar"><span class="segc" role="radiogroup" aria-label="Show">${[["mine", "Dev Notch", all.length - others], ["all", "All", all.length]].map(([k, t, c]) => `<button role="radio" aria-checked="${clWho === k}" data-who="${k}">${t} <span class="dim">${c}</span></button>`).join("")}</span></div>`;
-  $("cl-list").html = seg + (rows.length ? `<table class="t"><thead><tr><th>Session</th><th>Kind</th><th>Status</th><th class="tm">Started</th><th><span class="sr">Open</span></th></tr></thead>${grouped("claude", rows,
+  const rows = all.filter(({ s }) => (clWho === "all" || s.kind !== "other") && found("claude", s.title, s.sub, s.cwd, CL_KIND[s.kind] || s.kind)), others = all.length - all.filter(({ s }) => s.kind !== "other").length;
+  fbar("cl-bar", "claude", `<span class="segc" role="radiogroup" aria-label="Show">${[["mine", "Dev Notch", all.length - others], ["all", "All", all.length]].map(([k, t, c]) => `<button role="radio" aria-checked="${clWho === k}" data-who="${k}">${t} <span class="dim">${c}</span></button>`).join("")}</span>${fq("claude")}`);
+  $("cl-list").html = (rows.length ? `<table class="t"><thead><tr><th>Session</th><th>Kind</th><th>Status</th><th class="tm">Started</th><th><span class="sr">Open</span></th></tr></thead>${grouped("claude", rows,
     ({ s }) => (s.status === "working" || s.status === "waiting" || s.status === "ready" ? "run" : s.status === "queued" ? "queue" : s.status === "idle" ? "idle" : "past"), [["run", "Running now"], ["queue", "Queued"], ["idle", "Idle, still open"], ["past", "Earlier"]], 5, ({ s, i }) => `<tr class="clr" data-i="${i}" title="${SID.test(s.id || "") ? (s.runner === "terminal" ? "Open in Terminal" : "Open in Claude") : ""}">
     <td class="x">${esc(s.title)}<small class="dim" title="${esc(s.cwd)}">${s.sub ? `${esc(s.sub)} · ` : ""}${esc(s.cwd.split("/").pop())}</small></td><td class="dim">${CL_KIND[s.kind] || esc(s.kind)}</td>
     <td>${st(...(CL_ST[s.status] || [s.status, ""]))}</td><td class="tm">${s.at ? ago(s.at) : ""}</td>
     <td><span class="acts">${s.status === "queued" ? `<button class="sm rm" data-i="${i}" data-do="dequeue">Remove</button>` : SID.test(s.id || "") && s.runner !== "terminal" && (s.runner !== "app" || !live(s)) ? `<button class="ib" data-i="${i}" data-do="terminal" title="${live(s) ? "Show Terminal" : "Open in Terminal"}" aria-label="${live(s) ? "Show Terminal" : "Open in Terminal"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7l5 5-5 5M12 17h7"/></svg></button>` : ""}</span></td></tr>`)}</table>`
-    : `<p class="msg">${clWho === "all" ? "No Claude Code session yet." : "Nothing yet. Sessions Dev Notch starts (card tasks, fix rounds, Sentry fixes) show here."}</p>`);
+    : flt("claude").q ? `<p class="msg">No session matches “${esc(flt("claude").q)}”.</p>` : `<p class="msg">${clWho === "all" ? "No Claude Code session yet." : "Nothing yet. Sessions Dev Notch starts (card tasks, fix rounds, Sentry fixes) show here."}</p>`);
 }
 const clClick = (e) => {
   const w = e.target.closest("[data-who]"); if (w) { clWho = w.dataset.who; store.set("pc-cl-who", clWho); return renderClList(); }
@@ -3359,7 +3672,7 @@ const clClick = (e) => {
   if (["working", "idle", "waiting"].includes(s.status)) return sh("open -a Terminal");
   busyBtn(b.matches("button") ? b : null, () => terminal(s.cwd, `${q(CLAUDE_BIN())} --resume ${s.id}`, "Claude Code is resuming in Terminal"));
 };
-$("cl-list").addEventListener("click", clClick);
+$("cl-list").addEventListener("click", clClick); $("cl-bar").addEventListener("click", clClick);
 
 /* to-dos (Dec 2026, replaced Notes): your Slack to-dos and saved-for-later messages (slack-todos.py: Slack's to-dos
    API with your own user token, free), with one-click actions and automations: rules the todo-rules job checks every
@@ -3379,7 +3692,7 @@ async function loadTodos() {
 }
 async function loadTdAuto() {
   const rd = async (n, dflt) => { try { return JSON.parse(await desktop.fs.readFile(TD_FILE(n), "utf8")); } catch { return dflt; } };
-  [tdRules, tdState] = await Promise.all([rd("todo-rules.json", { rules: [] }), rd("todo-state.json", {})]);
+  [tdRules, tdState] = await Promise.all([rd("todo-rules.json", { rules: [] }), DB("--records todo-rules 100").then((r) => { try { return { log: JSON.parse(r.out) }; } catch { return {}; } })]);
   if (!Array.isArray(tdRules.rules)) tdRules = { rules: [] };
   renderTodos();
 }
@@ -3440,9 +3753,12 @@ function tdRow(t) {
     </div></td></tr>` : "");
 }
 async function tdSet(t, patch, word) {
-  const d = tdJ(await sh(`printf %s ${q(JSON.stringify({ id: t.id, ...patch }))} | ${q(TD())} --update`, 30000));
-  if (d.error) say(`Slack said: ${d.error}`, true); else { Object.assign(t, d); say(word); }
-  renderTodos();
+  let d = { error: "no answer" };
+  await optimistic(`td:${t.id}`, () => Object.assign(t, patch), async () => {
+    d = tdJ(await sh(`printf %s ${q(JSON.stringify({ id: t.id, ...patch }))} | ${q(TD())} --update`, 30000));
+    if (d.error) { say(`Slack said: ${d.error}`, true); return false; }
+  }, ((old) => () => Object.assign(t, old))(Object.fromEntries(Object.keys(patch).map((k) => [k, t[k]]))), renderTodos);
+  if (!d.error) { Object.assign(t, d); say(word); renderTodos(); }
 }
 function tdArmIt(id) { tdArm = id; clearTimeout(tdArmT); tdArmT = setTimeout(() => { tdArm = ""; renderTodos(); }, 6000); renderTodos(); }
 // automations: rules in todo-rules.json, run by the todo-rules job (slack-todos.py --rules)
@@ -3452,10 +3768,10 @@ const tdWhen = (w) => [w.source === "message" ? "a message is saved" : w.source 
 async function saveTdRules() {
   const f = TD_FILE("todo-rules.json");
   const r = await sh(`mkdir -p ${q(f.replace(/\/[^/]+$/, ""))} && printf %s ${q(JSON.stringify(tdRules, null, 1))} > ${q(f)}`);
-  if (r.code !== 0) say("Couldn't save the automations", true);
+  if (r.code !== 0) { say("Couldn't save the automations", true); return false; }
   const j = jobs.find((x) => x.label === `${PREFIX}todo-rules`), want = tdRules.rules.some((x) => x.on);
   if (j && want !== j.loaded) await jobAct(j, want ? "start" : "stop");
-  renderTodos();
+  renderTodos(); return true;
 }
 function renderTdAuto() {
   const dj = jobs.find((j) => j.label === `${PREFIX}todo-digest`), rs = tdRules.rules, on = rs.filter((r) => r.on).length, log = tdState.log || [];
@@ -3496,12 +3812,12 @@ $("todo").addEventListener("click", async (e) => {
     if (d.error) return say(`Slack said: ${d.error}`, true);
     $("td-new").value = ""; $("td-due").value = ""; tdData?.todos.unshift(d); say("To-do added in Slack"); renderTodos();
   });
-  if (k === "digest") { const j = jobs.find((x) => x.label === `${PREFIX}todo-digest`); if (j) busyBtn(b, async () => { await jobAct(j, j.loaded ? "stop" : "start"); await fast(); renderTodos(); }); return; }
+  if (k === "digest") { const j = jobs.find((x) => x.label === `${PREFIX}todo-digest`); if (j) { const on = !j.loaded; optimistic(`job:${j.label}`, () => { j.loaded = on; }, () => jobAct(j, on ? "start" : "stop"), () => { j.loaded = !on; }, renderTodos); } return; }
   if (k === "newrule") { const r = { id: Math.random().toString(36).slice(2, 10), on: false, when: { source: "message", link: "pr" }, do: "notify" }; tdRules.rules.push(r); tdOpen = r.id; return saveTdRules(); }
   if (k === "runrules") return busyBtn(b, async () => { const r = await sh(`${q(TD())} --rules`, 180000); if (r.code !== 0) say(`Check failed: ${tdJ(r).error}`, true); else say(r.out.trim() ? `${r.out.trim().split("\n").length} acted on` : "Nothing new to act on"); await loadTdAuto(); loadTodos(); });
   const rr = e.target.closest("[data-rid]"), rule = rr && tdRules.rules.find((x) => x.id === rr.dataset.rid);
   if (rule) {
-    if (k === "ron") { rule.on = !rule.on; if (rule.on) rule.since = Math.floor(Date.now() / 1000); return saveTdRules(); }
+    if (k === "ron") { const on = !rule.on, since = rule.since; return optimistic(`tr:${rule.id}`, () => { rule.on = on; if (on) rule.since = Math.floor(Date.now() / 1000); }, () => saveTdRules(), () => { rule.on = !on; rule.since = since; }, renderTodos); }
     if (k === "rdel") { if (tdArm !== rule.id) return tdArmIt(rule.id); tdArm = ""; tdRules.rules = tdRules.rules.filter((x) => x !== rule); tdOpen = null; return saveTdRules(); }
     const tdd = e.target.closest("[data-tdd]")?.dataset.tdd;
     if (tdd === "save") { const i = tdRules.rules.indexOf(rule); tdRules.rules[i] = { ...structuredClone(draft.v), on: rule.on, since: rule.since }; draft = null; say("Automation saved"); return saveTdRules(); }
@@ -3556,12 +3872,16 @@ const slKc = async (a) => (await sh(`security find-generic-password -s dev-notch
 // The Slack assistant (Muhobot is Enes's; Dec 2026): slack-todos.py --muhobot, every 2 minutes while on and named, answers messages
 // that say its name (read-only Claude, the slack-assistant skill), as you, in their thread. config.json slack: nick, icon, owner, muhobot {on, perms}.
 let mbDay = { n: 0, tasks: 0 }, mbPeople = null, mbGroups = null, mbEmoji = null, mbLog = [], mbPend = [];
+// The assistant's memory (Enes's ask, Dec 2026; like ChatGPT's Manage memories and Claude's Settings > Memory): dev-notch/assistant-memory.json,
+// {team, people: {uid: [note]}, pending}. Edits wait in a draft behind the savebar; Change with Claude fills the draft (one tool-less call).
+let mbNotes = {}, mbMemDraft = null, mbAbout = [];  // mbAbout: the built-in lines (--about), made from settings, not editable
 // User permissions (Enes's pick C, Dec 2026, design/permissions-options.html): permission first, then its members, like Discord's
 // Roles > Manage Members. A person may hold several; slack.muhobot.perms is {ask, task, start, approve: [Slack user IDs]}.
 const MB_PERMS = [["ask", "Ask", "Answers questions about your repos, read-only."],
   ["task", "Request tasks", "A request for work waits until you or an approver write \"onay\" in its thread."],
   ["start", "Start tasks", "Their requests start at once: a Trello card and a Claude task with Automate on."],
-  ["approve", "Approve requests", "May write \"onay\" or \"iptal\" on someone else's waiting request."]];
+  ["approve", "Approve requests", "May write \"onay\" or \"iptal\" on someone else's waiting request."],
+  ["memory", "Memory", "May ask it to remember things. How to address them is kept at once, for them only; anything else waits for your OK."]];
 let mbPerm = "ask", mbAdd = null; // mbAdd: the Set of people picked while adding, or null
 // the older one-role-each config (roles, and before that allow) reads as permissions until the first change writes perms
 const mbPerms = () => {
@@ -3616,7 +3936,7 @@ function mbPermRender() {
   } else right = `<div class="mbmh"><b>${esc(title)} · ${ids.length}</b><button class="sm go" data-mb-addopen>Add members</button></div>
       ${ids.map((id) => { const x = who(id), also = MB_PERMS.filter(([k]) => k !== mbPerm && (P[k] || []).includes(id)).map(([, t]) => `<i>${t}</i>`).join("");
         return `<div class="mbli" data-key="${esc(id)}">${mbAv(id)}<span>${esc(x.name)}${also ? `<span class="also">${also}</span>` : ""}<small>${sub(x)}</small></span>${/^[SC]/.test(id) ? mbStack(mbIds(id), id, x.name, 4) : ""}<button class="sm rm" data-mb-rm="${esc(id)}">Remove</button></div>`; }).join("")}
-      <p class="meta" style="margin:8px 0 0">${ids.length ? "" : "No one yet. "}You always have all four. A person can be in several. A team or channel is read live: whoever joins it gets this too.</p>`;
+      <p class="meta" style="margin:8px 0 0">${ids.length ? "" : "No one yet. "}You always have all of them. A person can be in several. A team or channel is read live: whoever joins it gets this too.</p>`;
   $("mb-perm").html = `<div class="mbrf"><div class="mbroles">${left}</div><div class="mbmem">${right}</div></div>`;
 }
 document.addEventListener("click", (e) => {
@@ -3652,36 +3972,134 @@ async function mbLoad() {
   if (document.activeElement !== $("mb-nick")) $("mb-nick").value = c.nick || "";
   if (document.activeElement !== $("mb-icon")) $("mb-icon").value = c.icon || "";
   $("mb-on").setAttribute("aria-checked", !!mbCfg().on); $("mb-every").value = mbEvery();
-  const [u, e, l, g] = await Promise.all([mbPeople ? null : sh(`${q(TD())} --users`, 120000), mbEmoji ? null : sh(`${q(TD())} --emoji`, 60000),
+  const [u, e, l, , g] = await Promise.all([mbPeople ? null : sh(`${q(TD())} --users`, 120000), mbEmoji ? null : sh(`${q(TD())} --emoji`, 60000),
     desktop.fs.readFile(`${home}/Library/Application Support/dev-notch/muhobot.json`, "utf8").catch(() => "{}"),
-    mbGroups ? null : sh(`${q(TD())} --groups`, 120000)]);
+    DB("--records assistant 50").then((r) => { try { mbLog = JSON.parse(r.out).reverse(); } catch { mbLog = []; } }),
+    mbGroups ? null : sh(`${q(TD())} --groups`, 120000),
+    // these two fill their own state: keep them after g, so the destructuring above stays in step
+    sh(`${q(TD())} --about`, 30000).then((r) => { const j = tdJ(r); mbAbout = Array.isArray(j) ? j : []; }),
+    desktop.fs.readFile(`${home}/Library/Application Support/dev-notch/assistant-memory.json`, "utf8").catch(() => "{}").then((t) => { try { mbNotes = JSON.parse(t) || {}; } catch { mbNotes = {}; } })]);
   if (g) { const j = tdJ(g); mbGroups = Array.isArray(j) ? j : []; }
   if (u) { const j = tdJ(u); mbPeople = Array.isArray(j) ? j : { error: j.error }; }
   if (e) { const j = tdJ(e); mbEmoji = j.error ? {} : j; }
   try { const j = JSON.parse(l), d = new Date(), today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    mbDay = { n: j.day === today ? j.n || 0 : 0, tasks: j.tasks_day === today ? j.tasks || 0 : 0 }; mbLog = (j.log || []).slice(-50).reverse(); mbPend = j.pending || []; } catch { mbLog = []; mbPend = []; }
+    mbDay = { n: j.day === today ? j.n || 0 : 0, tasks: j.tasks_day === today ? j.tasks || 0 : 0 }; mbPend = j.pending || []; } catch { mbPend = []; }
   mbRender();
 }
 function mbRender() {
   const icon = (CFG.slack?.icon || ":robot_face:").replace(/:/g, ""), src = mbEmoji?.[icon];
   $("mb-img").hidden = !src; if (src) $("mb-img").src = src;
   mbIco();
-  $("n-mb").textContent = mbPend.length || "";
-  $("mb-pend").html = !mbPend.length ? "" : `<h5 class="mbh">Waiting for you</h5><table class="t"><thead><tr><th>Task request</th><th>From</th><th class="tm">When</th><th></th></tr></thead><tbody>${mbPend.map((x) => `<tr data-key="${esc(x.id)}"><td class="x">${esc(x.task.title)}<small>${esc(x.task.repo)}</small></td><td>${esc(x.entry.name)}</td><td class="tm">${ago(x.entry.at * 1000)}</td>
-      <td><span class="tact"><button class="sm" data-mb-open="${esc(x.link)}">Open in Slack</button><button class="sm go" data-mb-ok="${esc(x.id)}">Approve</button><button class="sm rm" data-mb-no="${esc(x.id)}">Reject</button></span></td></tr>`).join("")}</tbody></table>`;
+  const memP = mbNotes.pending || [];
+  $("n-mb").textContent = mbPend.length + memP.length || "";
+  mbMemRender();
+  $("mb-pend").html = mbActPend(memP);
   mbPermRender();
   const lim = mbLimits(), used = `Today: ${mbDay.n} of ${lim.daily} answers, ${mbDay.tasks} of ${lim.tasks} task requests`;
   $("mb-used").textContent = `${used}. Past them it waits until tomorrow; Reset lets it go on today.`;
   $("mb-today").innerHTML = `<span>${esc(used)}${mbDay.n >= lim.daily ? " · <b>limit reached</b>" : ""}</span><span class="sp"></span><button class="sm" data-mb-reset>Reset today</button>`;
   if (document.activeElement !== $("mb-daily")) $("mb-daily").value = lim.daily;
   if (document.activeElement !== $("mb-tasks")) $("mb-tasks").value = lim.tasks;
-  $("mb-log").html = !mbLog.length ? `<p class="msg">Nothing yet. Messages that call ${esc(CFG.slack?.nick || "your assistant")} on Slack, its answers and task requests show up here.</p>` : `<h5 class="mbh">Recent</h5><table class="t"><thead><tr><th>Asked</th><th>Status</th><th class="tm">When</th><th></th></tr></thead><tbody>${mbConvs().map(({ x, n }) => `<tr data-key="${esc(x.ts)}"><td class="x">${esc(x.name || x.user)}${Date.now() / 1000 - x.at < 300 && x.state === "answered" ? ` <span class="tag live" title="Replies in this thread for 5 minutes after its last answer need no name">Live</span>` : ""}<small>${n > 1 ? `${n} messages · ` : ""}${esc(x.text)}</small></td>
-      <td>${x.state === "task requested" && !mbPend.some((r) => r.entry?.ts === x.ts) ? st("Requested", "") : st(MB_ST[x.state]?.[0] || x.state, MB_ST[x.state]?.[1] || "")}</td><td class="tm">${ago(x.at * 1000)}</td>
-      <td><span class="tact">${x.card ? `<button class="sm" data-mb-open="${esc(x.card)}">Card</button>` : ""}<button class="sm" data-mb-open="${esc(x.reply || x.link)}">Open in Slack</button></span></td></tr>`).join("")}</tbody></table>`;
+  $("mb-log").html = mbActLog();
 }
+function mbMemRender() {
+  $("mb-mem-on").setAttribute("aria-checked", !!mbCfg().memory);
+  const d = mbMemDraft || mbNotes, who = (id) => (Array.isArray(mbPeople) && mbPeople.find((x) => x.id === id)?.name) || id;
+  const rows = [...(d.team || []).map((n, i) => ({ w: "team", i, n })), ...Object.entries(d.people || {}).flatMap(([u, li]) => li.map((n, i) => ({ w: u, i, n })))];
+  const errs = rows.filter((r) => !String(r.n.text || "").trim()).length;
+  $("mb-mem").html = `<table class="t"><thead><tr><th>Note</th><th>For</th><th class="tm">Added</th><th></th></tr></thead><tbody>${mbAbout.map((t, i) => `<tr data-key="about${i}"><td class="x">${esc(t)}<small>Built in: from these settings and User permissions, always current</small></td><td>Everyone</td><td class="tm"></td><td></td></tr>`).join("")}${rows.map((r) => `<tr data-key="${esc(`${r.w}:${r.n.id || `new${r.i}`}`)}"><td class="x"><input class="sin mbmi" data-mbm="${esc(r.w)}" data-i="${r.i}" value="${esc(r.n.text || "")}" maxlength="200" aria-label="Note"><small>${r.n.by ? `by ${esc(r.n.by)}` : "new"}</small></td>
+      <td>${r.w === "team" ? "Everyone" : esc(who(r.w))}</td><td class="tm">${r.n.at ? ago(r.n.at * 1000) : ""}</td><td><span class="tact"><button class="sm rm" data-mbm-rm="${esc(r.w)}" data-i="${r.i}" aria-label="Remove note" title="Remove">✕</button></span></td></tr>`).join("") || (mbAbout.length ? "" : `<tr><td colspan="4" class="meta">Nothing kept yet.</td></tr>`)}</tbody></table>
+    <div class="sline mbmadd"><input class="sin" id="mb-mem-new" placeholder="Add a note for everyone" maxlength="200" aria-label="New note"><button class="sm" data-mbm-add>Add</button></div>
+    <div class="sline mbmadd"><input class="sin" id="mb-mem-ask" placeholder="Change with Claude: “call Ali ‘Ali Bey’”, “drop the deploy note”" maxlength="2000" aria-label="What to change"><button class="sm" data-mbm-claude title="One Claude call (up to $0.10); you see the result before saving">Change with Claude</button><button class="sm rm" data-mbm-reset title="Removes every note and waiting request">Reset memory</button></div>
+    ${saveBar(!!mbMemDraft, errs, "data-mbm-sb")}`;
+}
+const mbMemEdit = (fn) => { const was = !!mbMemDraft; mbMemDraft ||= structuredClone({ team: mbNotes.team || [], people: mbNotes.people || {} }); fn(mbMemDraft); if (!was || fn.redraw) mbMemRender(); };
+$("mb-mem-on").onclick = () => busyBtn($("mb-mem-on"), async () => { const on = !mbCfg().memory; await mbSet((c) => { c.muhobot.memory = on; }); say(on ? "Memory is on" : "Memory is paused: notes stay, unused"); });
+document.addEventListener("input", (e) => {
+  const t = e.target.closest("[data-mbm]"); if (!t) return;
+  mbMemEdit((d) => { (t.dataset.mbm === "team" ? d.team : d.people[t.dataset.mbm])[+t.dataset.i].text = t.value; });
+});
+document.addEventListener("click", (e) => {
+  const rm = e.target.closest("[data-mbm-rm]"), b = e.target.closest("[data-mbm-add],[data-mbm-claude],[data-mbm-reset],[data-mbm-sb],[data-mbm-ok],[data-mbm-no]");
+  if (rm) { const f = (d) => { const li = rm.dataset.mbmRm === "team" ? d.team : d.people[rm.dataset.mbmRm]; li.splice(+rm.dataset.i, 1); if (!li.length && rm.dataset.mbmRm !== "team") delete d.people[rm.dataset.mbmRm]; }; f.redraw = true; return mbMemEdit(f); }
+  if (!b) return;
+  const memSh = (args, body, ms = 60000) => sh(`${body ? `printf %s ${q(JSON.stringify(body))} | ` : ""}${q(TD())} ${args}`, ms).then(tdJ);
+  if ("mbmAdd" in b.dataset) { const v = $("mb-mem-new").value.trim(); if (!v) return; const f = (d) => d.team.push({ text: v }); f.redraw = true; mbMemEdit(f); $("mb-mem-new").value = ""; return; }
+  if (b.dataset.mbmSb === "discard") { mbMemDraft = null; return mbMemRender(); }
+  busyBtn(b, async () => {
+    if (b.dataset.mbmSb === "save") {
+      const r = await memSh("--mem-set", mbMemDraft); if (r.error) return say(`Couldn't save: ${r.error}`, true);
+      mbMemDraft = null; say("Memory saved");
+    } else if ("mbmClaude" in b.dataset) {
+      const ask = $("mb-mem-ask").value.trim(); if (!ask) return $("mb-mem-ask").focus();
+      const r = await memSh("--mem-claude", { ask }, 200000); if (r.error) return say(r.error, true);
+      const old = Object.fromEntries([...(mbNotes.team || []), ...Object.values(mbNotes.people || {}).flat()].map((n) => [n.id, n]));
+      const keep = (li) => (li || []).map((n) => ({ ...(old[n.id] || {}), ...n }));
+      mbMemDraft = { team: keep(r.team), people: Object.fromEntries(Object.entries(r.people || {}).map(([u, li]) => [u, keep(li)]).filter(([, li]) => li.length)) };
+      $("mb-mem-ask").value = ""; say("Claude's edit is below: Save or Discard"); return mbMemRender();
+    } else if ("mbmReset" in b.dataset) {
+      if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = "Press again to reset"; setTimeout(() => { delete b.dataset.armed; b.textContent = "Reset memory"; }, 6000); return; }
+      const r = await memSh("--mem-reset"); if (r.error) return say(r.error, true); mbMemDraft = null; say("Memory reset");
+    } else {
+      const ok = "mbmOk" in b.dataset, r = await memSh(`${ok ? "--mem-approve" : "--mem-reject"} ${q(b.dataset.mbmOk || b.dataset.mbmNo)}`);
+      say(r.error ? `Couldn't do it: ${r.error}` : ok ? "Kept: it's a note for everyone now" : "Not kept", !!r.error);
+    }
+    await mbLoad(); loadWaits().catch(console.error);
+  });
+});
+// Activity (Enes's ask, Dec 2026): two tables, each heading outside its box; a row (or ⋯) opens its sheet, where the actions are:
+// a waiting request's Approve / Reject / Open in Slack, and a past ask's question, answer, links, Stop task and Remove (two presses each).
+let mbOpen = null, mbArm = null, mbArmT = 0;
+const mbArmed = (k) => mbArm === k;
+const mbTwo = (k, label, again, attr) => `<button class="sm rm" ${attr}>${mbArmed(k) ? again : label}</button>`;
+const mbQuote = (t) => `<blockquote class="mbq">${esc(t || "")}</blockquote>`;
+function mbActPend(memP) {
+  const rows = [...mbPend.map((x) => ({ k: `p:${x.id}`, kind: "task", x, title: x.task?.title || "", sub: `Task · ${x.task?.repo || ""}`, by: x.entry?.name, at: x.entry?.at, link: x.link })),
+    ...memP.map((x) => ({ k: `m:${x.id}`, kind: "mem", x, title: x.text, sub: "Remember", by: x.by, at: x.at, link: x.link }))];
+  if (!rows.length) return "";
+  return `<h5 class="mbh">Waiting for you · ${rows.length}</h5><div class="mbbox"><table class="t"><thead><tr><th>Request</th><th>From</th><th class="tm">When</th><th></th></tr></thead><tbody>${rows.map((r) => {
+    const ok = r.kind === "task" ? `data-mb-ok="${esc(r.x.id)}"` : `data-mbm-ok="${esc(r.x.id)}"`, no = r.kind === "task" ? `data-mb-no="${esc(r.x.id)}"` : `data-mbm-no="${esc(r.x.id)}"`;
+    return `<tr class="r" data-key="${esc(r.k)}" data-mbrow="${esc(r.k)}"><td class="x">${esc(r.title)}<small>${esc(r.sub)}</small></td><td>${esc(r.by || "")}</td><td class="tm">${r.at ? ago(r.at * 1000) : ""}</td>
+      <td><span class="tact"><button class="sm go" ${ok}>Approve</button><button class="ib" data-mbrow="${esc(r.k)}" aria-label="More" title="More">⋯</button></span></td></tr>${mbOpen === r.k ? `<tr class="dx"><td colspan="4"><div class="jx">
+        <p class="meta">${r.kind === "task" ? `A task in <b>${esc(r.x.task?.repo || "")}</b>, asked by ${esc(r.by || "")}` : `A note for everyone, asked by ${esc(r.by || "")}`} · ${r.at ? ago(r.at * 1000) : ""}</p>
+        ${r.kind === "task" ? `${mbQuote(r.x.entry?.text)}${r.x.task?.desc ? `<p class="meta">The card</p>${mbQuote(r.x.task.desc.slice(0, 600))}` : ""}` : mbQuote(r.x.text)}
+        <span class="tact mbsact">${r.link ? `<button class="sm" data-mb-open="${esc(r.link)}">Open in Slack</button>` : ""}<span class="sp"></span><button class="sm rm" ${no}>Reject</button><button class="sm go" ${ok}>Approve</button></span></div></td></tr>` : ""}`;
+  }).join("")}</tbody></table></div>`;
+}
+function mbActLog() {
+  if (!mbLog.length) return `<p class="msg">Nothing yet. Messages that call ${esc(CFG.slack?.nick || "your assistant")} on Slack, its answers and task requests show up here.</p>`;
+  return `<h5 class="mbh">Recent</h5><div class="mbbox"><table class="t"><thead><tr><th>Asked</th><th>Status</th><th class="tm">When</th><th></th></tr></thead><tbody>${mbConvs().map(({ x, n }) => {
+    const k = `l:${x.ts}`, live = Date.now() / 1000 - x.at < 300 && x.state === "answered";
+    const stc = x.state === "task requested" && !mbPend.some((r) => r.entry?.ts === x.ts) ? st("Requested", "") : st(MB_ST[x.state]?.[0] || x.state, MB_ST[x.state]?.[1] || "");
+    const mem = x.mem && x.state !== "task requested" ? MB_MEM[x.mem] : null;  // a memory request's status, decided in the panel or with "onay" in Slack
+    return `<tr class="r" data-key="${esc(k)}" data-mbrow="${esc(k)}"><td class="x">${esc(x.name || x.user)}${live ? ` <span class="tag live" title="Replies in this thread for 5 minutes after its last answer need no name">Live</span>` : ""}<small>${n > 1 ? `${n} messages · ` : ""}${esc(x.text)}</small></td>
+      <td>${mem ? st(mem[0], mem[1]) : stc}</td><td class="tm">${ago(x.at * 1000)}</td><td><span class="tact"><button class="ib" data-mbrow="${esc(k)}" aria-label="More" title="More">⋯</button></span></td></tr>${mbOpen === k ? `<tr class="dx"><td colspan="4"><div class="jx">
+        <p class="meta">${esc(x.name || x.user)} · ${ago(x.at * 1000)}${x.by && x.by !== "start" ? ` · ${esc((MB_ST[x.state]?.[0] || x.state).toLowerCase())} by ${esc(x.by)}` : ""}</p>${mbQuote(x.text)}
+        ${x.task ? `<p class="meta">Task${x.repo ? ` in <b>${esc(x.repo)}</b>` : ""}</p>${mbQuote(x.task)}` : ""}${x.answer ? `<p class="meta">Its answer</p>${mbQuote(x.answer)}` : ""}${x.error ? `<p class="meta">Error</p>${mbQuote(x.error)}` : ""}
+        <span class="tact mbsact"><button class="sm" data-mb-open="${esc(x.reply || x.link)}">Open in Slack</button>${x.card ? `<button class="sm" data-mb-open="${esc(x.card)}">Card</button>` : ""}<span class="sp"></span>${x.state === "task started" && x.short ? mbTwo(`c:${x.ts}`, "Stop task", "Press again to stop", `data-mb-cancel="${esc(x.ts)}" title="Ends its Claude sessions and Automate; the card, branch and worktree stay"`) : ""}${mbTwo(`d:${x.ts}`, "Remove", "Press again to remove", `data-mb-drop="${esc(x.ts)}" title="Takes this conversation off the list"`)}</span></div></td></tr>` : ""}`;
+  }).join("")}</tbody></table></div>`;
+}
+document.addEventListener("click", (e) => {
+  const two = e.target.closest("[data-mb-cancel],[data-mb-drop]");
+  if (two) {
+    const c = "mbCancel" in two.dataset, ts = two.dataset.mbCancel || two.dataset.mbDrop, k = `${c ? "c" : "d"}:${ts}`;
+    if (!mbArmed(k)) { mbArm = k; clearTimeout(mbArmT); mbArmT = setTimeout(() => { mbArm = null; mbRender(); }, 4000); return mbRender(); }
+    mbArm = null;
+    return busyBtn(two, async () => {
+      const r = tdJ(await sh(`${q(TD())} ${c ? "--muho-cancel" : "--muho-drop"} ${q(ts)}`, 120000));
+      say(r.error ? `Couldn't do it: ${r.error}` : c ? "Task stopped: its sessions ended and Automate is off" : "Removed from the list", !!r.error);
+      if (!r.error && !c) mbOpen = null;
+      await mbLoad();
+    });
+  }
+  const row = e.target.closest("[data-mbrow]");
+  if (!row || (e.target.closest("button") && !e.target.closest("button[data-mbrow]"))) return;
+  mbOpen = mbOpen === row.dataset.mbrow ? null : row.dataset.mbrow; mbArm = null; mbRender(); requestAnimationFrame(fitH);
+});
 // a thread's asks are one conversation (slack-todos.py's 5-minute window): one row, its newest ask, with how many there were
 const mbConvs = () => { const out = [], at = new Map(); for (const x of mbLog) { const k = x.conv; if (k && at.has(k)) { at.get(k).n++; continue; } const r = { x, n: 1 }; if (k) at.set(k, r); out.push(r); } return out; };
-const MB_ST = { answered: ["Answered", "ok"], failed: ["Failed", "bad"], "not allowed": ["Not allowed", ""], "task requested": ["Waiting for you", "warn"], "task started": ["Task started", "ok"], "task rejected": ["Rejected", ""] };
+const MB_MEM = { waiting: ["Memory: waiting", "warn"], kept: ["Note kept", "ok"], rejected: ["Note not kept", ""] };
+const MB_ST = { answered: ["Answered", "ok"], failed: ["Failed", "bad"], "not allowed": ["Not allowed", ""], "task requested": ["Waiting for you", "warn"], "task started": ["Task started", "ok"], "task rejected": ["Rejected", ""], "task stopped": ["Stopped", ""], replaced: ["Replaced", ""] };
 async function mbSet(fn) {
   CFG.slack = { ...(CFG.slack || {}) }; CFG.slack.muhobot = { ...mbCfg() }; fn(CFG.slack);
   await saveConfig(); mbRender();
@@ -3888,7 +4306,7 @@ async function loadCards() {
 let cfOpen = "", cfStopArm = "", cfStopT = 0;
 // every task is removed once git shows it merged and deployed with clean worktrees (Enes's pick, Dec 2026; card-flow.py purge_due)
 const cfGone = (c) => { const d = c.deploy; if (c.purge === false) return "Kept: won't be removed"; if (!d) return "";
-  return d.dirty?.length ? `Deployed, but uncommitted changes in ${d.dirty.join(", ")} keep it` : d.deployed ? "Deployed: removed at the next check"
+  return d.deployed && d.dirty?.length ? `Deployed, but uncommitted changes in ${d.dirty.join(", ")} keep it` : d.deployed ? "Deployed: removed at the next check"
     : d.merged ? `Merged, removed once it reaches ${d.prod}` : "Removed once merged and deployed"; };
 function cfFinish(k, c) {
   return fsec("When it's done", `<dl class="dl"><dt>Clean-up</dt><dd>${esc(cfGone(c) || "Removed once merged and deployed")}. Its worktrees and Claude logs then go to the Trash, local branches GitHub has are deleted (restore commands in the log), and it leaves this list.</dd></dl>`, "fpad");
@@ -3919,7 +4337,7 @@ function renderCards() {
         ${open ? `<tr class="dx" data-k="${esc(k)}"><td colspan="5">${(() => { const base = cfBase(c), d = dCur(`card:${k}`, base); return `
           ${fsec("Card", `<dl class="dl"><dt>Branch</dt><dd>${esc(c.branch)}${c.preview ? " (Vercel preview)" : ""}</dd><dt>Worktree</dt><dd>${esc(c.worktree.replace(home, "~"))}</dd>${cfTask(c)}${cfAsks(c)}${cfAutofix(c)}${cfRound(c)}</dl>`, "fpad")}
           ${cfTimeline(k, c)}
-          ${fsec("Claude", frow("Claude runs in", "Where card tasks and fix rounds run", `<select class="fsel cfrun" data-cf="runner" aria-label="Claude runs in">${Object.entries(CF_RUN).map(([v, t]) => `<option value="${v}" ${d.runner === v ? "selected" : ""}>${t}</option>`).join("")}</select>`)
+          ${fsec("Claude", frow("Claude runs in", "Where card tasks and fix rounds run", `<select class="fsel cfrun" data-cf="runner" aria-label="Claude runs in">${CF_RUNS.map((v) => [v, CF_RUN[v]]).map(([v, t]) => `<option value="${v}" ${d.runner === v ? "selected" : ""}>${t}</option>`).join("")}</select>`)
             + frow("Questions go to", "When Claude needs a person's answer. A channel ID or a Slack message link (its thread); empty: your DM", `<input class="sin" data-cf="slack" value="${esc(d.slack)}" placeholder="Your DM" aria-label="Where Claude asks" spellcheck="false" autocomplete="off">`))}
           ${cfFinish(k, c)}
           ${c.automate && !c.done ? fsec("Fix rounds", schedEditor({ ...d.sched, extra: [] }, "Start", [["login", "Default"], ["every", "Repeatedly"], ["times", "At set times"]], "As soon as the card-flow job sees Not Approved."), "fpad") : ""}`; })()}
@@ -3940,6 +4358,7 @@ function cfRoundWord(c) {
   return r.note ? `<span class="dim">${esc(r.note)}</span>` : st(`Round ${r.n} done`, "ok");
 }
 const CF_RUN = { app: "Claude app (starts by itself)", terminal: "Terminal", background: "Background (log only)", chat: "Claude app chat" };
+const CF_RUNS = ["app", "terminal", "background"]; // the choices; Enes dropped "Claude app chat" for cards (Dec 2026), its label stays for past sessions
 const CF_GS = { working: "Claude is fixing", committed: "committed", "pr-open": "PR waiting for your review", merged: "merged, marked fixed", nothing: "no changes made",
   "review-failed": "failed review, not merged", "merge-failed": "couldn't merge", closed: "PR closed", stale: "no result after 8 h" };
 // a card's own fix-round schedule (cards.json sched: {every} or {times}), shaped like a job for schedEditor
@@ -3988,9 +4407,10 @@ function cfTimeline(k, c) {
   if (o) add(c.since, "s", `${esc(o.by || "Someone")} asked ${esc(CFG.slack?.nick || "the assistant")} on Slack<small>${esc((o.text || "").slice(0, 160))}</small>`, o.link ? `<span class="bt">${url(o.link, "Open message")}</span>` : "");
   add(c.since, "t", `Linked to <span class="bch">${esc(c.branch)}</span>`, `<span class="bt">${url(`https://trello.com/c/${k}`, "Trello")}</span>`);
   for (const [at, s] of (c.history || []).slice(1)) add(at, "t", `Trello: ${esc(s)}`);
-  const btn = (x, to, label) => `<button class="sm" data-cf="sess" data-to="${to}" data-wt="${esc(x.wt)}" data-at="${x.at}">${label}</button>`;
+  const btn = (x, to, label) => `<button class="sm" data-cf="sess" data-to="${to}" data-wt="${esc(x.wt)}" data-at="${x.at}" data-sid="${esc(x.sid || "")}">${label}</button>`;
+  const ids = (x) => [x.sid && ["session", x.sid], x.qid && ["queue", x.qid]].filter(Boolean).map(([t, id]) => `<button class="sm dim mono" data-cf="copy" data-v="${esc(id)}" title="Copy the ${t} id">${t} ${esc(id.slice(0, 8))}</button>`).join("");
   for (const x of c.sessions || []) add(x.at, "c", `${esc(CF_KIND(x.kind))} started<small>${esc(CF_RUN[x.runner] || x.runner)}</small>`,
-    `<span class="bt">${x.runner !== "terminal" ? btn(x, "app", "Open in Claude") : ""}${x.runner !== "app" ? btn(x, "terminal", "Open in Terminal") : ""}</span>`);
+    `<span class="bt">${x.runner !== "terminal" ? btn(x, "app", "Open in Claude") : ""}${x.runner !== "app" ? btn(x, "terminal", "Open in Terminal") : ""}${ids(x)}</span>`);
   for (const a of c.asks || []) {
     const wait = a.state === "waiting", qs = a.questions || [];
     const me = a.via === "notch";  // asked you in the bell, not on Slack
@@ -4002,8 +4422,11 @@ function cfTimeline(k, c) {
   if (c.deploy?.merged) add(c.deploy.at, "v", c.deploy.deployed ? `Deployed to ${esc(c.deploy.prod || "production")}` : `Merged, not deployed yet`);
   ev.sort((a, b) => a.at - b.at);
   const old = ev.length - CTL_MAX;
-  return fsec("Timeline", `<ol class="ctline">${old > 0 ? `<li class="old">${old} earlier event${old > 1 ? "s" : ""}</li>` : ""}${ev.slice(-CTL_MAX).map((e) => e.html).join("")}</ol>`, "fpad");
+  return fsec("Timeline", `<ol class="ctline">${old > 0 ? `<li class="old">${old} earlier event${old > 1 ? "s" : ""}</li>` : ""}${ev.slice(-CTL_MAX).map((e) => e.html).join("")}</ol>${cfDebug(k, c)}`, "fpad");
 }
+// everything needed to look into a card by hand (Enes's ask, Dec 2026): ids, branch, folders, each session with its Claude and queue id
+const cfDebug = (k, c) => `<p class="bt"><button class="sm" data-cf="copy" data-v="${esc(JSON.stringify({ card: k, trello: `https://trello.com/c/${k}`, repo: c.repo, branch: c.branch, worktree: c.worktree, pr: c.pr || null,
+  task: c.task || null, deploy: c.deploy || null, sessions: (c.sessions || []).map((x) => ({ kind: x.kind, runner: x.runner, at: new Date(x.at * 1000).toISOString(), sid: x.sid || null, queue: x.qid || null, wt: x.wt })) }, null, 2))}" title="Card, branch, worktree and every session and queue id, as JSON">Copy debug info</button></p>`;
 // questions on Slack (slack-ask skill): card-flow posts a session's .card-flow/questions.json as you, reads the thread, and resumes
 // the session once every asked person replied (or you write "devam"). Each round links to its message.
 const cfWaiting = (c) => (c.asks || []).some((a) => a.state === "waiting");
@@ -4012,12 +4435,13 @@ function cfAsks(c) {
   const open = c.slack?.link ? ` <button class="sm" data-cf="pr" data-url="${esc(c.slack.link)}">Open in Slack</button>` : "";
   return c.automate && !(c.asks || []).length ? `<dt>Questions</dt><dd>None yet; Claude asks in ${where} when it needs a person${open}</dd>` : "";
 }
-const CF_KIND = (k) => k === "task" ? "Card task" : k === "autofix" ? "Auto-fix" : /^review-\d+$/.test(k) ? `PR review fixes ${k.slice(7)}` : k.replace(/^fix-low-(\d+)$/, "Fix round $1, low risk").replace(/^fix-dev-(\d+)$/, "Fix round $1, needs review");
+const CF_KIND = (k) => { const m = /^(.*?)(?:-answers-(\d+))+$/.exec(k || ""); return m ? `${CF_KIND1(m[1])}, resumed with answers (round ${m[2]})` : CF_KIND1(k); };
+const CF_KIND1 = (k) => k === "task" ? "Card task" : k === "autofix" ? "Auto-fix" : /^review-\d+$/.test(k) ? `PR review fixes ${k.slice(7)}` : k.replace(/^fix-low-(\d+)$/, "Fix round $1, low risk").replace(/^fix-dev-(\d+)$/, "Fix round $1, needs review");
 // a session Dev Notch started: the first session file in that worktree's folder made after it started (several can share a
-// worktree, e.g. the card task and its review fixes); opened in the Claude app (claude://resume) or in Terminal (claude --resume)
-async function cfOpenSession(wt, to, at = 0) {
+// worktree, e.g. the card task and its review fixes), else one written to after it (a resumed session, task-answers-N, keeps the first's file); opened in the Claude app (claude://resume) or in Terminal (claude --resume)
+async function cfOpenSession(wt, to, at = 0, sid = "") {
   const dir = `${home}/.claude/projects/${wt.replace(/[^a-zA-Z0-9]/g, "-")}`;
-  const id = (await sh(`cd ${q(dir)} 2>/dev/null && stat -f '%B %N' *.jsonl 2>/dev/null | sort -n | awk -v t=${+at - 60} '$1 >= t {print $2; exit}'`)).out.trim().replace(/\.jsonl$/, "");
+  const id = /^[0-9a-f-]{36}$/.test(sid) ? sid : (await sh(`cd ${q(dir)} 2>/dev/null && stat -f '%B %m %N' *.jsonl 2>/dev/null | sort -n | awk -v t=${+at - 60} '$1 >= t {print $3; f=1; exit} $2 >= t {m=$3} END {if (!f && m) print m}'`)).out.trim().replace(/\.jsonl$/, "");
   if (!/^[0-9a-f-]{36}$/.test(id)) return say("No Claude session in that worktree yet", true);
   if (to === "app") return sh(`open ${q(`claude://resume?session=${id}`)}`);
   // already open in Terminal: just bring Terminal forward instead of a second copy of the session
@@ -4048,7 +4472,7 @@ function cfQuiz() {
   else if (cfQ.step === "preview") body = `<div class="name">Deploy it as a Vercel preview?</div><p class="meta">The branch name gets -preview at the end and is pushed, so Vercel builds it (this repo's ignoreBuildStep.sh allows it).</p><div class="sline"><button class="sm go" data-pv="1">Yes, preview</button><button class="sm" data-pv="0">No</button></div>`;
   else if (cfQ.step === "auto") body = `<div class="name">Fix tester feedback automatically?</div><p class="meta">When the card turns Not Approved, Claude sorts the checklist items still open into low risk and needs a developer, and fixes each group on its own branch. Low-risk fixes are reviewed by Claude, merged into the card's branch and pushed; the rest become a PR for you. Fixed items get 👍. Right away, a Claude session builds what the card asks and opens the PR. Once the PR is open, each check reads its review comments and checks, and new ones start a Claude session that fixes them, pushes and replies.</p>
       <div class="sline"><span class="og" role="radiogroup" aria-label="Automate">${["1", "0"].map((v) => ob("r", `data-au="${v}"`, (cfQ.automate ? "1" : "0") === v, v === "1" ? "Automate" : "Not now")).join("")}</span>
-      <span class="og" role="radiogroup" aria-label="Run Claude in">${Object.keys(CF_RUN).map((v) => ob("r", `data-rn="${v}"`, (cfQ.runner || "app") === v, CF_RUN[v])).join("")}</span></div>
+      <span class="og" role="radiogroup" aria-label="Run Claude in">${CF_RUNS.map((v) => ob("r", `data-rn="${v}"`, (cfQ.runner || "app") === v, CF_RUN[v])).join("")}</span></div>
       <div class="sline">${cfQ.automate ? `<button class="sm go" data-q="ask">Next</button>` : cfStartBtn(c)}</div>`;
   else if (cfQ.step === "ask") {
     const cur = cfQ.slack || "", sug = cfChans?.suggest || [], all = cfChans?.all || [];
@@ -4153,7 +4577,8 @@ $("cards").addEventListener("click", async (e) => {
   else if (ds.cf === "folder") sh(`open ${q(c.worktree)}`);
   else if (ds.cf === "pr") { e.preventDefault(); sh(`open ${q(ds.url)}`); }
   else if (ds.cf === "round") busyBtn(t, async () => { await sh(`${q(CF())} --round ${q(k)} && launchctl kickstart gui/${uid}/${PREFIX}card-flow`); say(`#${k}: a fix round starts now`); await loadCards(); });
-  else if (ds.cf === "sess") { e.preventDefault(); cfOpenSession(ds.wt, ds.to, ds.at); }
+  else if (ds.cf === "sess") { e.preventDefault(); cfOpenSession(ds.wt, ds.to, ds.at, ds.sid); }
+  else if (ds.cf === "copy") { e.preventDefault(); navigator.clipboard.writeText(ds.v).then(() => say("Copied"), () => say("Couldn't copy", true)); }
   else if (ds.cf === "answers") busyBtn(t, async () => { await sh(`${q(CF())} --answers ${q(k)} && launchctl kickstart gui/${uid}/${PREFIX}card-flow`); say(`#${k}: Claude goes on with the replies`); await loadCards(); });
   else if (ds.cf === "task") busyBtn(t, async () => { const o = snJson(await sh(`${q(CF())} --task ${q(k)}`, 60000)); say(o.ok ? `#${k}: the task is queued again` : `Couldn't start it: ${o.error || "no answer"}`, !o.ok); await loadCards(); });
   else if (ds.cf === "stop" && cfStopArm !== k) { cfStopArm = k; clearTimeout(cfStopT); cfStopT = setTimeout(() => { cfStopArm = ""; renderCards(); }, 4000); renderCards(); }
@@ -4162,7 +4587,7 @@ $("cards").addEventListener("click", async (e) => {
     say(o.ok ? `Stopped #${k}${o.sessions ? `: ended ${o.sessions} session${o.sessions > 1 ? "s" : ""}` : ""}` : `Couldn't stop #${k}: ${o.error || "no answer"}`, !o.ok);
     await loadCards();
   });
-  else if (ds.cf === "auto") busyBtn(t, async () => { await sh(`${q(CF())} --set ${q(k)} automate=${c.automate ? "off" : "on"}`); await loadCards(); });
+  else if (ds.cf === "auto") { const on = !c.automate; optimistic(`cf:${k}`, () => { c.automate = on; }, async () => { const r = await sh(`${q(CF())} --set ${q(k)} automate=${on ? "on" : "off"}`); if (r.code) say(`Couldn't change Automate for #${k}`, true); else loadCards(); return !r.code; }, () => { c.automate = !on; }, renderCards); }
   else if (["smode", "sadd", "sdel"].includes(ds.act)) cfEdit(k, c, t);
   else if (ds.cf === "forget") busyBtn(t, async () => { await sh(`${q(CF())} --forget ${q(k)}`); say(`Stopped watching #${k}. Its branch and worktree stay.`); await loadCards(); });
 });
@@ -4204,13 +4629,14 @@ const SN_TONE = { P1: "bad", P2: "warn", P3: "", P4: "" };
 // the priorities Auto-fix takes: "autofix_p", else the older autofix (P1) / autofix_p2 (P2) switches (as sentry-issues.py's auto_ps)
 const snAutoPs = (c = SENTRY || {}) => Array.isArray(c.autofix_p) ? c.autofix_p : [c.autofix && "P1", c.autofix_p2 && "P2"].filter(Boolean);
 // an issue's fix session: its record in sentry-autofix.json (i.fix) joined with its launch-queue item
-const SN_FIX = { queued: ["Queued", ""], working: ["Fixing", "run"], done: ["Done", "ok"], failed: ["Failed", "bad"], unstarted: ["Not started", "warn"] };
+const SN_FIX = { card: ["Has a card", ""], queued: ["Queued", ""], working: ["Fixing", "run"], done: ["Done", "ok"], failed: ["Failed", "bad"], unstarted: ["Not started", "warn"] };
 function snFixOf(i) {
   const f = i.fix; if (!f) return null;
+  if (f.by === "card") return { ...f, state: "card" }; // a Trello card for it already existed (another developer's Mac, or by hand)
   const it = qState && [...qState.items, ...qState.done].find((x) => x.id === f.queue);
   return { ...f, it, state: !it ? "done" : !it.started ? "queued" : !it.ended ? "working" : it.state === "failed" ? "failed" : it.state === "not started" ? "unstarted" : "done" };
 }
-const snFixCell = (x) => !x ? "" : `<button class="snfx" data-sn="session" title="Open its Claude session">${st(...SN_FIX[x.state])}<small>${x.by === "hand" ? "By hand" : "Auto"} · ${ago(x.at * 1000)}</small></button>`;
+const snFixCell = (x) => !x ? "" : `<button class="snfx" data-sn="session" title="Open its Claude session">${st(...SN_FIX[x.state])}<small>${x.by === "hand" ? "By hand" : x.by === "card" ? "On Trello" : "Auto"} · ${ago(x.at * 1000)}</small></button>`;
 async function loadSentry() {
   if (!SENTRY) return;
   snAt = Date.now();
@@ -4243,7 +4669,7 @@ function renderSentry() {
         <td class="num">${i.users}</td><td class="num">${i.events}</td><td>${snFixCell(x)}</td><td class="tm">${ago(i.last * 1000)}</td><td class="tm">${ago(i.first * 1000)}</td></tr>
         ${open ? `<tr class="dx"><td colspan="6"><dl class="dl"><dt>Priority</dt><dd>${st(snP(i), SN_TONE[snP(i)])} ${i.p ? esc(i.why || "") : `from the score (${i.score}): users, events, how recent${i.unhandled ? ", unhandled" : ""}`}</dd>
           <dt>Level</dt><dd>${esc(i.level || "—")}${i.unhandled ? ", unhandled" : ""}</dd>
-          ${x ? `<dt>Fix</dt><dd>${st(...SN_FIX[x.state])} · ${x.by === "hand" ? "started by hand" : `Auto-fix ${esc(snP(i))}`}, ${ago(x.at * 1000)}${x.state === "queued" ? ", waiting for a slot" : ` · <a href="#" data-sn="session">Open session</a>`}</dd>` : ""}</dl>
+          ${x ? `<dt>Fix</dt><dd>${st(...SN_FIX[x.state])} · ${x.by === "hand" ? "started by hand" : x.by === "card" ? `card #${esc(x.card)} already existed, so Auto-fix left it` : `Auto-fix ${esc(snP(i))}`}, ${ago(x.at * 1000)}${x.state === "queued" ? ", waiting for a slot" : ` · <a href="#" data-sn="session">${x.state === "card" ? "Open card" : "Open session"}</a>`}</dd>` : ""}</dl>
           <div class="jbtns"><button class="sm" data-sn="open">Open in Sentry</button><span style="flex:1"></span>
             <button class="sm" data-sn="auto" title="An unattended session now, the same as Auto-fix: Trello card, branch with Automate on, PR. Costs Claude tokens.">${x ? "Auto-fix again" : "Auto-fix now"}</button>
             <span class="sline"><button class="sm go" data-sn="fix" title="A chat that diagnoses it, asks before creating the Trello card, then makes the branch, fixes it and opens a PR.">Fix with Claude</button><select class="sin cfrun" id="sn-run" aria-label="Fix with Claude in">${Object.entries({ app: "in Claude app", terminal: "in Terminal" }).map(([v, t]) => `<option value="${v}" ${run === v ? "selected" : ""}>${t}</option>`).join("")}</select></span></div></td></tr>` : ""}`;
@@ -4268,6 +4694,7 @@ $("sentry").addEventListener("click", (e) => {
     await loadSentry();
   });
   else if (t.dataset.sn === "open" && i && https(i.url)) sh(`open ${q(i.url)}`);
+  else if (t.dataset.sn === "session" && i && i.fix?.by === "card") sh(`open ${q(`https://trello.com/c/${i.fix.card}`)}`);
   else if (t.dataset.sn === "session" && i) snSession(snFixOf(i));
   else if (t.dataset.sn === "fix" && i) busyBtn(t, () => snFix(i, store.get("pc-sn-run") || "app"));
   else if (t.dataset.sn === "auto" && i) busyBtn(t, () => snFix(i, "background"));

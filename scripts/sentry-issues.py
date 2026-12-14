@@ -39,6 +39,10 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import notchdb  # noqa: E402  logs, notifications and Claude usage, in dev-notch.db
+
 HOME = Path.home()
 STATE = HOME / "Library/Application Support/dev-notch"
 RANKS = STATE / "sentry-rank.json"
@@ -142,6 +146,8 @@ def api(path, tok=None, **params):
         raise
 
 
+
+
 def login_start():
     cid = cfg().get("client_id")
     if not cid:
@@ -218,7 +224,7 @@ def issues():
         out.append({"id": i["id"], "short": i.get("shortId"), "title": i.get("title"), "culprit": i.get("culprit") or "", "url": i.get("permalink"),
                     "level": i.get("level"), "unhandled": bool(i.get("isUnhandled")), "users": users, "events": events,
                     "last": int(last), "first": int(first), "score": sc, "auto": auto_priority(sc), "p": r.get("p"), "why": r.get("why"),
-                    "fix": fx.get(i["id"])})
+                    "fix": fx.get(i["id"]), "assignee": (i.get("assignedTo") or {}).get("name")})
     out.sort(key=lambda x: -x["score"])
     return {"issues": out, "ranked_at": ranks.get("at"), "org": c.get("org"), "project": c.get("project")}
 
@@ -257,6 +263,7 @@ def rank(daily=False, use_tools=True):
         cmd += ["--mcp-config", json.dumps({"mcpServers": {"sentry": {"type": "http", "url": MCP_URL}}}), "--max-budget-usd", RANK_BUDGET,
                 "--allowedTools", *(f"mcp__sentry__{t}" for t in RANK_TOOLS)]
     r = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=600)
+    notchdb.usage("sentry-rank", "rank with tools" if tools else "rank", r.stdout)
     try:
         out = json.loads(r.stdout)
         got = out.get("structured_output") or json.loads(out.get("result") or "{}")
@@ -315,11 +322,30 @@ def queue_fix(c, i, runner="background", by="auto"):
         o = {}
     if not o.get("id"):  # not recorded: the next run tries again
         fail(f"couldn't queue {i['short']}: {o.get('error') or (r.stderr or r.stdout).strip()[-200:]}")
+    keep_fix(i, {"queue": o["id"], "by": by, "runner": runner})
+    return o
+
+
+def keep_fix(i, rec):
     done = fixes()
-    done[i["id"]] = {"at": int(time.time()), "short": i["short"], "queue": o["id"], "by": by, "runner": runner}
+    done[i["id"]] = {"at": int(time.time()), "short": i["short"], **rec}
     STATE.mkdir(parents=True, exist_ok=True)
     AUTOFIX.write_text(json.dumps(done))
-    return o
+
+
+def card_for(i):
+    """Another developer's Mac may have made the card already (several developers, Dec 2026): an open Trello card naming the issue's
+    short id, which the sentry-fix skill puts on the card. None when there's none; raises when Trello can't be asked."""
+    r = subprocess.run([str(Path(__file__).resolve().parent / "card-flow.py"), "--find-card", i["short"]], capture_output=True, text=True, timeout=60)
+    cards = json.loads(r.stdout or "{}").get("cards")
+    if cards is None:
+        raise RuntimeError((r.stderr or r.stdout).strip()[-200:] or "no answer")
+    return cards[0] if cards else None
+
+
+def autofix_takes(i, wanted, done, mine):
+    """Auto-fix takes an issue at a wanted priority, not fixed before, and unassigned or assigned to me: someone else owns the rest."""
+    return (i["p"] or i["auto"]) in wanted and i["id"] not in done and (not i.get("assignee") or i["id"] in mine)
 
 
 def autofix():
@@ -328,11 +354,24 @@ def autofix():
     if not wanted:
         return {"skipped": "autofix is off", "queued": []}
     done = fixes()
-    todo = sorted((i for i in issues()["issues"] if (i["p"] or i["auto"]) in wanted and i["id"] not in done),
-                  key=lambda i: i["p"] or i["auto"])[:AUTOFIX_MAX]  # P1 first
+    # shortcut: my newest 100 assigned issues only; past that one of mine is skipped, never someone else's taken
+    mine = {i["id"] for i in api(f"projects/{c['org']}/{c['project']}/issues/", query="is:unresolved assigned:me", statsPeriod="14d", limit=100)}
+    todo = sorted((i for i in issues()["issues"] if autofix_takes(i, wanted, done, mine)), key=lambda i: i["p"] or i["auto"])  # P1 first
+    queued, elsewhere = [], []
     for i in todo:
+        if len(queued) >= AUTOFIX_MAX:
+            break
+        try:
+            card = card_for(i)
+        except Exception as e:  # Trello unreachable: try again next run rather than risk a second card
+            return {"queued": queued, "error": f"couldn't check Trello for {i['short']}: {e}"}
+        if card:
+            keep_fix(i, {"by": "card", "card": card})
+            elsewhere.append(i["short"])
+            continue
         queue_fix(c, i)
-    return {"queued": [i["short"] for i in todo]}
+        queued.append(i["short"])
+    return {"queued": queued, **({"has_card": elsewhere} if elsewhere else {})}
 
 
 def fix_one(iid, runner):
@@ -400,13 +439,32 @@ def test():
     assert auto_ps({"autofix": True, "autofix_p2": True}) == {"P1", "P2"} and auto_ps({"autofix": True, "autofix_p": ["P3"]}) == {"P3"} and auto_ps({}) == set()
     assert "Labels: Sentry, Backend." in autofix_prompt({"repo": "/r", "labels": ["Sentry", "Backend"]}, {**{"short": "W", "url": "u", "title": "T", "users": 1, "events": 1, "first": 0, "last": 0}}, b)
     assert mcp_state("  Status: ✔ Connected", 0) == "connected" and mcp_state("  Status: ! Needs authentication", 0) == "needs-auth"
+    free, mine, theirs = ({"id": n, "p": "P1", "auto": "P1", "assignee": a} for n, a in (("1", None), ("2", "Me"), ("3", "Meryem")))
+    assert autofix_takes(free, {"P1"}, {}, {"2"}) and autofix_takes(mine, {"P1"}, {}, {"2"}) and not autofix_takes(theirs, {"P1"}, {}, {"2"})
+    assert not autofix_takes(free, {"P1"}, {"1": {}}, set()) and not autofix_takes(free, {"P2"}, {}, set())
     assert mcp_state('No MCP server found with name: "sentry"', 1) == "missing"
+    # auto-fix leaves an issue that already has a card (another Mac's), and stops when Trello can't be asked
+    import tempfile
+    g, kept, queued = globals(), {}, []
+    old = {k: g[k] for k in ("cfg", "api", "issues", "fixes", "keep_fix", "queue_fix", "card_for")}
+    iss = [{"id": str(n), "short": f"S-{n}", "p": "P1", "auto": "P1"} for n in range(3)]
+    g.update(cfg=lambda: {"org": "o", "project": "p", "autofix_p": ["P1"]}, api=lambda *a, **k: [], issues=lambda: {"issues": iss}, fixes=lambda: {},
+             keep_fix=lambda i, rec: kept.update({i["short"]: rec}), queue_fix=lambda c, i: queued.append(i["short"]),
+             card_for=lambda i: "abcdEFGH" if i["short"] == "S-0" else None)
+    try:
+        assert auto_ps(g["cfg"]()) == {"P1"}
+        assert autofix() == {"queued": ["S-1", "S-2"], "has_card": ["S-0"]} and kept == {"S-0": {"by": "card", "card": "abcdEFGH"}}, (kept, queued)
+        g["card_for"] = lambda i: (_ for _ in ()).throw(RuntimeError("down"))
+        assert autofix()["error"].startswith("couldn't check Trello")
+    finally:
+        g.update(old)
     print("ok")
 
 
 if __name__ == "__main__":
     if (job := os.environ.get("XPC_SERVICE_NAME", "")).count(".") and not job.startswith("application."):  # run by launchd: a heartbeat for Jobs' Last run (logs change only when there's news)
         (beats := Path.home() / "Library/Application Support/dev-notch/beats").mkdir(parents=True, exist_ok=True); (beats / job).touch()
+    notchdb.capture()  # under launchd its output goes to job_log
     try:
         if "--test" in sys.argv:
             test()

@@ -18,6 +18,7 @@ You run with nobody watching. When the work needs an answer only a person has (a
 1. Read `.card-flow/slack.md`. It names the channel and the people you may ask, each with their Slack ID and title. When it says there is no channel, the questions go straight to Enes in Dev Notch, not Slack: leave `to` empty.
 2. Split the questions to the smallest ones a person can answer in a line: one fact or one choice each. Offer the options you see (`A mı B mi?`) when there are any.
 3. Send each question to the one person whose role fits it, using the IDs in `slack.md` only. Don't invent IDs. Nobody fits: leave `to` empty.
+   Questions about this session itself (a tool, permission or access you lack, how you were started) and anything only the person who runs Dev Notch can answer go to their ID, the one `slack.md` marks: card-flow keeps those out of the channel and asks them privately in Dev Notch. Don't send them to the team.
 4. Write them in Turkish, plain and short, with no code unless a name is the question.
 5. Write `.card-flow/questions.json`, exactly this shape:
 

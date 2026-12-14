@@ -8,13 +8,17 @@ Claude. It talks to OpenSEO's MCP server (https://app.openseo.so/mcp) over HTTP 
   --card ID           reads {types: [issueType]} on stdin and makes one Trello card for that audit (card-flow.py --new-card):
                       a checklist per issue type with a line per page, so card-flow's fix rounds can work through it.
                       Prints {short, url}; the card is remembered under the audit (openseo-cards.json)
+  --card ID --fix     the same card, then hands it to card-flow with Automate on: a branch and worktree in config "repo"
+                      (card-flow.py --start), and its card-task session right away (--task), unattended, which fixes the
+                      issues and opens the PR into the repo's base branch. card-flow then answers the PR's review comments
+                      and runs fix rounds when the card turns Not Approved, as for any automated card. Costs Claude tokens
   --projects          your OpenSEO projects, for Settings
   --key               reads an API key on stdin, checks it, and keeps it in Keychain
   --logout            forgets the key
   --test              self-check
 
 config.json "openseo": {"project": "<project id>", "url": "https://example.com/", "max_pages": 50, "exclude": ["/blog/"],
-"list": "Sprint", "labels": ["SEO"]}. The key: OpenSEO > Settings > API keys; it lives in Keychain (service dev-notch-openseo,
+"list": "Sprint", "labels": ["SEO"], "repo": "~/Developer/site"}. The key: OpenSEO > Settings > API keys; it lives in Keychain (service dev-notch-openseo,
 account key) and reaches `security` on stdin.
 """
 import json
@@ -222,9 +226,25 @@ def card_spec(a, groups, link, c):
             "labels": c.get("labels") or ["SEO"], "url": link, "url_name": "OpenSEO audit", "checklists": checklists}
 
 
-def card(aid, types):
+def card_flow(*args, stdin=None, timeout=180):
+    r = subprocess.run([sys.executable, "-I", str(Path(__file__).with_name("card-flow.py")), *args], input=stdin, capture_output=True, text=True, timeout=timeout)
+    try:
+        return json.loads(r.stdout)
+    except ValueError:
+        return {"error": (r.stderr or r.stdout).strip()[-200:] or "card-flow.py gave no answer"}
+
+
+def fix_repo():
+    repo = Path(os.path.expanduser(cfg().get("repo") or ""))
+    if not cfg().get("repo") or not (repo / ".git").exists():
+        fail("no-repo")
+    return repo
+
+
+def card(aid, types, fix=False):
     if not types:
         fail("pick at least one issue")
+    repo = fix_repo() if fix else None  # before the card, so a missing repo doesn't leave a card nobody works on
     o = audit(aid)
     a = o["audit"] or fail("no such audit")
     if a.get("status") != "completed":
@@ -232,16 +252,18 @@ def card(aid, types):
     groups = [g for g in o["groups"] if g["type"] in types]
     if not groups:
         fail("those issues aren't in this audit")
-    r = subprocess.run([sys.executable, "-I", str(Path(__file__).with_name("card-flow.py")), "--new-card"],
-                       input=json.dumps(card_spec(a, groups, o.get("link"), cfg())), capture_output=True, text=True, timeout=180)
-    try:
-        made = json.loads(r.stdout)
-    except ValueError:
-        fail((r.stderr or r.stdout).strip()[-200:] or "card-flow.py gave no answer")
+    spec = card_spec(a, groups, o.get("link"), cfg())
+    made = card_flow("--new-card", stdin=json.dumps(spec))
     if made.get("error"):
         fail(made["error"])
+    rec = {"short": made["short"], "url": made["url"], "at": int(time.time()), "types": [g["type"] for g in groups]}
+    if repo:  # the card is made either way; a failed hand-off is reported with it, and Claude > Tasks can start it by hand
+        st = card_flow("--start", made["short"], "--repo", str(repo), "--title", spec["name"], "--automate", "--runner", "background", timeout=300)
+        t = card_flow("--task", made["short"], timeout=120) if st.get("ok") else {}
+        rec.update(fix=True, branch=st.get("branch"))
+        made.update(branch=st.get("branch"), fix_error=st.get("error") or t.get("error"))
     cards = load_cards()
-    cards.setdefault(aid, []).append({"short": made["short"], "url": made["url"], "at": int(time.time()), "types": [g["type"] for g in groups]})
+    cards.setdefault(aid, []).append(rec)
     STATE.mkdir(parents=True, exist_ok=True)
     CARDS.write_text(json.dumps(cards, indent=1))
     return made
@@ -263,7 +285,44 @@ def test():
     assert len(sb["checklists"][0]["items"]) == CARD_URLS and "3 more in the audit" in sb["desc"] and sb["list"] == "Backlog" and sb["labels"] == ["Web"], sb
     assert sse_message('event: message\ndata: {"jsonrpc":"2.0","id":2,"result":{"a":1}}\n\n', 2) == {"jsonrpc": "2.0", "id": 2, "result": {"a": 1}}
     assert sse_message("data: {}\n", 2) is None
+    test_fix()
     print("ok")
+
+
+def test_fix():
+    """--card --fix: the card, then card-flow --start with Automate on in config "repo", then --task; recorded with fix."""
+    import contextlib
+    import io
+    import tempfile
+    g = globals()
+    keep_g = {k: g[k] for k in ("audit", "card_flow", "cfg", "CARDS", "STATE")}
+    with tempfile.TemporaryDirectory() as d:
+        (Path(d) / "site/.git").mkdir(parents=True)
+        calls = []
+        g["STATE"], g["CARDS"] = Path(d), Path(d) / "cards.json"
+        g["cfg"] = lambda: {"repo": f"{d}/site"}
+        g["audit"] = lambda aid: {"audit": {"status": "completed", "startUrl": "https://x/"}, "link": None,
+                                  "groups": group([{"severity": "critical", "issueType": "broken-page", "title": "Broken page", "url": "https://x/b"}])}
+        g["card_flow"] = lambda *a, **k: calls.append(a) or ({"short": "AbCd1234", "url": "u"} if a[0] == "--new-card" else {"ok": True, "branch": "#AbCd1234-fix-seo"})
+        try:
+            r = card("a1", ["broken-page"], fix=True)
+            assert [c[0] for c in calls] == ["--new-card", "--start", "--task"], calls
+            assert calls[1] == ("--start", "AbCd1234", "--repo", f"{d}/site", "--title", "SEO: 1 issue on x/", "--automate", "--runner", "background"), calls[1]
+            assert r["branch"] == "#AbCd1234-fix-seo" and not r["fix_error"], r
+            assert json.loads(g["CARDS"].read_text())["a1"][0]["fix"] is True
+            calls.clear()
+            card("a1", ["broken-page"])
+            assert [c[0] for c in calls] == ["--new-card"], calls
+            g["cfg"] = lambda: {}
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    card("a1", ["broken-page"], fix=True)
+                raise AssertionError("no repo should fail")
+            except SystemExit:
+                pass
+            assert len(calls) == 1, calls  # no second card without a repo
+        finally:
+            g.update(keep_g)
 
 
 if __name__ == "__main__":
@@ -287,7 +346,7 @@ if __name__ == "__main__":
             i = a.index("--run")
             print(json.dumps(run(a[i + 1] if len(a) > i + 1 and not a[i + 1].startswith("--") else None)))
         elif "--card" in a:
-            print(json.dumps(card(a[a.index("--card") + 1], json.loads(sys.stdin.read() or "{}").get("types") or [])))
+            print(json.dumps(card(a[a.index("--card") + 1], json.loads(sys.stdin.read() or "{}").get("types") or [], "--fix" in a)))
         elif "--audit" in a:
             i = a.index("--audit")
             print(json.dumps(audit(a[i + 1] if len(a) > i + 1 else None), ensure_ascii=False))

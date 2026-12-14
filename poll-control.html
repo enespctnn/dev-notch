@@ -587,7 +587,7 @@ button,a,.chip,.qo,.ni,.rc,.crow,.pchip,.ic,.ib,.vswb,.t tr.r>td,.t th[data-sort
 :root:is(.open,.window)[data-v=seo] #notch,#settings [data-theme=seo]{--bg:#151a1f;--ink:#e9edf1;--mute:#a9b3be;--dim:#58626d;--line:#ffffff17;--card:#ffffff08;--card2:#ffffff10;--acc:#2f6ee5;--sb:#5e9af866;--sbh:#5e9af8;--on:#5fd09a;--bad:#ff8a80;--warn:#f2a651;--r:9px;font-family:"Instrument Sans",-apple-system,"SF Pro Text",sans-serif}
 [data-v=seo] #seo :has(> table.t){border:1px solid var(--line);border-radius:14px;background:#ffffff08;box-shadow:inset 0 1px 0 #ffffff29}[data-v=seo] #seo .t tr.gh th{background:#192028}
 [data-v=seo] #seo .go,[data-v=seo] .tab[aria-selected=true]{background:var(--acc);color:#fff}[data-v=seo] #seo .go:is(:hover,.hov){background:#4a86f0}[data-v=seo] #seo a{color:#86b4ff}
-#seo .sesel{width:22px}#seo .sesel .ob{min-height:0;padding:0}#seo .sepg{margin:4px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:2px;font-size:11.5px}#seo .sepg li{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#seo .sepg small{color:var(--mute)}
+#seo .sesel{width:22px}#seo .sesel .ob{min-height:0;padding:0}#seo .sepg{margin:4px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:2px;font-size:11.5px}#seo .sepg li{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#seo .sepg small,#seo td:not(.x) small{color:var(--mute);font-size:11px}
 #seo .senew{display:flex;gap:6px;flex-wrap:wrap;align-items:center}#seo .senew .sin{flex:1;min-width:160px}#seo .senew input[type=number]{flex:none;width:72px;min-width:0}
 :root[data-v=settings][data-sv=seo] .sst[aria-selected=true]{background:#2f6ee533}
 :root:is(.open,.window)[data-v=music] #notch,#settings [data-theme=music]{--bg:#121212;--ink:#fff;--mute:#ffffffb3;--dim:#ffffff66;--line:#ffffff1a;--card:#0000004d;--card2:#ffffff1f;--sb:#ffffff4d;--sbh:#ffffffb3;--on:#1ed760}
@@ -826,11 +826,12 @@ button,a,.chip,.qo,.ni,.rc,.crow,.pchip,.ic,.ib,.vswb,.t tr.r>td,.t th[data-sort
         <details class="srow sntok"><summary class="meta">Use an auth token instead</summary><span class="sline"><input id="sn-tok" class="sin" type="password" placeholder="sntrys_… with org:read, project:read, event:read" aria-label="Sentry auth token" autocomplete="off"><button class="sm" id="sn-tsave">Save token</button></span></details>
       </div>
       <div class="card set" data-sp="seo" data-theme="seo" hidden>
-        <div class="srow"><div><div class="name">OpenSEO</div><div class="meta">The OpenSEO tab runs site audits on one OpenSEO project and turns the issues you pick into one Trello card. Crawling and reading the results use no OpenSEO credits and no Claude.</div></div></div>
+        <div class="srow"><div><div class="name">OpenSEO</div><div class="meta">The OpenSEO tab runs site audits on one OpenSEO project and turns the issues you pick into one Trello card, or a card that Claude fixes and opens a PR for. Crawling and reading the results use no OpenSEO credits and no Claude; Fix with Claude costs Claude tokens.</div></div></div>
         <div class="srow tabtog" data-tabsec="seo"></div>
         <div class="srow"><div><div class="name">API key</div><div class="meta" id="se-who">Once: OpenSEO > Settings > API keys > Create. It stays in your Keychain.</div></div><span class="sline"><input id="se-key" class="sin" type="password" placeholder="oseo_…" aria-label="OpenSEO API key" autocomplete="off" spellcheck="false"><button class="sm go" id="se-ksave">Save key</button><button class="sm rm" id="se-out" hidden>Remove</button></span></div>
         <div class="srow"><div><div class="name">Project</div><div class="meta">The OpenSEO project whose audits the tab shows.</div></div><select id="se-proj" class="sin" aria-label="OpenSEO project"></select></div>
         <div class="srow"><div><div class="name">Start URL</div><div class="meta">Where New audit starts crawling; a path keeps it inside that folder.</div></div><span class="sline"><input id="se-url" class="sin" placeholder="https://example.com/" aria-label="Start URL" spellcheck="false"><input id="se-max" class="sin" type="number" min="10" max="10000" step="10" style="width:90px" placeholder="50" aria-label="Max pages"></span></div>
+        <div class="srow"><div><div class="name">Repo</div><div class="meta">The site's repo: Fix with Claude makes the card's branch here and opens the PR into its base branch.</div></div><select id="se-repo" class="sin" aria-label="Repo"></select></div>
         <div class="srow col"><div><div class="name">Exclude paths</div><div class="meta">One per line, up to 20, matched like robots.txt Disallow: <code>/blog/</code>, <code>/*?sort=</code>.</div></div><textarea id="se-ex" class="sin" rows="3" spellcheck="false" aria-label="Exclude paths"></textarea></div>
         <div class="srow"><div><div class="name">Card</div><div class="meta">The Trello list the card goes to, and its labels (comma separated). Needs Trello signed in.</div></div><span class="sline"><input id="se-tlist" class="sin" style="width:120px" placeholder="Sprint" aria-label="Trello list" spellcheck="false"><input id="se-labels" class="sin" style="width:120px" placeholder="SEO" aria-label="Labels" spellcheck="false"></span></div>
         <div class="srow"><span></span><button class="sm go" id="se-save">Save</button></div>
@@ -5252,7 +5253,8 @@ function renderSeo() {
       : a.status !== "completed" ? `${st(a.status === "refused" ? "Refused" : "Failed", "bad")} ${esc(seShort(a.startUrl))}`
       : `<b>${d.total ?? 0}</b> issues on <b>${a.pagesCrawled}</b> pages of ${esc(seShort(a.startUrl))} · ${ago(a.completedAt)}`}</span><span class="sp"></span>${pick}
     ${https(d.link) ? `<button class="sm" data-se="open">Open in OpenSEO</button>` : ""}<button class="sm" data-se="new" aria-expanded="${seNew}">New audit</button>
-    ${groups.length ? `<button class="sm go" data-se="card" ${picked ? "" : "disabled"} title="One Trello card: a checklist per ticked issue, a line per page">Create card${picked ? ` (${picked})` : ""}</button>` : ""}`;
+    ${groups.length ? `<button class="sm" data-se="card" ${picked ? "" : "disabled"} title="One Trello card: a checklist per ticked issue, a line per page">Create card${picked ? ` (${picked})` : ""}</button>
+      <button class="sm go" data-se="fix" ${picked ? "" : "disabled"} title="The same card, then a branch with Automate on and an unattended Claude session that fixes the ticked issues and opens a PR. Costs Claude tokens.">Fix with Claude</button>` : ""}`;
   $("se-new").html = seNew ? `<form class="senew" id="se-newf"><input class="sin" id="se-nurl" value="${esc(SEO.url || "")}" placeholder="https://example.com/" aria-label="Start URL" spellcheck="false"><button class="sm" type="button" data-se="cancel">Cancel</button><button class="sm go">Start audit</button></form>` : "";
   fbar("se-bar", "seo", `${fq("seo")}${fsel("seo", "sev", "Any severity", SE_SEV)}${fchk("seo", "nocard", "Not on a card")}`, groups.length);
   const list = sorted("seo", groups.filter((g) => found("seo", g.title, g.type, ...g.pages.map((x) => x.url)) && (!f.sev || g.severity === f.sev) && (!f.nocard || !seCardsOf(g.type).length)),
@@ -5262,7 +5264,7 @@ function renderSeo() {
     : `<table class="t"><thead><tr><th class="sesel"></th>${th("seo", "title", "Issue")}${th("seo", "pages", "Pages", "num")}<th>Card</th></tr></thead>${grouped("seo", list, (g) => g.severity, SE_SEV, 4, (g) => {
       const open = seOpen === g.type, cs = seCardsOf(g.type);
       return `<tr class="r${open ? " on" : ""}" data-se-id="${esc(g.type)}" aria-expanded="${open}"><td class="sesel">${ob("c", `data-se-pick="${esc(g.type)}" aria-label="Put ${esc(g.title)} on the card"`, seSel?.types.has(g.type), "")}</td>
-        <td class="x">${esc(g.title)}<small>${esc(g.type)}</small></td><td class="num">${g.pages.length}</td><td>${cs.map((c) => `<a href="#" data-se-go="${esc(c.url)}">#${esc(c.short)}</a>`).join(" ")}</td></tr>
+        <td class="x">${esc(g.title)}<small>${esc(g.type)}</small></td><td class="num">${g.pages.length}</td><td>${cs.map((c) => `<a href="#" data-se-go="${esc(c.url)}"${c.fix ? ' title="Claude fixes it and opens the PR: follow it in Claude > Tasks"' : ""}>#${esc(c.short)}</a>${c.fix ? " <small>PR by Claude</small>" : ""}`).join(" ")}</td></tr>
         ${open ? `<tr class="dx"><td colspan="4"><dl class="dl"><dt>Severity</dt><dd>${st(SE_SEV.find(([k]) => k === g.severity)?.[1] || g.severity, SE_TONE[g.severity])}</dd><dt>How to fix</dt><dd>${esc(g.how || "—")}</dd>
           <dt>Pages</dt><dd><ul class="sepg">${g.pages.slice(0, 20).map((x) => `<li><a href="#" data-se-go="${esc(x.url)}">${esc(seShort(x.url))}</a>${seDetail(x.details) ? ` <small>${esc(seDetail(x.details))}</small>` : ""}</li>`).join("")}${g.pages.length > 20 ? `<li><small>and ${g.pages.length - 20} more in OpenSEO</small></li>` : ""}</ul></dd></dl></td></tr>` : ""}`;
     })}</table>`;
@@ -5279,7 +5281,7 @@ $("seo").addEventListener("click", (e) => {
   if (k === "settings") { showView("settings"); showSetTab("seo"); }
   else if (k === "open" && https(seData?.link)) sh(`open ${q(seData.link)}`);
   else if (k === "new" || k === "cancel") { seNew = k === "new" && !seNew; renderSeo(); if (seNew) $("se-nurl")?.focus(); }
-  else if (k === "card") busyBtn(t, seCard);
+  else if (k === "card" || k === "fix") busyBtn(t, () => seCard(k === "fix"));
 });
 $("seo").addEventListener("change", (e) => { if (e.target.id === "se-aud") { seAid = e.target.value === seData?.audits?.[0]?.id ? "" : e.target.value; seOpen = ""; loadSeo(); } });
 $("seo").addEventListener("submit", (e) => { if (e.target.id !== "se-newf") return; e.preventDefault(); busyBtn(e.target.querySelector(".go"), seRun); });
@@ -5289,21 +5291,28 @@ async function seRun() {
   if (o.error) return say(`Couldn't start the audit: ${SE_ERR[o.error] || o.error}`, true);
   seNew = false; seAid = ""; say("Audit started: a 50-page crawl takes about a minute"); await loadSeo();
 }
-// Create card: the ticked issue types of the audit on screen, one card (Trello list and labels from Settings > OpenSEO)
-async function seCard() {
+// Create card: the ticked issue types of the audit on screen, one card (Trello list and labels from Settings > OpenSEO).
+// Fix with Claude: the same card, handed to card-flow with Automate on (branch in the repo from Settings, task session at once), which opens the PR
+async function seCard(fix) {
   const types = [...(seSel?.types || [])], a = seData?.audit;
   if (!types.length || !a) return;
   if (!CFG.trello?.board) return say("Sign in with Trello and pick a board in Settings > Trello first", true);
-  say("Making the Trello card…");
-  const o = snJson(await sh(`printf %s ${q(JSON.stringify({ types }))} | ${q(SE())} --card ${q(a.id)}`, 240000));
-  if (o.error) return say(`Couldn't make the card: ${o.error === "no-credentials" ? "sign in with Trello in Settings > Trello" : o.error}`, true);
-  const miss = o.missing_labels || [];
-  say(`Card #${o.short} made${miss.length ? `, without the label${miss.length > 1 ? "s" : ""} ${miss.join(", ")}: not on the board` : ""}`, !!miss.length);
+  if (fix && !SEO.repo) return say("Pick the site's repo in Settings > OpenSEO first", true);
+  say(fix ? "Making the card and its branch…" : "Making the Trello card…");
+  const o = snJson(await sh(`printf %s ${q(JSON.stringify({ types }))} | ${q(SE())} --card ${q(a.id)}${fix ? " --fix" : ""}`, 600000));
+  if (o.error) return say(`Couldn't make the card: ${o.error === "no-credentials" ? "sign in with Trello in Settings > Trello" : o.error === "no-repo" ? "pick the site's repo in Settings > OpenSEO" : o.error}`, true);
+  const miss = o.missing_labels || [], noLabel = miss.length ? `, without the label${miss.length > 1 ? "s" : ""} ${miss.join(", ")}: not on the board` : "";
+  if (fix && o.fix_error) say(`Card #${o.short} made, but Claude couldn't start on it: ${o.fix_error}. Start it from Claude > Tasks.`, true);
+  else if (fix) say(`Card #${o.short} made${noLabel}. Claude is fixing it on ${o.branch} and opens the PR: follow it in Claude > Tasks`);
+  else say(`Card #${o.short} made${noLabel}`, !!miss.length);
   seSel.types.clear(); await loadSeo();
+  if (fix) loadCards();
 }
 // Settings > OpenSEO
 async function loadSeoSettings() {
   const c = CFG.openseo || {};
+  const rs = (await sh(`ls -d ${q(PROJ)}/*/.git 2>/dev/null`)).out.split("\n").filter(Boolean).map((x) => x.replace(/\/\.git$/, ""));
+  $("se-repo").innerHTML = `<option value="">Pick a repo</option>` + rs.map((x) => `<option value="${esc(x)}" ${exHome(c.repo || "") === x ? "selected" : ""}>${esc(x.split("/").pop())}</option>`).join("");
   $("se-url").value = c.url || ""; $("se-max").value = c.max_pages || ""; $("se-ex").value = (c.exclude || []).join("\n"); $("se-tlist").value = c.list || ""; $("se-labels").value = (c.labels || []).join(", ");
   const has = (await sh("security find-generic-password -s dev-notch-openseo -a key >/dev/null 2>&1 && echo y")).out.trim() === "y";
   $("se-out").hidden = !has; $("se-who").textContent = has ? "Saved in your Keychain." : "Once: OpenSEO > Settings > API keys > Create. It stays in your Keychain.";
@@ -5328,7 +5337,7 @@ $("se-save").onclick = () => busyBtn($("se-save"), async () => {
   if (max < 10 || max > 10000) return say("Max pages is between 10 and 10,000", true);
   if (exclude.length > 20) return say("At most 20 exclude paths", true);
   CFG.openseo = { ...(CFG.openseo || {}), project: $("se-proj").value, url: $("se-url").value.trim(), max_pages: max, exclude,
-    list: $("se-tlist").value.trim() || undefined, labels: $("se-labels").value.split(",").map((x) => x.trim()).filter(Boolean) };
+    repo: $("se-repo").value.replace(home, "~") || undefined, list: $("se-tlist").value.trim() || undefined, labels: $("se-labels").value.split(",").map((x) => x.trim()).filter(Boolean) };
   await saveConfig(); await loadConfig(); seData = null; seAid = ""; seSel = null; say("OpenSEO saved"); await loadSeoSettings(); loadSeo();
 });
 

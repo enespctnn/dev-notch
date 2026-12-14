@@ -16,10 +16,10 @@ Dev Notch's card-flow job made this worktree on the card's branch (`#<card id>-�
 3. Build it in this worktree, on this branch. Keep the change to what the card asks for.
 4. Run the repo's checks (lint, type check, tests) for what you changed and fix what they flag.
 5. Commit with the repo's commit style, push the branch, and open a PR into the base branch:
-   `gh pr create --base <base> --head <branch> --title "#<card id>: <card title>"`, with a body that links the card, says what changed and how to test it. Follow the repo's PR rules if it has any.
+   `gh pr create --base <base> --head <branch> --title "<type>: #<card id> <summary>"`: `<type>` is `feat`, `fix`, `refactor` or `chore`, and `<summary>` is an imperative English sentence you translate from the card, never its Turkish title pasted (e.g. `feat: #wpcwusvb Replace the TeklifAI launch page image with the redesigned one`). Add `--assignee @me` and labels: run `gh label list` and pick only ones the repo already has (never create one): the type's (`feat` → enhancement, `fix` → bug, `refactor` → refactor, `chore` → chore), plus any that clearly fit, like testing when you added tests or ui for a visual change. Give it a body that links the card, says what changed and how to test it. Follow the repo's PR rules if it has any.
 6. Tell me the PR link and anything a reviewer should look at.
 
-You usually run with nobody watching: don't wait for answers in the session; questions go through the slack-ask skill. Write branch names, commit messages and the PR in English, even when the card is in Turkish (the PR title keeps the card's own title after `#<card id>:`). If you ever need a new branch, name it `#<card id>-<short-english-slug>`.
+You usually run with nobody watching: don't wait for answers in the session; questions go through the slack-ask skill. Write branch names, commit messages, the PR title and body in English, even when the card is in Turkish: translate it, don't paste it. The repo's own git rules (its git skill, AGENTS.md or CLAUDE.md) win where they say more. If you ever need a new branch, name it `#<card id>-<short-english-slug>`.
 
 ## Don't
 

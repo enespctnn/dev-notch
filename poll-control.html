@@ -168,7 +168,7 @@ html:not(.open):not(.window) #pdot,html:not(.open):not(.window) #sum{display:non
 label.frow{cursor:pointer}label.frow input[type=checkbox]{width:15px;height:15px;margin:0;accent-color:var(--acc,var(--on))}
 .frow>.fmsg{flex-basis:100%;margin:0;font-size:11.5px}.fmsg.err{color:var(--bad)}.fmsg.warn{color:var(--warn)}.fmsg.ok{color:var(--mute)}.frow.bad .sin{border-color:var(--bad)}
 .fmsg [data-fix]{color:inherit;text-decoration:underline;cursor:pointer;background:none;padding:0;min-height:0;font:inherit}
-.cb{position:relative;display:block}.t .tact{display:flex;gap:6px;justify-content:flex-end}.mblim label{display:inline-flex;align-items:center;gap:6px;color:var(--mute);font-size:12px}#mb-today:empty{display:none}#mb-today{margin-bottom:12px}.tag.live{color:var(--ok,#2bac76);background:color-mix(in srgb,var(--ok,#2bac76) 16%,transparent);font-size:10.5px;padding:0 6px;border-radius:999px;vertical-align:1px}.mbmadd{margin-top:8px}.t .mbmi{width:100%;min-width:220px}#mb-mem .savebar{margin:8px 0 0!important;position:static}.mbh{margin:4px 2px 8px;font-size:12px;font-weight:600;color:var(--mute)}#mb-pend:not(:empty){margin-bottom:16px}
+.cb{position:relative;display:block}.t .tact{display:flex;gap:6px;justify-content:flex-end}.mblim label{display:inline-flex;align-items:center;gap:6px;color:var(--mute);font-size:12px}#mb-today:empty{display:none}#mb-today{margin-bottom:12px}.tag.live{color:var(--ok,#2bac76);background:color-mix(in srgb,var(--ok,#2bac76) 16%,transparent);font-size:10.5px;padding:0 6px;border-radius:999px;vertical-align:1px}.mbmadd{margin-top:8px}.t .mbmi{width:100%;min-width:220px}#mb-mem .savebar{margin:8px 0 0!important;position:static}.mbbox{margin-bottom:18px}.mbq{margin:0;padding:6px 10px;border-left:2px solid var(--line);color:var(--mute);font-size:12.5px;line-height:1.45;white-space:pre-wrap;word-break:break-word}.mbsact{justify-content:flex-start!important;flex-wrap:wrap;margin-top:4px}.mbsact .sp{flex:1}.mbh{margin:4px 2px 8px;padding:0 2px;font-size:12px;font-weight:600;color:var(--mute)}#mb-pend:not(:empty){margin-bottom:16px}
 .mbrf{display:grid;grid-template-columns:200px 1fr;gap:12px;align-items:start}.mbroles{display:flex;flex-direction:column;gap:6px}
 .mbrole{display:block;text-align:left;width:100%;cursor:pointer;padding:9px 10px;border-radius:var(--r);background:var(--card);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);font:inherit}
 .mbrole:is(:hover,.hov){background:var(--card2)}.mbrole.on{box-shadow:inset 0 0 0 1px var(--acc);background:color-mix(in srgb,var(--acc) 18%,var(--card))}
@@ -3626,7 +3626,7 @@ function mbPermRender() {
   } else right = `<div class="mbmh"><b>${esc(title)} · ${ids.length}</b><button class="sm go" data-mb-addopen>Add members</button></div>
       ${ids.map((id) => { const x = who(id), also = MB_PERMS.filter(([k]) => k !== mbPerm && (P[k] || []).includes(id)).map(([, t]) => `<i>${t}</i>`).join("");
         return `<div class="mbli" data-key="${esc(id)}">${mbAv(id)}<span>${esc(x.name)}${also ? `<span class="also">${also}</span>` : ""}<small>${sub(x)}</small></span>${/^[SC]/.test(id) ? mbStack(mbIds(id), id, x.name, 4) : ""}<button class="sm rm" data-mb-rm="${esc(id)}">Remove</button></div>`; }).join("")}
-      <p class="meta" style="margin:8px 0 0">${ids.length ? "" : "No one yet. "}You always have all four. A person can be in several. A team or channel is read live: whoever joins it gets this too.</p>`;
+      <p class="meta" style="margin:8px 0 0">${ids.length ? "" : "No one yet. "}You always have all of them. A person can be in several. A team or channel is read live: whoever joins it gets this too.</p>`;
   $("mb-perm").html = `<div class="mbrf"><div class="mbroles">${left}</div><div class="mbmem">${right}</div></div>`;
 }
 document.addEventListener("click", (e) => {
@@ -3664,9 +3664,10 @@ async function mbLoad() {
   $("mb-on").setAttribute("aria-checked", !!mbCfg().on); $("mb-every").value = mbEvery();
   const [u, e, l, g] = await Promise.all([mbPeople ? null : sh(`${q(TD())} --users`, 120000), mbEmoji ? null : sh(`${q(TD())} --emoji`, 60000),
     desktop.fs.readFile(`${home}/Library/Application Support/dev-notch/muhobot.json`, "utf8").catch(() => "{}"),
+    mbGroups ? null : sh(`${q(TD())} --groups`, 120000),
+    // these two fill their own state: keep them after g, so the destructuring above stays in step
     sh(`${q(TD())} --about`, 30000).then((r) => { const j = tdJ(r); mbAbout = Array.isArray(j) ? j : []; }),
-    desktop.fs.readFile(`${home}/Library/Application Support/dev-notch/assistant-memory.json`, "utf8").catch(() => "{}").then((t) => { try { mbNotes = JSON.parse(t) || {}; } catch { mbNotes = {}; } }),
-    mbGroups ? null : sh(`${q(TD())} --groups`, 120000)]);
+    desktop.fs.readFile(`${home}/Library/Application Support/dev-notch/assistant-memory.json`, "utf8").catch(() => "{}").then((t) => { try { mbNotes = JSON.parse(t) || {}; } catch { mbNotes = {}; } })]);
   if (g) { const j = tdJ(g); mbGroups = Array.isArray(j) ? j : []; }
   if (u) { const j = tdJ(u); mbPeople = Array.isArray(j) ? j : { error: j.error }; }
   if (e) { const j = tdJ(e); mbEmoji = j.error ? {} : j; }
@@ -3681,19 +3682,14 @@ function mbRender() {
   const memP = mbNotes.pending || [];
   $("n-mb").textContent = mbPend.length + memP.length || "";
   mbMemRender();
-  $("mb-pend").html = (!memP.length ? "" : `<h5 class="mbh">Memory requests</h5><table class="t"><thead><tr><th>Remember</th><th>From</th><th class="tm">When</th><th></th></tr></thead><tbody>${memP.map((x) => `<tr data-key="${esc(x.id)}"><td class="x">${esc(x.text)}</td><td>${esc(x.by)}</td><td class="tm">${ago(x.at * 1000)}</td>
-      <td><span class="tact">${x.link ? `<button class="sm" data-mb-open="${esc(x.link)}">Open in Slack</button>` : ""}<button class="sm go" data-mbm-ok="${esc(x.id)}">Approve</button><button class="sm rm" data-mbm-no="${esc(x.id)}">Reject</button></span></td></tr>`).join("")}</tbody></table>`)
-    + (!mbPend.length ? "" : `<h5 class="mbh">Waiting for you</h5><table class="t"><thead><tr><th>Task request</th><th>From</th><th class="tm">When</th><th></th></tr></thead><tbody>${mbPend.map((x) => `<tr data-key="${esc(x.id)}"><td class="x">${esc(x.task.title)}<small>${esc(x.task.repo)}</small></td><td>${esc(x.entry.name)}</td><td class="tm">${ago(x.entry.at * 1000)}</td>
-      <td><span class="tact"><button class="sm" data-mb-open="${esc(x.link)}">Open in Slack</button><button class="sm go" data-mb-ok="${esc(x.id)}">Approve</button><button class="sm rm" data-mb-no="${esc(x.id)}">Reject</button></span></td></tr>`).join("")}</tbody></table>`);
+  $("mb-pend").html = mbActPend(memP);
   mbPermRender();
   const lim = mbLimits(), used = `Today: ${mbDay.n} of ${lim.daily} answers, ${mbDay.tasks} of ${lim.tasks} task requests`;
   $("mb-used").textContent = `${used}. Past them it waits until tomorrow; Reset lets it go on today.`;
   $("mb-today").innerHTML = `<span>${esc(used)}${mbDay.n >= lim.daily ? " · <b>limit reached</b>" : ""}</span><span class="sp"></span><button class="sm" data-mb-reset>Reset today</button>`;
   if (document.activeElement !== $("mb-daily")) $("mb-daily").value = lim.daily;
   if (document.activeElement !== $("mb-tasks")) $("mb-tasks").value = lim.tasks;
-  $("mb-log").html = !mbLog.length ? `<p class="msg">Nothing yet. Messages that call ${esc(CFG.slack?.nick || "your assistant")} on Slack, its answers and task requests show up here.</p>` : `<h5 class="mbh">Recent</h5><table class="t"><thead><tr><th>Asked</th><th>Status</th><th class="tm">When</th><th></th></tr></thead><tbody>${mbConvs().map(({ x, n }) => `<tr data-key="${esc(x.ts)}"><td class="x">${esc(x.name || x.user)}${Date.now() / 1000 - x.at < 300 && x.state === "answered" ? ` <span class="tag live" title="Replies in this thread for 5 minutes after its last answer need no name">Live</span>` : ""}<small>${n > 1 ? `${n} messages · ` : ""}${esc(x.text)}</small></td>
-      <td>${x.state === "task requested" && !mbPend.some((r) => r.entry?.ts === x.ts) ? st("Requested", "") : st(MB_ST[x.state]?.[0] || x.state, MB_ST[x.state]?.[1] || "")}</td><td class="tm">${ago(x.at * 1000)}</td>
-      <td><span class="tact">${x.card ? `<button class="sm" data-mb-open="${esc(x.card)}">Card</button>` : ""}<button class="sm" data-mb-open="${esc(x.reply || x.link)}">Open in Slack</button></span></td></tr>`).join("")}</tbody></table>`;
+  $("mb-log").html = mbActLog();
 }
 function mbMemRender() {
   $("mb-mem-on").setAttribute("aria-checked", !!mbCfg().memory);
@@ -3740,9 +3736,57 @@ document.addEventListener("click", (e) => {
     await mbLoad(); loadWaits().catch(console.error);
   });
 });
+// Activity (Enes's ask, Dec 2026): two tables, each heading outside its box; a row (or ⋯) opens its sheet, where the actions are:
+// a waiting request's Approve / Reject / Open in Slack, and a past ask's question, answer, links, Stop task and Remove (two presses each).
+let mbOpen = null, mbArm = null, mbArmT = 0;
+const mbArmed = (k) => mbArm === k;
+const mbTwo = (k, label, again, attr) => `<button class="sm rm" ${attr}>${mbArmed(k) ? again : label}</button>`;
+const mbQuote = (t) => `<blockquote class="mbq">${esc(t || "")}</blockquote>`;
+function mbActPend(memP) {
+  const rows = [...mbPend.map((x) => ({ k: `p:${x.id}`, kind: "task", x, title: x.task?.title || "", sub: `Task · ${x.task?.repo || ""}`, by: x.entry?.name, at: x.entry?.at, link: x.link })),
+    ...memP.map((x) => ({ k: `m:${x.id}`, kind: "mem", x, title: x.text, sub: "Remember", by: x.by, at: x.at, link: x.link }))];
+  if (!rows.length) return "";
+  return `<h5 class="mbh">Waiting for you · ${rows.length}</h5><div class="mbbox"><table class="t"><thead><tr><th>Request</th><th>From</th><th class="tm">When</th><th></th></tr></thead><tbody>${rows.map((r) => {
+    const ok = r.kind === "task" ? `data-mb-ok="${esc(r.x.id)}"` : `data-mbm-ok="${esc(r.x.id)}"`, no = r.kind === "task" ? `data-mb-no="${esc(r.x.id)}"` : `data-mbm-no="${esc(r.x.id)}"`;
+    return `<tr class="r" data-key="${esc(r.k)}" data-mbrow="${esc(r.k)}"><td class="x">${esc(r.title)}<small>${esc(r.sub)}</small></td><td>${esc(r.by || "")}</td><td class="tm">${r.at ? ago(r.at * 1000) : ""}</td>
+      <td><span class="tact"><button class="sm go" ${ok}>Approve</button><button class="ib" data-mbrow="${esc(r.k)}" aria-label="More" title="More">⋯</button></span></td></tr>${mbOpen === r.k ? `<tr class="dx"><td colspan="4"><div class="jx">
+        <p class="meta">${r.kind === "task" ? `A task in <b>${esc(r.x.task?.repo || "")}</b>, asked by ${esc(r.by || "")}` : `A note for everyone, asked by ${esc(r.by || "")}`} · ${r.at ? ago(r.at * 1000) : ""}</p>
+        ${r.kind === "task" ? `${mbQuote(r.x.entry?.text)}${r.x.task?.desc ? `<p class="meta">The card</p>${mbQuote(r.x.task.desc.slice(0, 600))}` : ""}` : mbQuote(r.x.text)}
+        <span class="tact mbsact">${r.link ? `<button class="sm" data-mb-open="${esc(r.link)}">Open in Slack</button>` : ""}<span class="sp"></span><button class="sm rm" ${no}>Reject</button><button class="sm go" ${ok}>Approve</button></span></div></td></tr>` : ""}`;
+  }).join("")}</tbody></table></div>`;
+}
+function mbActLog() {
+  if (!mbLog.length) return `<p class="msg">Nothing yet. Messages that call ${esc(CFG.slack?.nick || "your assistant")} on Slack, its answers and task requests show up here.</p>`;
+  return `<h5 class="mbh">Recent</h5><div class="mbbox"><table class="t"><thead><tr><th>Asked</th><th>Status</th><th class="tm">When</th><th></th></tr></thead><tbody>${mbConvs().map(({ x, n }) => {
+    const k = `l:${x.ts}`, live = Date.now() / 1000 - x.at < 300 && x.state === "answered";
+    const stc = x.state === "task requested" && !mbPend.some((r) => r.entry?.ts === x.ts) ? st("Requested", "") : st(MB_ST[x.state]?.[0] || x.state, MB_ST[x.state]?.[1] || "");
+    return `<tr class="r" data-key="${esc(k)}" data-mbrow="${esc(k)}"><td class="x">${esc(x.name || x.user)}${live ? ` <span class="tag live" title="Replies in this thread for 5 minutes after its last answer need no name">Live</span>` : ""}<small>${n > 1 ? `${n} messages · ` : ""}${esc(x.text)}</small></td>
+      <td>${stc}</td><td class="tm">${ago(x.at * 1000)}</td><td><span class="tact"><button class="ib" data-mbrow="${esc(k)}" aria-label="More" title="More">⋯</button></span></td></tr>${mbOpen === k ? `<tr class="dx"><td colspan="4"><div class="jx">
+        <p class="meta">${esc(x.name || x.user)} · ${ago(x.at * 1000)}${x.by && x.by !== "start" ? ` · ${esc((MB_ST[x.state]?.[0] || x.state).toLowerCase())} by ${esc(x.by)}` : ""}</p>${mbQuote(x.text)}
+        ${x.task ? `<p class="meta">Task${x.repo ? ` in <b>${esc(x.repo)}</b>` : ""}</p>${mbQuote(x.task)}` : ""}${x.answer ? `<p class="meta">Its answer</p>${mbQuote(x.answer)}` : ""}${x.error ? `<p class="meta">Error</p>${mbQuote(x.error)}` : ""}
+        <span class="tact mbsact"><button class="sm" data-mb-open="${esc(x.reply || x.link)}">Open in Slack</button>${x.card ? `<button class="sm" data-mb-open="${esc(x.card)}">Card</button>` : ""}<span class="sp"></span>${x.state === "task started" && x.short ? mbTwo(`c:${x.ts}`, "Stop task", "Press again to stop", `data-mb-cancel="${esc(x.ts)}" title="Ends its Claude sessions and Automate; the card, branch and worktree stay"`) : ""}${mbTwo(`d:${x.ts}`, "Remove", "Press again to remove", `data-mb-drop="${esc(x.ts)}" title="Takes this conversation off the list"`)}</span></div></td></tr>` : ""}`;
+  }).join("")}</tbody></table></div>`;
+}
+document.addEventListener("click", (e) => {
+  const two = e.target.closest("[data-mb-cancel],[data-mb-drop]");
+  if (two) {
+    const c = "mbCancel" in two.dataset, ts = two.dataset.mbCancel || two.dataset.mbDrop, k = `${c ? "c" : "d"}:${ts}`;
+    if (!mbArmed(k)) { mbArm = k; clearTimeout(mbArmT); mbArmT = setTimeout(() => { mbArm = null; mbRender(); }, 4000); return mbRender(); }
+    mbArm = null;
+    return busyBtn(two, async () => {
+      const r = tdJ(await sh(`${q(TD())} ${c ? "--muho-cancel" : "--muho-drop"} ${q(ts)}`, 120000));
+      say(r.error ? `Couldn't do it: ${r.error}` : c ? "Task stopped: its sessions ended and Automate is off" : "Removed from the list", !!r.error);
+      if (!r.error && !c) mbOpen = null;
+      await mbLoad();
+    });
+  }
+  const row = e.target.closest("[data-mbrow]");
+  if (!row || (e.target.closest("button") && !e.target.closest("button[data-mbrow]"))) return;
+  mbOpen = mbOpen === row.dataset.mbrow ? null : row.dataset.mbrow; mbArm = null; mbRender(); requestAnimationFrame(fitH);
+});
 // a thread's asks are one conversation (slack-todos.py's 5-minute window): one row, its newest ask, with how many there were
 const mbConvs = () => { const out = [], at = new Map(); for (const x of mbLog) { const k = x.conv; if (k && at.has(k)) { at.get(k).n++; continue; } const r = { x, n: 1 }; if (k) at.set(k, r); out.push(r); } return out; };
-const MB_ST = { answered: ["Answered", "ok"], failed: ["Failed", "bad"], "not allowed": ["Not allowed", ""], "task requested": ["Waiting for you", "warn"], "task started": ["Task started", "ok"], "task rejected": ["Rejected", ""] };
+const MB_ST = { answered: ["Answered", "ok"], failed: ["Failed", "bad"], "not allowed": ["Not allowed", ""], "task requested": ["Waiting for you", "warn"], "task started": ["Task started", "ok"], "task rejected": ["Rejected", ""], "task stopped": ["Stopped", ""], replaced: ["Replaced", ""] };
 async function mbSet(fn) {
   CFG.slack = { ...(CFG.slack || {}) }; CFG.slack.muhobot = { ...mbCfg() }; fn(CFG.slack);
   await saveConfig(); mbRender();

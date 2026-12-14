@@ -46,5 +46,5 @@ The title becomes the branch name, so write it in English (3 to 6 words) even wh
 Work in the worktree path `--start` printed.
 
 - Make the smallest fix for the cause. Follow the repo's AGENTS.md / CLAUDE.md and its skills; run its checks (lint, type check, tests) for what you change.
-- Commit and push the branch, then open a PR into the base branch titled `#<card id>: <title>`, with the Sentry link, the cause and how to test in the body. Follow the repo's PR rules if it has any.
+- Commit and push the branch, then open a PR into the base branch titled `fix: #<card id> <imperative English summary>` (translated, never the card's Turkish title), with `--assignee @me` and the repo's existing labels that fit (`gh label list`: bug, plus testing when you added tests; never create one), with the Sentry link, the cause and how to test in the body. Follow the repo's PR rules if it has any.
 - Never merge the PR. Tell me the card and PR links when done.

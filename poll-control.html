@@ -5236,7 +5236,7 @@ async function loadSeo() {
   if (!o.error) {
     // a new audit starts with its critical and warning issues ticked, less those already on a card
     if (o.audit && o.audit.id !== seSel?.aid) seSel = { aid: o.audit.id, types: new Set((o.groups || []).filter((g) => g.severity !== "info" && !seCardsOf(g.type).length).map((g) => g.type)) };
-    if (seRunning(o.audit)) sePoll = setTimeout(() => view === "seo" ? loadSeo() : (seAt = 0), 8000); // while it crawls, the open tab follows it
+    if (seRunning(o.audit)) sePoll = setTimeout(() => view === "seo" && !parked && !asleep ? loadSeo() : (seAt = 0), 8000); // while it crawls, the open tab follows it (not once closed or asleep: WARM reloads it on opening)
     if (!seAid) $("n-seo").textContent = (o.groups || []).filter((g) => g.severity === "critical").length || "";
   }
   renderSeo();
@@ -5305,7 +5305,9 @@ async function seCard(fix) {
   if (fix && o.fix_error) say(`Card #${o.short} made, but Claude couldn't start on it: ${o.fix_error}. Start it from Claude > Tasks.`, true);
   else if (fix) say(`Card #${o.short} made${noLabel}. Claude is fixing it on ${o.branch} and opens the PR: follow it in Claude > Tasks`);
   else say(`Card #${o.short} made${noLabel}`, !!miss.length);
-  seSel.types.clear(); await loadSeo();
+  seSel.types.clear();
+  if (fix && !o.fix_error) sh(`launchctl kickstart gui/${uid}/${PREFIX}card-flow`); // its poll starts the card's task session now
+  await loadSeo();
   if (fix) loadCards();
 }
 // Settings > OpenSEO

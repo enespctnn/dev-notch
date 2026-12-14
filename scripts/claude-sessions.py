@@ -3,11 +3,15 @@
 
 Reads ~/.claude/projects/**/*.jsonl and ~/.claude/sessions/<pid>.json, read-only, and never calls Claude.
 Plan limits aren't stored on this Mac, so it reports token counts (input, output and cache writes; cache reads
-are left out) for the last 5 hours and 7 days. --test runs a self-check.
+are left out) for the last 5 hours and 7 days, and for the usage graphs: per day for 14 days (input, output, cache
+writes), per folder and per model for 7 days, and per hour for today. --test runs a self-check.
+
+The session list holds only what Dev Notch started (card-flow's queue.json: queued, started and finished jobs, each
+matched to the first session in its folder after it started) and any other session running now, each with a status.
 """
 import json
 import os
-import subprocess
+import re
 import sys
 import time
 from datetime import datetime, timezone
@@ -15,6 +19,7 @@ from pathlib import Path
 
 ROOT = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
 COUNTED = ("input_tokens", "output_tokens", "cache_creation_input_tokens")
+QUEUE = Path(os.environ.get("CARD_FLOW_STATE") or Path.home() / "Library/Application Support/dev-notch") / "queue.json"
 
 
 def ts(s):
@@ -24,23 +29,21 @@ def ts(s):
         return None
 
 
-def running_cwds(root):
-    """Working folders of the Claude Code processes running now (one ~/.claude/sessions/<pid>.json each)."""
-    out = set()
+def live_sessions(root):
+    """The Claude Code processes running now (one ~/.claude/sessions/<pid>.json each): sessionId -> its file."""
+    out = {}
     for f in (root / "sessions").glob("*.json"):
         try:
-            pid = int(f.stem)
-            os.kill(pid, 0)
-        except (ValueError, ProcessLookupError):
+            os.kill(int(f.stem), 0)
+            d = json.loads(f.read_text())
+        except (ValueError, OSError):
             continue
-        except PermissionError:
-            pass  # alive, owned by someone else
-        r = subprocess.run(["lsof", "-a", "-p", str(pid), "-d", "cwd", "-Fn"], capture_output=True, text=True)
-        out.update(line[1:] for line in r.stdout.splitlines() if line.startswith("n"))
+        if d.get("sessionId"):
+            out[d["sessionId"]] = d
     return out
 
 
-def scan(path, since5, since7, seen, use):
+def scan(path, w, seen, use):
     """One session log: its title and folder; adds its token use to `use`."""
     title = prompt = cwd = None
     with open(path, errors="replace") as fh:
@@ -60,19 +63,32 @@ def scan(path, since5, since7, seen, use):
             t = u and ts(d.get("timestamp"))
             key = u and (m.get("id") or d.get("uuid"))
             # one reply is logged once per content block, each with the same usage
-            if not t or t < since7 or key in seen:
+            if not t or t < w["d14"] or key in seen:
                 continue
             seen.add(key)
-            n = sum(u.get(x) or 0 for x in COUNTED)
+            parts = [u.get(x) or 0 for x in COUNTED]
+            n = sum(parts)
+            day = use["days"].setdefault(datetime.fromtimestamp(t).strftime("%Y-%m-%d"), [0, 0, 0])
+            for i, x in enumerate(parts):
+                day[i] += x
+            if t >= w["today"]:
+                use["hours"][datetime.fromtimestamp(t).hour] += n
+            if t < w["d7"]:
+                continue
             use["d7"] += n
-            if t >= since5:
+            use["projects"][cwd or "?"] = use["projects"].get(cwd or "?", 0) + n
+            model = m.get("model") or ""
+            if n and model and not model.startswith("<"):  # "<synthetic>" replies are Claude Code's own, not the API's
+                use["models"][model] = use["models"].get(model, 0) + n
+            if t >= w["h5"]:
                 use["h5"] += n
                 use["m5"] += 1
     return title or prompt, cwd
 
 
-def collect(root, now, limit=15):
-    since5, since7 = now - 5 * 3600, now - 7 * 86400
+def collect(root, now, queue=QUEUE):
+    midnight = datetime.fromtimestamp(now).replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
+    w = {"h5": now - 5 * 3600, "d7": now - 7 * 86400, "d14": now - 14 * 86400, "today": midnight}
     logs = []
     for p in (root / "projects").glob("**/*.jsonl"):
         try:
@@ -80,27 +96,75 @@ def collect(root, now, limit=15):
         except OSError:
             pass
     logs.sort(reverse=True)
-    use, seen, sessions, latest = {"h5": 0, "d7": 0, "m5": 0}, set(), [], {}
+    use = {"h5": 0, "d7": 0, "m5": 0, "days": {}, "projects": {}, "models": {}, "hours": [0] * 24}
+    seen, info = set(), {}
     for mt, p in logs:
-        top = p.parent.parent == root / "projects"  # subagent logs sit deeper: they count toward use only
-        if mt < since7 and (not top or len(sessions) >= limit):
+        if mt < w["d14"]:
             continue
-        title, cwd = scan(p, since5, since7, seen, use)
-        if top and len(sessions) < limit and cwd:
-            sessions.append({"id": p.stem, "cwd": cwd, "title": (title or "Untitled").strip()[:120], "at": int(mt * 1000)})
-            latest.setdefault(cwd, p.stem)
-    live = running_cwds(root)
-    for s in sessions:
-        # shortcut: a running process is matched to the newest session in its folder, not to its own session id
-        s["running"] = s["cwd"] in live and latest.get(s["cwd"]) == s["id"]
-    return {"sessions": sessions, "usage": use, "running": len(live)}
+        title, cwd = scan(p, w, seen, use)
+        if p.parent.parent == root / "projects":  # subagent logs sit deeper: they count toward use only
+            try:
+                born = p.stat().st_birthtime
+            except (OSError, AttributeError):
+                born = mt
+            info[p.stem] = {"dir": p.parent.name, "title": (title or "Untitled").strip()[:120], "cwd": cwd, "at": int(mt * 1000), "born": born}
+    live = live_sessions(root)
+    sessions = session_list(queue, info, live)
+    days = [datetime.fromtimestamp(midnight - i * 86400 + 3600).strftime("%Y-%m-%d") for i in range(13, -1, -1)]  # +1h: DST-safe
+    use["days"] = [[d, *use["days"].get(d, [0, 0, 0])] for d in days]
+    top = lambda m, k: [list(x) for x in sorted(m.items(), key=lambda x: -x[1])[:k]]
+    use["projects"], use["models"] = top(use["projects"], 6), top(use["models"], 5)
+    return {"sessions": sessions, "usage": use, "running": sum(s["status"] == "working" for s in sessions)}
+
+
+def live_status(d):
+    """An open session that isn't working: Claude Code says only "busy" or "idle", and idle is usually a finished or stopped turn
+    (the app keeps the process open); any other status it reports (a permission prompt) means it needs you."""
+    return "idle" if d.get("status") in (None, "idle") else "waiting"
+
+
+def alive(pid):
+    try:
+        return bool(pid) and os.kill(pid, 0) is None
+    except OSError:
+        return False
+
+
+def session_list(queue, info, live):
+    """Dev Notch's jobs (newest first) with their sessions, then other sessions running now."""
+    try:
+        q = json.loads(queue.read_text())
+    except (OSError, ValueError):
+        q = {}
+    jobs, taken, out = q.get("items", []) + q.get("done", [])[-40:], set(), []
+    for it in sorted(jobs, key=lambda i: i.get("started") or i["at"]):
+        sid = it.get("sid")
+        if not sid and it.get("started"):  # the first session in the job's folder after it started (as card-flow matches it)
+            d = re.sub(r"[^a-zA-Z0-9]", "-", it["wt"])
+            c = sorted((x["born"], k) for k, x in info.items() if x["dir"] == d and x["born"] >= it["started"] - 60 and k not in taken)
+            sid = c[0][1] if c else None
+        taken.add(sid)
+        x, lv = info.get(sid) or {}, live.get(sid)
+        status = ("queued" if not it.get("started") else "working" if (lv and lv.get("status") == "busy") or alive(it.get("pid")) else live_status(lv) if lv
+                  else "finished" if sid else it.get("state") or "ready")
+        out.append({"id": sid, "qid": it["id"], "kind": it["kind"], "runner": it["runner"], "cwd": it["wt"], "title": it["label"],
+                    "sub": x.get("title") if x.get("title") not in (it["label"], None) and not it.get("ask", "").startswith(x["title"][:40]) else None, "status": status, "at": int((it.get("started") or it["at"]) * 1000),
+                    "changed": x.get("at")})
+    out.reverse()
+    for sid, d in live.items():
+        if sid not in taken:
+            x = info.get(sid) or {}
+            out.insert(0, {"id": sid, "qid": None, "kind": "other", "runner": "app" if d.get("entrypoint") == "claude-desktop" else "terminal", "cwd": d.get("cwd") or x.get("cwd") or "",
+                           "title": d.get("name") or x.get("title") or "Untitled", "sub": None, "status": "working" if d.get("status") == "busy" else live_status(d),
+                           "at": d.get("startedAt") or x.get("at"), "changed": x.get("at")})
+    return out
 
 
 def test():
     import tempfile
     with tempfile.TemporaryDirectory() as tmp:
         root, now = Path(tmp), time.time()
-        proj = root / "projects" / "-x"
+        proj = root / "projects" / "-w"
         (proj / "s1" / "subagents").mkdir(parents=True)
         (root / "sessions").mkdir()
         iso = lambda t: datetime.fromtimestamp(t, timezone.utc).isoformat()
@@ -109,12 +173,21 @@ def test():
                 reply("a", now - 60, 9), reply("a", now - 60, 9), reply("b", now - 6 * 3600, 4), reply("c", now - 8 * 86400, 100)]
         (proj / "s1.jsonl").write_text("\n".join(map(json.dumps, rows)) + "\nnot json\n")
         (proj / "s1" / "subagents" / "a1.jsonl").write_text(json.dumps(reply("d", now - 60, 5)) + "\n")
-        (root / "sessions" / f"{os.getpid()}.json").write_text("{}")
-        out = collect(root, now)
-        assert [s["id"] for s in out["sessions"]] == ["s1"], out  # the subagent log isn't a session
-        assert out["sessions"][0]["title"] == "Fix login"
-        assert out["usage"] == {"h5": 10 + 6, "d7": 10 + 5 + 6, "m5": 2}, out["usage"]  # "a" once, cache reads and >7 days left out
-        assert out["running"] == 1 and out["sessions"][0]["running"] is False  # this test runs outside /w
+        (root / "sessions" / f"{os.getpid()}.json").write_text(json.dumps({"sessionId": "s2", "status": "busy", "cwd": "/y", "name": "Mine"}))
+        (proj / "old.jsonl").write_text(json.dumps({"type": "custom-title", "customTitle": "Not ours"}) + "\n")  # not started by Dev Notch, not running
+        q = root / "queue.json"
+        q.write_text(json.dumps({"items": [{"id": "q2", "kind": "sentry", "label": "Later", "wt": "/w", "runner": "app", "at": now}],
+                                 "done": [{"id": "q1", "kind": "task", "label": "#abc task", "wt": "/w", "runner": "app", "at": now - 300, "started": now - 120}]}))
+        out = collect(root, now, q)
+        got = [(s["id"], s["status"], s["kind"]) for s in out["sessions"]]
+        assert got[0] == ("s2", "working", "other") and ("s1", "finished", "task") in got and (None, "queued", "sentry") in got and len(got) == 3, got
+        u = out["usage"]
+        assert (u["h5"], u["d7"], u["m5"]) == (10 + 6, 10 + 5 + 6, 2), u  # "a" once, cache reads and >7 days left out
+        assert len(u["days"]) == 14 and u["days"][-1][0] == datetime.fromtimestamp(now).strftime("%Y-%m-%d"), u["days"]
+        assert sum(d[1] for d in u["days"]) == 9 + 4 + 100 + 5 and sum(d[2] for d in u["days"]) == 4, u["days"]  # 8-day-old "c" counts here
+        assert u["projects"] == [["/w", 21]] and u["models"] == [], u  # test replies name no model
+        assert sum(u["hours"]) <= 21
+        assert out["running"] == 1
     print("ok")
 
 

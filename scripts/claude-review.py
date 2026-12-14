@@ -165,7 +165,7 @@ def ask(listing):
         + json.dumps(listing)
     )
     schema = {"type": "object", "properties": {"items": {"type": "array", "items": {"type": "object", "properties": {"path": {"type": "string"}, "reason": {"type": "string"}}, "required": ["path", "reason"]}}}, "required": ["items"]}
-    cmd = [str(CLAUDE), "-p", "--model", "sonnet", "--tools", "", "--strict-mcp-config", "--no-session-persistence",
+    cmd = [str(CLAUDE), "-p", "--model", "sonnet", "--effort", "medium", "--tools", "", "--strict-mcp-config", "--no-session-persistence",
            "--settings", json.dumps({"disableAllHooks": True}), "--output-format", "json", "--json-schema", json.dumps(schema)]
     r = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=900)
     if r.returncode != 0:

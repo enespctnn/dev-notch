@@ -1,0 +1,143 @@
+<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>User permissions: seçenekler</title><style>
+/* Slack tab theme: aubergine, rail #2c0a2d, blue #1164a3 selected, yellow #ecb22e buttons, Lato */
+:root{--bg:#3f0e40;--rail:#2c0a2d;--card:#350d36;--card2:#4a1b4b;--line:#522653;--ink:#fff;--mute:#cfc3cf;--dim:#9a7f9b;--acc:#1164a3;--yel:#ecb22e;--ok:#2bac76;--r:8px}
+*{box-sizing:border-box}
+body{margin:0;background:#1a081b;color:var(--ink);font:13px Lato,-apple-system,"SF Pro Text",sans-serif;padding:28px;display:flex;flex-direction:column;align-items:center;gap:40px}
+header.top{max-width:980px}header.top h1{font-size:20px;margin:0 0 6px}header.top p{color:var(--mute);margin:4px 0;line-height:1.5}
+section.opt{width:980px;display:grid;grid-template-columns:680px 1fr;gap:24px;align-items:start}
+@media (max-width:1040px){body{align-items:flex-start}section.opt{width:680px;grid-template-columns:680px}header.top{max-width:680px}}
+.opt h2{grid-column:1/-1;margin:0;font-size:16px}.opt h2 small{color:var(--mute);font-weight:400;margin-left:8px}
+.note{color:var(--mute);line-height:1.55;font-size:12.5px}.note b{color:var(--ink)}.note ul{padding-left:18px;margin:6px 0}.note .src{font-size:11.5px}.note a{color:#7ab6ff}
+.pick{display:inline-block;margin-top:8px;font-size:11.5px;border:1px solid var(--line);border-radius:6px;padding:3px 8px}
+.frame{position:relative;width:680px;height:500px;border-radius:0 0 26px 26px;background:var(--bg);overflow:hidden;box-shadow:0 0 0 1px #ffffff14}
+.rail{position:absolute;left:0;top:34px;bottom:0;width:52px;background:var(--rail)}.rail i{display:block;width:28px;height:28px;margin:10px auto;border-radius:7px;background:#ffffff14}.rail i.on{background:var(--acc)}
+.bar{position:absolute;left:0;right:0;top:0;height:34px;display:flex;justify-content:center}.bar .cam{width:190px;height:34px;background:#000;border-radius:0 0 12px 12px}
+.content{position:absolute;left:52px;right:0;top:34px;bottom:0;padding:10px 16px;overflow:hidden}
+.ttl{font-size:17px;font-weight:700;margin:2px 0 10px}
+.tabs{display:inline-flex;border:1px solid var(--line);border-radius:8px;padding:2px;margin-bottom:12px;font-size:12px}.tabs span{padding:4px 10px;border-radius:6px}.tabs .on{background:var(--acc)}
+.btn{display:inline-flex;align-items:center;gap:5px;border-radius:6px;padding:5px 10px;background:var(--card2);color:var(--ink);font-size:12px;white-space:nowrap;border:0}
+.btn.go{background:var(--yel);color:#1d1c1d;font-weight:700}.btn.ghost{background:none;color:var(--mute);padding:5px 6px}
+.sel{display:inline-flex;align-items:center;gap:6px;background:var(--card2);border-radius:6px;padding:4px 8px;font-size:12px}.sel:after{content:"⌄";color:var(--mute)}
+.in{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 9px;color:var(--mute);font-size:12px;flex:1}
+.av{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;font-size:10px;font-weight:700;color:#fff;flex:none}
+.p{display:flex;align-items:center;gap:9px;min-width:0}.p b{font-weight:600;font-size:12.5px;display:block}.p small{color:var(--mute);font-size:11px;display:block}
+.box{background:var(--card);border:1px solid var(--line);border-radius:var(--r)}
+table{width:100%;border-collapse:collapse;font-size:12px}th{color:var(--mute);font-weight:400;text-align:left;padding:7px 10px;border-bottom:1px solid var(--line)}td{padding:7px 10px;border-bottom:1px solid var(--line)}tr:last-child td{border:0}
+.tm{color:var(--mute);text-align:right;white-space:nowrap}
+.tag{font-size:10.5px;border-radius:4px;padding:1px 6px;background:#ffffff14;color:var(--mute)}
+.c1{background:#e01e5a}.c2{background:#36c5f0}.c3{background:#2eb67d}.c4{background:#ecb22e}.c5{background:#8e44ad}.c6{background:#1164a3}
+/* A share dialog */
+.share{padding:12px}.share .addrow{display:flex;gap:6px;align-items:center;margin-bottom:12px}
+.share .li{display:flex;align-items:center;gap:8px;padding:6px 2px}.share .li .p{flex:1}
+.drop{position:absolute;left:12px;right:150px;top:44px;background:var(--card2);border-radius:8px;box-shadow:0 10px 30px #0009;padding:4px;z-index:2}
+.drop .li{padding:6px 8px;border-radius:6px}.drop .li.hi{background:var(--acc)}
+/* C role-first */
+.rf{display:grid;grid-template-columns:190px 1fr;gap:12px;height:390px}
+.roles{display:flex;flex-direction:column;gap:6px}.role{padding:9px 10px;border-radius:8px;background:var(--card);border:1px solid var(--line)}.role.on{border-color:var(--acc);background:#1164a326}
+.role b{display:flex;justify-content:space-between;font-size:12.5px}.role small{color:var(--mute);font-size:11px;display:block;margin-top:3px;line-height:1.35}
+.mem{padding:10px}.mem .li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}.mem .li .p{flex:1}
+/* B sheet */
+.sheet{position:absolute;left:60px;right:20px;top:120px;bottom:16px;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 20px 60px #000c;padding:14px}
+.sheet h3{margin:0 0 10px;font-size:14px}.ck{width:14px;height:14px;border-radius:3px;border:1px solid var(--dim);display:inline-block;flex:none}.ck.on{background:var(--acc);border-color:var(--acc)}
+.scrim{position:absolute;inset:0;background:#0007}
+.og{display:flex;gap:14px;margin:10px 0;font-size:12px}.og span:before{content:"○ ";color:var(--mute)}.og span.on:before{content:"◉ ";color:#7ab6ff}
+/* D groups */
+.rule td:first-child{width:45%}.who{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+.who .k{font-size:10px;color:var(--mute);font-weight:400;border:1px solid var(--line);border-radius:4px;padding:0 5px}
+</style></head><body>
+<header class="top">
+  <h1>User permissions: 4 seçenek</h1>
+  <p>Hepsinde Slack tabına ayrı bir <b>User permissions</b> sekmesi geliyor. Muhobot sekmesinde yalnızca açma/kapama, isim, ikon, onay bekleyenler ve log kalıyor.</p>
+  <p>Ortak kural: listede yalnızca yetki verdiğin kişiler var; 43 kişilik Slack'in tamamı listelenmiyor. Sen her zaman "Everything"sin ve kendini kaldıramazsın.</p>
+  <p>Rol adları dört seçenekte de aynı: <b>Ask</b> (yalnızca cevap), <b>Tasks</b> (iş isteği senin onayını bekler), <b>Everything</b> (iş hemen başlar).</p>
+</header>
+
+<!-- A -->
+<section class="opt">
+  <h2>A · Paylaşım penceresi <small>Google Docs / Figma'nın "Share" penceresi</small></h2>
+  <div class="frame"><div class="bar"><span class="cam"></span></div><div class="rail"><i></i><i></i><i class="on"></i><i></i></div>
+    <div class="content"><div class="ttl">Slack</div><div class="tabs"><span>To-dos</span><span>Saved</span><span>Automations</span><span>Muhobot</span><span class="on">User permissions</span></div>
+      <div class="box share" style="position:relative">
+        <div class="addrow"><span class="in">Ali|</span><span class="sel">Ask</span><span class="btn go">Add</span></div>
+        <div class="drop"><div class="li hi"><div class="p"><span class="av c1">SR</span><span><b>Sam Rivera</b><small>Marketing Specialist</small></span></div></div><div class="li"><div class="p"><span class="av c2">AÖ</span><span><b>Lee Park</b><small>Backend Developer</small></span></div></div></div>
+        <div style="color:var(--mute);font-size:11px;margin:4px 2px 2px">Muhobot'u kullanabilenler · 4</div>
+        <div class="li"><div class="p"><span class="av c6">AD</span><span><b>Alex Doe (sen)</b><small>Developer</small></span></div><span class="tag">Everything</span></div>
+        <div class="li"><div class="p"><span class="av c3">AL</span><span><b>Ada Lovel</b><small>Frontend Developer</small></span></div><span class="sel">Tasks</span><span class="btn ghost">✕</span></div>
+        <div class="li"><div class="p"><span class="av c4">BK</span><span><b>Ben Kerr</b><small>Backend Lead</small></span></div><span class="sel">Everything</span><span class="btn ghost">✕</span></div>
+        <div class="li"><div class="p"><span class="av c5">CD</span><span><b>Cleo Duran</b><small>Analytics Steward</small></span></div><span class="sel">Ask</span><span class="btn ghost">✕</span></div>
+      </div></div></div>
+  <div class="note"><b>Nasıl:</b> Üstte tek bir satır var: isim yaz, Slack kişilerinden seç, rolü seç, Add. Altında yalnızca erişimi olanlar duruyor; her satırda rol menüsü ve kaldırma ✕'i var.
+    <ul><li><b>Artı:</b> En sade ve en tanıdık seçenek; birkaç kişiyle en hızlısı. Bugünkü panele en az değişiklikle oturuyor.</li><li><b>Eksi:</b> Kişi sayısı 20'yi geçince liste kalabalıklaşıyor; kim ne zaman eklendi ya da en son ne istedi görünmüyor.</li></ul>
+    <span class="src">Google Docs ve Figma'nın paylaşım penceresi: e-posta ya da isim alanı + rol + gönder, altında erişimi olanların listesi.</span>
+    <div class="pick">Seç: A</div></div>
+</section>
+
+<!-- B -->
+<section class="opt">
+  <h2>B · Üye tablosu ve "Add people" sheet'i <small>GitHub'ın Collaborators &amp; teams sayfası</small></h2>
+  <div class="frame"><div class="bar"><span class="cam"></span></div><div class="rail"><i></i><i></i><i class="on"></i><i></i></div>
+    <div class="content"><div class="ttl">Slack</div><div class="tabs"><span>To-dos</span><span>Saved</span><span>Automations</span><span>Muhobot</span><span class="on">User permissions</span></div>
+      <div style="display:flex;gap:6px;margin-bottom:8px"><span class="in">Search people with access</span><span class="sel">All roles</span><span class="btn go">Add people</span></div>
+      <div class="box"><table><tr><th>Person</th><th>Role</th><th class="tm">Last asked</th><th class="tm">Added</th><th></th></tr>
+        <tr><td><div class="p"><span class="av c6">AD</span><span><b>Alex (you)</b><small>Developer</small></span></div></td><td><span class="tag">Everything</span></td><td class="tm">2 h</td><td class="tm">—</td><td></td></tr>
+        <tr><td><div class="p"><span class="av c3">AL</span><span><b>Ada Lovel</b><small>Frontend Developer</small></span></div></td><td><span class="sel">Tasks</span></td><td class="tm">10 dk</td><td class="tm">3 g</td><td>⋯</td></tr>
+        <tr><td><div class="p"><span class="av c4">BK</span><span><b>Ben Kerr</b><small>Backend Lead</small></span></div></td><td><span class="sel">Everything</span></td><td class="tm">—</td><td class="tm">1 g</td><td>⋯</td></tr>
+      </table></div>
+      <div class="scrim"></div>
+      <div class="sheet"><h3>Add people to Muhobot</h3><span class="in" style="display:block">Search your Slack</span>
+        <div style="margin-top:8px">
+          <div class="p" style="padding:6px 0"><span class="ck on"></span><span class="av c1">SR</span><span><b>Sam Rivera</b><small>Marketing Specialist</small></span></div>
+          <div class="p" style="padding:6px 0"><span class="ck on"></span><span class="av c5">CD</span><span><b>Cleo Duran</b><small>Analytics Steward</small></span></div>
+          <div class="p" style="padding:6px 0"><span class="ck"></span><span class="av c2">NH</span><span><b>Noor Haddad</b><small>Head of Product</small></span></div>
+        </div>
+        <div class="og"><span class="on">Ask</span><span>Tasks, I approve</span><span>Everything</span></div>
+        <div style="display:flex;justify-content:flex-end;gap:6px"><span class="btn">Cancel</span><span class="btn go">Add 2 people</span></div></div>
+    </div></div>
+  <div class="note"><b>Nasıl:</b> Tabloda yalnızca yetkili kişiler var: Rol, Last asked ve Added sütunları, satır sonunda ⋯ menüsü. "Add people" bir sheet açıyor: Slack'te ara, birkaç kişiyi tikle, tek rol seç, ekle.
+    <ul><li><b>Artı:</b> Kalabalık ekipte en düzenlisi. Rol filtresi var; "Last asked" kimin gerçekten kullandığını gösteriyor. Dev Notch'un tablo ve sheet kurallarına birebir uyuyor.</li><li><b>Eksi:</b> Tek kişi eklemek için bir adım fazla (sheet aç, kapat).</li></ul>
+    <span class="src">GitHub'ın Collaborators &amp; teams sayfasında "Add people" butonu, her satırda Role menüsü ve arama alanı var: <a href="https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/managing-teams-and-people-with-access-to-your-repository">GitHub docs</a>.</span>
+    <div class="pick">Seç: B</div></div>
+</section>
+
+<!-- C -->
+<section class="opt">
+  <h2>C · Önce rol, sonra üyeler <small>Discord'un Roles → Manage Members ekranı</small></h2>
+  <div class="frame"><div class="bar"><span class="cam"></span></div><div class="rail"><i></i><i></i><i class="on"></i><i></i></div>
+    <div class="content"><div class="ttl">Slack</div><div class="tabs"><span>To-dos</span><span>Saved</span><span>Automations</span><span>Muhobot</span><span class="on">User permissions</span></div>
+      <div class="rf"><div class="roles">
+          <div class="role"><b>Everything <span>2</span></b><small>İş istekleri hemen kart ve Claude task'ı olur.</small></div>
+          <div class="role on"><b>Tasks <span>3</span></b><small>İş isteği senin "onay"ını bekler. Sorular cevaplanır.</small></div>
+          <div class="role"><b>Ask <span>6</span></b><small>Yalnızca repo soruları; iş isteği reddedilir.</small></div>
+        </div>
+        <div class="box mem"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b>Tasks · 3 kişi</b><span class="btn go">Add members to this role</span></div>
+          <div class="li"><div class="p"><span class="av c3">AL</span><span><b>Ada Lovel</b><small>Frontend Developer</small></span></div><span class="btn ghost">Remove</span></div>
+          <div class="li"><div class="p"><span class="av c2">IB</span><span><b>Ivo Brandt</b><small>QA</small></span></div><span class="btn ghost">Remove</span></div>
+          <div class="li"><div class="p"><span class="av c1">AÖ</span><span><b>Tess Moreau</b><small>Product Designer</small></span></div><span class="btn ghost">Remove</span></div>
+          <div style="color:var(--mute);font-size:11px;margin-top:10px">Bir kişiyi başka bir role taşımak için orada ekle; kişinin tek rolü olur.</div>
+        </div></div></div></div>
+  <div class="note"><b>Nasıl:</b> Solda üç rol kartı var; her birinde ne yaptığı ve kaç kişi olduğu yazıyor. Birini seçince sağda o rolün üyeleri ve "Add members to this role" butonu çıkıyor.
+    <ul><li><b>Artı:</b> Rollerin ne demek olduğu hep gözünün önünde. "Kimler hemen task açabiliyor?" sorusunun cevabı tek tık. İleride yeni bir rol eklemek kolay (örneğin "Sentry fix isteyebilir").</li><li><b>Eksi:</b> Bir kişinin rolünü görmek için rolleri gezmek gerekiyor; kişi bazlı bakış zayıf.</li></ul>
+    <span class="src">Discord'da Server Settings → Roles → bir rol → Manage Members sekmesi, "Add members to this role" ile kişileri tikleyip ekletiyor: <a href="https://support.discord.com/hc/en-us/articles/214836687">Discord support</a>, <a href="https://zapier.com/blog/discord-roles/">Zapier</a>.</span>
+    <div class="pick">Seç: C</div></div>
+</section>
+
+<!-- D -->
+<section class="opt">
+  <h2>D · Gruplar ve kanallar üzerinden kurallar <small>Slack'in app izinleri (kişi + user group) ve Okta tarzı grup atamaları</small></h2>
+  <div class="frame"><div class="bar"><span class="cam"></span></div><div class="rail"><i></i><i></i><i class="on"></i><i></i></div>
+    <div class="content"><div class="ttl">Slack</div><div class="tabs"><span>To-dos</span><span>Saved</span><span>Automations</span><span>Muhobot</span><span class="on">User permissions</span></div>
+      <div style="display:flex;gap:6px;margin-bottom:8px;justify-content:flex-end"><span class="btn">Check a person</span><span class="btn go">Add rule</span></div>
+      <div class="box"><table class="rule"><tr><th>Who</th><th>Role</th><th class="tm">Covers</th><th></th></tr>
+        <tr><td><span class="who">@devteam <span class="k">user group</span></span></td><td><span class="sel">Ask</span></td><td class="tm">11 kişi</td><td>⋯</td></tr>
+        <tr><td><span class="who">#frontend-v2 <span class="k">channel members</span></span></td><td><span class="sel">Tasks</span></td><td class="tm">7 kişi</td><td>⋯</td></tr>
+        <tr><td><span class="who"><span class="av c4">BK</span> Ben Kerr <span class="k">person</span></span></td><td><span class="sel">Everything</span></td><td class="tm">1</td><td>⋯</td></tr>
+        <tr><td><span class="who"><span class="av c6">AD</span> Alex (you) <span class="k">owner</span></span></td><td><span class="tag">Everything</span></td><td class="tm">1</td><td></td></tr>
+      </table></div>
+      <div class="box" style="margin-top:10px;padding:10px;font-size:12px"><b>Check a person:</b> Ada Lovel → <b>Tasks</b> <span style="color:var(--mute)">(#frontend-v2 kuralından; @devteam'den gelen Ask'ten daha geniş olan geçer)</span></div>
+    </div></div>
+  <div class="note"><b>Nasıl:</b> Kurallar tek tek kişilere, bir Slack user group'una (örn. @devteam) ya da bir kanalın üyelerine rol veriyor. Ekip değişince liste kendiliğinden güncelleniyor. Bir kişiye birden fazla kural denk gelirse en geniş rol geçiyor; "Check a person" kimin neden o rolde olduğunu gösteriyor.
+    <ul><li><b>Artı:</b> Kişileri tek tek yönetmek gerekmiyor; yeni gelen biri @devteam'e girince Ask yetkisini de alıyor. Gerekli `usergroups:read` izni zaten var.</li><li><b>Eksi:</b> En karmaşık seçenek; bir kanala katılan herkesin task açabilmesi istenmeyen bir genişleme olabilir. Bu yüzden Tasks ve Everything rolleri yalnızca kişilere verilebilir olmalı.</li></ul>
+    <span class="src">Slack'in Enterprise Grid app izinleri bir uygulamayı kişilere ve user group'lara açıyor (`named_entities`: `user_ids`, `usergroup_ids`): <a href="https://docs.slack.dev/reference/methods/admin.apps.permissions.set">Slack docs</a>. GitHub'ın aynı anda kişi ve team'den gelen "Mixed roles" uyarısı da çakışmayı gösteriyor.</span>
+    <div class="pick">Seç: D</div></div>
+</section>
+</body></html>

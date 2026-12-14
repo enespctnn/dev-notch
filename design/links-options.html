@@ -1,0 +1,176 @@
+<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>Bağlantılar: seçenekler</title><style>
+/* Claude tab theme (Claude Code's terminal) for the task sheet, Dev Notch's own dark for the bar */
+:root{--bg:#000;--ink:#e8e6df;--mute:#8a8780;--dim:#555;--line:#2a2a2a;--card:#0b0b0b;--card2:#1a1a1a;--acc:#d77757;--on:#30d158;--warn:#ffcc00;--bad:#ff6b5e;--slack:#ecb22e;--gh:#3fb950;--tr:#579dff}
+*{box-sizing:border-box}
+body{margin:0;background:#141414;color:var(--ink);font:13px -apple-system,"SF Pro Text",sans-serif;padding:28px;display:flex;flex-direction:column;align-items:center;gap:40px}
+header.top{max-width:980px}header.top h1{font-size:20px;margin:0 0 6px}header.top p{color:var(--mute);margin:4px 0;line-height:1.5}
+section.opt{width:980px;display:grid;grid-template-columns:680px 1fr;gap:24px;align-items:start}
+@media (max-width:1040px){body{align-items:flex-start}section.opt{width:680px;grid-template-columns:680px}header.top{max-width:680px}}
+.opt h2{grid-column:1/-1;margin:0;font-size:16px}.opt h2 small{color:var(--mute);font-weight:400;margin-left:8px}
+.note{color:var(--mute);line-height:1.55;font-size:12.5px}.note b{color:var(--ink)}.note ul{padding-left:18px;margin:6px 0}.note .src{font-size:11.5px}
+.note a{color:var(--tr)}
+.frame{position:relative;width:680px;height:480px;border-radius:0 0 26px 26px;background:var(--bg);overflow:hidden;font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12px;box-shadow:0 0 0 1px #d7775744}
+.rail{position:absolute;left:0;top:34px;bottom:0;width:52px;border-right:1px solid var(--line)}
+.rail i{display:block;width:28px;height:28px;margin:10px auto;border-radius:7px;background:var(--card2)}.rail i.on{background:#d7775733;box-shadow:inset 0 0 0 1px var(--acc)}
+.bar{position:absolute;left:0;right:0;top:0;height:34px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;color:var(--mute);font-family:-apple-system,sans-serif;font-size:12px}
+.bar .cam{width:190px;height:34px;background:#000;border-radius:0 0 12px 12px}
+.content{position:absolute;left:52px;right:0;top:34px;bottom:0;padding:10px 16px}
+.ttl{font-size:13px;color:var(--ink);margin:2px 0 8px}.ttl:before{content:"✻ ";color:var(--acc)}
+.dimrows .r{height:30px;border-bottom:1px solid var(--line);opacity:.35}
+.sheet{position:absolute;left:68px;right:16px;top:46px;bottom:16px;background:#000;border:1px solid var(--acc);border-radius:6px;padding:12px 14px;overflow:hidden}
+.sheet h3{margin:0 0 2px;font-size:13px;font-weight:600}.sheet .sub{color:var(--mute);font-size:11px;margin-bottom:10px}
+.x{position:absolute;right:10px;top:8px;color:var(--mute)}
+.btn{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:4px;padding:3px 8px;color:var(--ink);font-size:11px;white-space:nowrap}
+.btn.go{border-color:var(--acc);color:var(--acc)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--mute);margin-right:5px}
+.dot.ok{background:var(--on)}.dot.warn{background:var(--warn)}.dot.run{background:var(--acc);animation:p 1.4s infinite}
+@keyframes p{50%{opacity:.3}}
+.mute{color:var(--mute)}.small{font-size:11px}
+.lg{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:4px;font:700 9px -apple-system,sans-serif;color:#000;flex:none}
+.lg.s{background:var(--slack)}.lg.g{background:var(--gh)}.lg.t{background:var(--tr)}.lg.c{background:var(--acc)}.lg.v{background:#fff}
+/* A: Linear-style side column */
+.a-grid{display:grid;grid-template-columns:1fr 200px;gap:14px;height:calc(100% - 40px)}
+.a-main dl{margin:0;display:grid;grid-template-columns:78px 1fr;gap:6px 10px}.a-main dt{color:var(--mute)}.a-main dd{margin:0}
+.a-side{border-left:1px solid var(--line);padding-left:12px;display:flex;flex-direction:column;gap:6px}
+.a-side .h{color:var(--mute);font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;margin-top:4px}
+.att{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--line);border-radius:5px;padding:6px 7px}
+.att b{display:block;font-weight:500;font-size:11.5px}.att span{display:block;color:var(--mute);font-size:10.5px;margin-top:1px}
+.att.hot{border-color:var(--warn)}
+/* B: GitHub-style timeline */
+.tl{position:relative;margin:0;padding:0 0 0 22px;list-style:none}
+.tl:before{content:"";position:absolute;left:7px;top:4px;bottom:4px;width:1px;background:var(--line)}
+.tl li{position:relative;margin:0 0 9px;line-height:1.45}
+.tl li .lg{position:absolute;left:-22px;top:0}
+.tl li .t{color:var(--mute);float:right;font-size:10.5px}
+.tl li.q{border:1px solid var(--warn);border-radius:5px;padding:6px 8px;margin-left:-2px}
+.tl li.q blockquote{margin:4px 0;padding-left:8px;border-left:2px solid var(--line);color:var(--mute)}
+/* C: pipeline */
+.pipe{display:flex;align-items:center;gap:0;margin:6px 0 12px}
+.node{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;width:74px;text-align:center;font-size:10.5px;color:var(--mute)}
+.node .c{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);font:600 10px -apple-system,sans-serif;color:var(--ink)}
+.node.done .c{background:#30d15822;border-color:var(--on);color:var(--on)}
+.node.now .c{border-color:var(--warn);color:var(--warn);box-shadow:0 0 0 4px #ffcc0022}
+.node b{color:var(--ink);font-weight:500}
+.edge{flex:1;height:1px;background:var(--line);margin-bottom:28px}.edge.done{background:var(--on)}
+.detail{border:1px solid var(--warn);border-radius:5px;padding:8px 10px}
+.rowpipe{display:flex;gap:3px;align-items:center}.rowpipe i{width:14px;height:4px;border-radius:2px;background:var(--line)}.rowpipe i.d{background:var(--on)}.rowpipe i.n{background:var(--warn)}
+table.t{width:100%;border-collapse:collapse;font-size:11.5px}table.t th{color:var(--mute);font-weight:400;text-align:left;padding:5px 6px;border-bottom:1px solid var(--line)}table.t td{padding:7px 6px;border-bottom:1px solid var(--line)}
+/* D: live activity bar + inbox (Dev Notch dark, not themed) */
+.frame.d{font-family:-apple-system,"SF Pro Text",sans-serif;box-shadow:0 0 0 1px #ffffff18;--acc:#0a84ff;--card:#1c1c1e;--card2:#2c2c2e;--line:#ffffff14;--mute:#8e8e93}
+.closed{width:680px;height:120px;background:linear-gradient(#2a2d35,#1c1f25);border-radius:10px;position:relative;overflow:hidden}
+.pill{position:absolute;left:50%;top:0;transform:translateX(-50%);height:34px;background:#000;border-radius:0 0 14px 14px;display:flex;align-items:center;gap:10px;padding:0 12px;font-size:11.5px;color:#fff;white-space:nowrap}
+.pill .camg{width:150px}
+.pill .chip{display:inline-flex;align-items:center;gap:5px;background:#ffffff14;border-radius:9px;padding:2px 7px}
+.tip{position:absolute;left:50%;top:42px;transform:translateX(-10%);background:#1c1c1e;border:1px solid #ffffff22;border-radius:8px;padding:7px 9px;font-size:11px;color:#ddd;width:270px;line-height:1.45}
+.inbox{position:absolute;right:16px;top:40px;width:360px;background:#1c1c1e;border:1px solid #ffffff22;border-radius:12px;box-shadow:0 20px 50px #000a;padding:8px}
+.inbox h4{margin:4px 6px 8px;font-size:12px;display:flex;justify-content:space-between}.inbox h4 span{color:var(--mute);font-weight:400}
+.it{display:grid;grid-template-columns:18px 1fr auto;gap:8px;align-items:start;padding:7px 6px;border-radius:8px}
+.it:hover{background:#ffffff0d}.it b{font-weight:500;font-size:12px;display:block}.it span{color:var(--mute);font-size:11px}
+.it .btn{border-color:#ffffff26;font-family:-apple-system,sans-serif}.it .btn.go{border-color:var(--acc);color:#fff;background:var(--acc)}
+.bell{position:relative}.bell em{position:absolute;right:-6px;top:-4px;background:#ff453a;color:#fff;font:600 9px -apple-system,sans-serif;border-radius:7px;padding:0 4px;font-style:normal}
+.pick{display:inline-block;margin-top:8px;font-size:11.5px;border:1px solid #ffffff26;border-radius:6px;padding:3px 8px;color:var(--mute)}
+</style></head><body>
+<header class="top">
+  <h1>Otomatik işlerin bağlantıları: 4 seçenek</h1>
+  <p>Aynı veri dört farklı ürünün yaklaşımıyla gösteriliyor. Örnek: Muhobot'un açtığı <b>#020PzBBB</b> ile Slack'te soru bekleyen bir frontend kartı. Her kartın beş bağlantısı var: Slack isteği, Trello kartı, Claude session'ı, Slack soruları, PR.</p>
+  <p>A, B ve C task sheet'inin içini değiştiriyor; D kapalı bar ve header için. D, A–C'den biriyle birlikte de kullanılabilir.</p>
+</header>
+
+<!-- A -->
+<section class="opt">
+  <h2>A · Yan sütun, bağlı öğeler <small>Linear'ın issue sidebar'ı + synced Slack thread</small></h2>
+  <div class="frame"><div class="bar"><span>✻ 2</span><span class="cam"></span><span>⚡ 9</span></div><div class="rail"><i></i><i class="on"></i><i></i><i></i></div>
+    <div class="content"><div class="ttl">Claude</div><div class="dimrows"><div class="r"></div><div class="r"></div><div class="r"></div></div></div>
+    <div class="sheet"><span class="x">✕</span><h3>#4fKq2 Kredi kartı formunda IBAN alanı</h3><div class="sub">web-app · #4fKq2-add-iban-field</div>
+      <div class="a-grid"><div class="a-main"><dl>
+        <dt>Durum</dt><dd><span class="dot warn"></span>Slack'te cevap bekliyor</dd>
+        <dt>Trello</dt><dd>In Sprint</dd>
+        <dt>Automate</dt><dd>Açık · Background</dd>
+        <dt>Sorular</dt><dd>2 soru · Cleo cevapladı, Ben bekleniyor<br><span class="btn" style="margin-top:6px">Gelen cevaplarla devam et</span></dd>
+        <dt>Branch</dt><dd>#4fKq2-add-iban-field</dd>
+        <dt>Worktree</dt><dd class="mute">~/VsCode/web-app-cards/4fKq2…</dd>
+      </dl></div>
+      <div class="a-side"><div class="h">Bağlı</div>
+        <div class="att hot"><span class="lg s">S</span><div><b>#ödeme-ekibi thread</b><span>2 soru · 1/2 cevap · 14 dk</span></div></div>
+        <div class="att"><span class="lg c">✻</span><div><b>Card task</b><span><span class="dot"></span>Durdu, soruları bekliyor</span></div></div>
+        <div class="att"><span class="lg t">T</span><div><b>Trello kartı</b><span>In Sprint · Enes</span></div></div>
+        <div class="att"><span class="lg g">⑂</span><div><b>PR</b><span>Henüz yok</span></div></div>
+        <div class="h">Kaynak</div>
+        <div class="att"><span class="lg s">S</span><div><b>Ada'nın mesajı</b><span>"muhobot IBAN alanı ekle…"</span></div></div>
+      </div></div>
+    </div></div>
+  <div class="note"><b>Nasıl:</b> Sheet ikiye bölünüyor: solda bugünkü bilgiler, sağda her bağlı şey için bir kart (ikon, ad, tek satır durum). Tıklayınca açılıyor: Slack thread'i, session, Trello, PR. İşi başlatan Slack mesajı ayrı bir "Kaynak" başlığında duruyor. Sarı çerçeve "senden bir şey bekleniyor" demek.
+    <ul><li><b>Artı:</b> Her şey tek bakışta görünüyor, bugünkü sheet'e en kolay eklenen seçenek.</li><li><b>Eksi:</b> 680 px genişlikte sol taraf daralıyor; sırayı, yani ne zaman ne olduğunu göstermiyor.</li></ul>
+    <span class="src">Linear bir issue'ya Slack mesajını synced thread olarak bağlıyor ve PR'larını sidebar'ın en üstünde tutuyor: <a href="https://linear.app/docs/slack.md">docs</a>, <a href="https://linear.app/changelog/2026-07-23-agent-assisted-editing">changelog</a>.</span>
+    <div class="pick">Seç: A</div></div>
+</section>
+
+<!-- B -->
+<section class="opt">
+  <h2>B · Zaman çizelgesi <small>GitHub PR timeline'ı ve "cross-referenced" olayları</small></h2>
+  <div class="frame"><div class="bar"><span>✻ 2</span><span class="cam"></span><span>⚡ 9</span></div><div class="rail"><i></i><i class="on"></i><i></i><i></i></div>
+    <div class="content"><div class="ttl">Claude</div><div class="dimrows"><div class="r"></div><div class="r"></div><div class="r"></div></div></div>
+    <div class="sheet"><span class="x">✕</span><h3>#4fKq2 Kredi kartı formunda IBAN alanı</h3><div class="sub">web-app · <span class="dot warn"></span>Slack'te cevap bekliyor · Automate açık</div>
+      <ol class="tl">
+        <li><span class="lg s">S</span>Ada Muhobot'a yazdı: <span class="mute">"IBAN alanı ekle…"</span> <u>Mesaj</u><span class="t">10:02</span></li>
+        <li><span class="lg t">T</span>Kart açıldı, Enes onayladı <u>Trello</u><span class="t">10:05</span></li>
+        <li><span class="lg c">✻</span>Card task başladı <u>Session</u><span class="t">10:05</span></li>
+        <li class="q"><span class="lg s">S</span><b>2 soru Slack'e gitti</b> <u>Thread</u><span class="t">10:19</span>
+          <blockquote>@Cleo analytics steward olduğun için: 1. Alan zorunlu mu?<br>@Ben backend: 2. Doğrulama sunucuda mı?</blockquote>
+          <span class="mute small">✓ Cleo cevapladı · Ben bekleniyor</span> &nbsp;<span class="btn">Gelen cevaplarla devam et</span></li>
+        <li class="mute"><span class="lg g" style="opacity:.4">⑂</span>PR, cevaplar gelince açılacak</li>
+      </ol>
+    </div></div>
+  <div class="note"><b>Nasıl:</b> Sheet, kartın hikâyesini yukarıdan aşağı anlatıyor. Her satır bir olay ve bir link: istek, kart, session, sorular, cevaplar, PR, fix round, deploy. Bekleyen olay sarı çerçeveyle büyüyor ve soruların kendisini de gösteriyor.
+    <ul><li><b>Artı:</b> "Neden durdu, kimi bekliyor?" sorusunun cevabı en net burada; fix round'lar ve Slack turları sırasıyla birikiyor.</li><li><b>Eksi:</b> Uzun yaşayan kartta liste uzuyor (eskiler katlanmalı); anlık durum için aşağı inmek gerekiyor.</li></ul>
+    <span class="src">GitHub bir PR'a issue veya PR'dan yapılan her bahsi timeline'a olay olarak düşüyor ve bağlantı iki taraftan görünüyor: <a href="https://github.blog/news-insights/product-news/get-more-information-at-a-glance-with-issue-and-pull-request-linking">GitHub blog</a>, <a href="https://docs.github.com/en/enterprise-server@3.23/rest/using-the-rest-api/issue-event-types">event types</a>.</span>
+    <div class="pick">Seç: B</div></div>
+</section>
+
+<!-- C -->
+<section class="opt">
+  <h2>C · Akış hattı <small>Vercel'in Source → Build → Deploy adımları, GitHub Actions'ın iş grafiği</small></h2>
+  <div class="frame"><div class="bar"><span>✻ 2</span><span class="cam"></span><span>⚡ 9</span></div><div class="rail"><i></i><i class="on"></i><i></i><i></i></div>
+    <div class="content"><div class="ttl">Claude</div>
+      <table class="t"><tr><th>Task</th><th>Akış</th><th>Durum</th></tr>
+        <tr><td>#4fKq2 IBAN alanı</td><td><span class="rowpipe"><i class="d"></i><i class="d"></i><i class="d"></i><i class="n"></i><i></i><i></i></span></td><td><span class="dot warn"></span>Slack</td></tr>
+        <tr><td>#020Pz Muhobot README</td><td><span class="rowpipe"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i></i></span></td><td><span class="dot ok"></span>PR açık</td></tr>
+      </table></div>
+    <div class="sheet" style="top:150px"><span class="x">✕</span><h3>#4fKq2 Kredi kartı formunda IBAN alanı</h3><div class="sub">web-app · Automate açık</div>
+      <div class="pipe">
+        <div class="node done"><span class="c">S</span><b>İstek</b>Ada</div><div class="edge done"></div>
+        <div class="node done"><span class="c">T</span><b>Kart</b>In Sprint</div><div class="edge done"></div>
+        <div class="node done"><span class="c">✻</span><b>Session</b>13 dk</div><div class="edge done"></div>
+        <div class="node now"><span class="c">?</span><b>Sorular</b>1/2</div><div class="edge"></div>
+        <div class="node"><span class="c">⑂</span><b>PR</b>—</div><div class="edge"></div>
+        <div class="node"><span class="c">▲</span><b>Deploy</b>—</div>
+      </div>
+      <div class="detail"><b>Sorular · #ödeme-ekibi</b> <span class="mute">· Ben bekleniyor, 14 dk</span><br><span class="mute small">Cleo: "Zorunlu değil, opsiyonel olsun."</span><div style="margin-top:6px;display:flex;gap:6px"><span class="btn go">Thread'i aç</span><span class="btn">Gelen cevaplarla devam et</span></div></div>
+    </div></div>
+  <div class="note"><b>Nasıl:</b> Her task aynı altı adımdan geçiyor: İstek, Kart, Session, Sorular, PR, Deploy. Tabloda her satırda bir mini hat var; sheet'te büyük hat, altında da tıklanan ya da şu an bekleyen adımın detayı. Her düğüm kendi yerine götürüyor.
+    <ul><li><b>Artı:</b> Tablodan bile "hangi task nerede takıldı" bir bakışta görülüyor; deploy'dan sonra temizlik adımına da yer var.</li><li><b>Eksi:</b> Fix round'lar ve ikinci Slack turu gibi geri dönüşler düz hatta zor sığıyor (düğümde "×2" sayacı gerekiyor).</li></ul>
+    <span class="src">Vercel deployment sayfası kaynağı (branch, commit, PR) adımlarıyla birlikte gösteriyor; GitHub Actions her işi bağlı düğümlerin grafiği olarak çiziyor.</span>
+    <div class="pick">Seç: C</div></div>
+</section>
+
+<!-- D -->
+<section class="opt">
+  <h2>D · Notch'ta canlı durum ve "Seni bekleyenler" kutusu <small>Dynamic Island / Alcove'un live activity'leri + Slack'in Activity sekmesi</small></h2>
+  <div>
+    <div class="closed"><div class="pill"><span class="chip">✻ 2</span><span class="camg"></span><span class="chip"><span class="lg s" style="width:13px;height:13px;font-size:8px">S</span> #4fKq2 · 1/2</span><span class="bell">🔔<em>3</em></span></div>
+      <div class="tip"><b>#4fKq2 Slack'te bekliyor</b><br>Ben'in cevabı bekleniyor, 14 dk. Tıkla: thread'i aç. ⌥ tıkla: task'ı aç.</div></div>
+    <div class="frame d" style="margin-top:14px;height:330px"><div class="bar"><span>✻ 2 &nbsp; ⚡ 9</span><span class="cam"></span><span class="bell">🔔<em>3</em></span></div><div class="rail"><i></i><i></i><i></i></div>
+      <div class="content"><div class="dimrows"><div class="r"></div><div class="r"></div><div class="r"></div><div class="r"></div></div></div>
+      <div class="inbox"><h4>Seni bekleyenler <span>3</span></h4>
+        <div class="it"><span class="lg s">S</span><div><b>Ada bir task istiyor</b><span>Muhobot · "Kampanya banner'ı ekle" · web-app</span></div><span class="btn go">Onayla</span></div>
+        <div class="it"><span class="lg s">S</span><div><b>#4fKq2 cevap bekliyor</b><span>Ben, 14 dk · 1/2 cevap geldi</span></div><span class="btn">Devam et</span></div>
+        <div class="it"><span class="lg g">⑂</span><div><b>#020Pz PR açıldı</b><span>enespctnn/dev-notch#1 · review senin</span></div><span class="btn">PR</span></div>
+      </div></div>
+  </div>
+  <div class="note"><b>Nasıl:</b> İki parça var.
+    <ul><li><b>Canlı durum:</b> Kapalı barda en acil otomatik iş küçük bir çip olarak duruyor (logo, kart, cevap sayısı). Üstüne gelince kimin, ne kadardır beklendiği; tıklayınca doğrudan Slack thread'i açılıyor.</li><li><b>Zil:</b> Header'daki zil, ürünlerden bağımsız olarak senden bir şey bekleyen her şeyi tek listede topluyor: Muhobot onayı, cevapsız soru, açılan PR, no-pr task. Her satırda tek bir eylem var.</li></ul>
+    <b>Artı:</b> Paneli açmadan haberin oluyor; "nerede kalmıştı" sorusu tabdan tab'a gezmeden çözülüyor. <b>Eksi:</b> Bar dar, bu yüzden aynı anda tek çip; zil yeni bir öğe olarak header düzenine giriyor.
+    <br><span class="src">Notch uygulamaları (Alcove, NotchNook, Shima) müziği ve live activity'leri barın kenarlarına açarak gösteriyor: <a href="https://alternativeto.net/software/alcove/about">Alcove</a>, <a href="https://www.digitaltrends.com/computing/macbook-notch-redeemed">Digital Trends</a>, <a href="https://alternativeto.net/software/the-boring-notch/">The Boring Notch</a>. Slack'in Activity sekmesi ise kanaldan bağımsız "senden beklenenleri" toplar.</span>
+    <div class="pick">Seç: D</div></div>
+</section>
+</body></html>

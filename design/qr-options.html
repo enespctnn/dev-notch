@@ -1,0 +1,53 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>QR window options</title><style>
+:root{--bg:#1c1c1e;--card:#2c2c2e;--card2:#3a3a3c;--ink:#f2f2f7;--mute:#98989f;--line:#38383a;--acc:#0a84ff;--ok:#30d158}
+body{margin:0;background:#111;color:var(--ink);font:13px -apple-system,"SF Pro Text",sans-serif;display:flex;flex-direction:column;align-items:center;gap:28px;padding:28px}
+h2{margin:0 0 8px;font-size:15px;font-weight:600}h2 small{color:var(--mute);font-weight:400;margin-left:8px}
+.frame{position:relative;width:680px;height:480px;border-radius:0 0 26px 26px;background:var(--bg);overflow:hidden}
+.fake{position:absolute;inset:0;padding:48px 16px 16px 68px;display:flex;flex-direction:column;gap:8px}
+.fake .row{height:40px;border-radius:8px;background:var(--card)}.fake .row.b{width:60%}
+.dim{position:absolute;inset:0;background:#000b;display:flex;align-items:center;justify-content:center}
+button{font:inherit;border:0;border-radius:8px;min-height:30px;padding:0 12px;background:var(--card2);color:var(--ink);font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+button.go{background:var(--acc);color:#fff}button.ib{background:none;padding:0;width:28px;min-height:28px;justify-content:center;color:var(--mute)}
+svg.i{width:15px;height:15px}
+.qr{background:#fff;border-radius:14px;padding:10px;line-height:0;box-sizing:border-box}.qr svg{width:100%;height:100%}
+.url{font:12px ui-monospace,"SF Mono",monospace;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.a{width:330px;background:var(--card);border-radius:18px;padding:16px 18px 18px;box-shadow:0 0 0 1px var(--line),0 20px 60px #000;display:flex;flex-direction:column;align-items:center;gap:12px}
+.a .h{align-self:stretch;display:flex;align-items:center;gap:8px}.a .h b{flex:1;font-size:15px}
+.a .qr{width:210px;height:210px}.a .hint{color:var(--mute);font-size:12px;text-align:center;margin:0}
+.a .chip{align-self:stretch;display:flex;align-items:center;gap:6px;background:var(--bg);border-radius:8px;padding:4px 4px 4px 10px}.a .chip .url{flex:1}
+.a .acts{align-self:stretch;display:flex;gap:8px}.a .acts button{flex:1;justify-content:center}
+.b{position:relative;width:540px;background:var(--card);border-radius:18px;padding:22px;box-shadow:0 0 0 1px var(--line),0 20px 60px #000;display:flex;gap:22px;align-items:center;box-sizing:border-box}
+.b .qr{width:200px;height:200px;flex:none;box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 45%,transparent)}
+.b .side{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}.b .side b{font-size:16px}.b .side .sub{color:var(--mute);font-size:12px;margin-top:-6px}
+.b ol{margin:0;padding-left:18px;color:var(--mute);font-size:12px;display:flex;flex-direction:column;gap:3px}
+.b .acts{display:flex;gap:8px;flex-wrap:wrap}.b .cx{position:absolute;top:10px;right:10px}
+.c{position:absolute;right:20px;top:124px;width:220px;background:#f5f5f7;color:#1c1c1e;border-radius:14px;padding:12px;box-shadow:0 12px 40px #000c;display:flex;flex-direction:column;gap:8px;align-items:center;box-sizing:border-box}
+.c::before{content:"";position:absolute;top:-6px;right:24px;width:12px;height:12px;background:#f5f5f7;transform:rotate(45deg)}
+.c .qr{width:180px;height:180px;padding:0;border-radius:0}.c .url{color:#6e6e73;max-width:196px}
+.c .acts{display:flex;gap:6px}.c button{background:#e5e5ea;color:#1c1c1e;min-height:26px;font-size:12px}
+.svcrow{position:absolute;left:68px;right:16px;top:76px;height:40px;border-radius:8px;background:var(--card);display:flex;align-items:center;padding:0 8px 0 12px;gap:6px}
+.svcrow b{flex:1;font-weight:500}.svcrow .on{width:7px;height:7px;border-radius:50%;background:var(--ok);margin-right:4px}.svcrow button.hl{box-shadow:0 0 0 2px var(--acc);color:var(--ink)}
+</style></head><body>
+<div><h2>A · Sheet <small>centred card like the other sheets: big code, the link to copy, Open / Copy</small></h2>
+<div class="frame"><div class="fake"><div class="row"></div><div class="row"></div><div class="row b"></div></div>
+<div class="dim"><div class="a"><div class="h">{PH}<b>web-app · web</b><button class="ib" aria-label="Close">{X}</button></div>
+<div class="qr" data-qr></div><p class="hint">Point your phone's camera at the code. Your phone needs to be on the same Wi-Fi as this Mac.</p>
+<div class="chip"><span class="url">{URL}</span><button class="ib" title="Copy">{COPY}</button></div>
+<div class="acts"><button>{OPEN} Open on this Mac</button><button class="go">{COPY} Copy link</button></div></div></div></div></div>
+<div><h2>B · Split <small>wider: the code left in the tab's accent ring; title, steps and actions right</small></h2>
+<div class="frame"><div class="fake"><div class="row"></div><div class="row"></div><div class="row b"></div></div>
+<div class="dim"><div class="b"><button class="ib cx" aria-label="Close">{X}</button><div class="qr" data-qr></div><div class="side"><b>Open on your phone</b><span class="sub">web-app · web</span>
+<ol><li>Open the Camera on your phone</li><li>Point it at the code</li><li>Tap the link that appears</li></ol>
+<span class="url">{URL}</span><div class="acts"><button class="go">{COPY} Copy link</button><button>{OPEN} Open on this Mac</button></div></div></div></div></div></div>
+<div><h2>C · Popover <small>no dimming: a small light bubble under the button you pressed; a click anywhere closes it</small></h2>
+<div class="frame"><div class="fake"></div><div class="svcrow"><span class="on"></span><b>web-app · web</b><span style="color:var(--mute)">:3000</span><button class="ib">{OPEN}</button><button class="ib hl">{PH}</button></div>
+<div class="c"><div class="qr" data-qr></div><span class="url">{URL}</span><div class="acts"><button>{COPY} Copy</button><button>{OPEN} Open</button></div></div></div></div>
+<script src="qr.js"></script>
+<script>
+const URL_ = "http://192.168.1.24:3000";
+const ic = (d) => '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + d + "</svg>";
+const T = { PH: ic('<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>'), X: ic('<path d="M6 6l12 12M18 6L6 18"/>'),
+  COPY: ic('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>'), OPEN: ic('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>'), URL: URL_ };
+document.body.innerHTML = document.body.innerHTML.replace(/\{(PH|X|COPY|OPEN|URL)\}/g, (_, k) => T[k]);
+for (const el of document.querySelectorAll("[data-qr]")) el.innerHTML = qrSvg(URL_);
+</script></body></html>

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Spotify theme options</title>
+<style>
+body{margin:0;padding:28px;background:#2a2a2c;font:13px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;color:#f5f5f7}
+h1{font-size:18px;margin:0 0 4px}p.lead{margin:0 0 22px;color:#aaa}
+.opt{margin:0 0 30px}.opt h2{font-size:15px;margin:0 0 3px}.opt p{margin:0 0 10px;color:#aaa;max-width:680px}
+.panel{width:680px;height:400px;border-radius:0 0 24px 24px;overflow:hidden;display:flex;background:var(--bg);color:var(--ink);font-family:var(--font);box-shadow:0 20px 50px #0008}
+.rail{width:52px;display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:44px;background:var(--railbg)}
+.rail i{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:#8e8e93}.rail i svg{width:17px;height:17px}.rail i.on{background:var(--tabon)}
+.main{flex:1;padding:14px 16px;display:flex;flex-direction:column;gap:12px;min-width:0;background:var(--mainbg)}
+.np{display:flex;gap:14px;align-items:center}
+.art{width:84px;height:84px;border-radius:var(--artr);background:linear-gradient(135deg,#e8833a,#b23a48 55%,#3b1f4a);box-shadow:0 8px 24px #0008;flex:none}
+.tk b{display:block;font-size:17px;font-weight:700;letter-spacing:-.01em}.tk span{color:var(--mute);font-size:12.5px}
+.seek{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:11px;margin-top:9px;font-variant-numeric:tabular-nums}
+.seek i{flex:1;height:4px;border-radius:2px;background:var(--track);position:relative;width:260px}.seek i:after{content:"";position:absolute;left:0;top:0;bottom:0;width:38%;border-radius:2px;background:var(--fill)}
+.ctl{display:flex;align-items:center;gap:16px;justify-content:center}
+.ctl svg{width:18px;height:18px;color:var(--ink)}
+.play{width:38px;height:38px;border-radius:50%;background:var(--playbg);display:grid;place-items:center}.play svg{color:var(--playink);width:16px;height:16px}
+.chips{display:flex;gap:6px}.chips b{font-weight:500;font-size:12px;padding:4px 12px;border-radius:999px;background:var(--chip);color:var(--ink)}.chips b.on{background:var(--chipon);color:var(--chiponink)}
+.lib{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}
+.li{display:flex;align-items:center;gap:10px;padding:5px;border-radius:6px}.li:hover{background:var(--hov)}
+.li i{width:38px;height:38px;border-radius:4px;flex:none}.li i.r{border-radius:50%}
+.li b{display:block;font-weight:500;font-size:12.5px}.li span{font-size:11px;color:var(--mute)}
+.li b.g{color:var(--acc)}
+.liked{background:linear-gradient(135deg,#450af5,#c4efd9)}
+/* A: Spotify's own app */
+.a{--bg:#000;--railbg:#000;--mainbg:#121212;--ink:#fff;--mute:#b3b3b3;--tabon:#1f1f1f;--font:"Circular",-apple-system,sans-serif;--artr:6px;--track:#4d4d4d;--fill:#fff;--playbg:#fff;--playink:#000;--chip:#2a2a2a;--chipon:#fff;--chiponink:#000;--hov:#1f1f1f;--acc:#1ed760}
+/* B: Now Playing, tinted by the album cover */
+.b2{--bg:#000;--railbg:#000;--mainbg:linear-gradient(180deg,#8a3a2f 0%,#3d1a20 45%,#121212 85%);--ink:#fff;--mute:#ffffffb3;--tabon:#ffffff1a;--font:"Circular",-apple-system,sans-serif;--artr:6px;--track:#ffffff4d;--fill:#1ed760;--playbg:#1ed760;--playink:#000;--chip:#0000004d;--chipon:#1ed760;--chiponink:#000;--hov:#ffffff14;--acc:#1ed760}
+/* C: Dev Notch as today, Spotify green as the accent */
+.c{--bg:#000;--railbg:#000;--mainbg:#000;--ink:#f5f5f7;--mute:#8e8e93;--tabon:#2c2c2e;--font:-apple-system,sans-serif;--artr:10px;--track:#2c2c2e;--fill:#1ed760;--playbg:#f5f5f7;--playink:#000;--chip:#2c2c2e;--chipon:#1ed760;--chiponink:#000;--hov:#1c1c1e;--acc:#1ed760}
+/* icon options */
+.icons{display:flex;gap:16px;margin:0 0 30px}
+.ic{width:212px;background:#000;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.ic h3{margin:0;font-size:13.5px}.ic p{margin:0;color:#aaa;font-size:12px}
+.row{display:flex;align-items:center;gap:12px}
+.railic{width:34px;height:34px;border-radius:10px;background:#2c2c2e;display:grid;place-items:center}.railic svg{width:19px;height:19px}
+.pill{height:30px;border-radius:0 0 14px 14px;background:#000;border:1px solid #222;display:flex;align-items:center;gap:7px;padding:0 10px;font-size:11px;color:#ccc}
+.pill .cv{width:18px;height:18px;border-radius:4px;background:linear-gradient(135deg,#e8833a,#b23a48 55%,#3b1f4a)}.pill svg{width:16px;height:16px}
+.eq{display:flex;gap:2px;align-items:flex-end;height:12px}.eq i{width:2.5px;background:var(--eq,#1ed760);border-radius:1px}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="spot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="var(--logo-bg,#1ed760)"/><g fill="none" stroke="var(--logo-ink,#000)" stroke-linecap="round"><path d="M6.2 9.1c3.9-1.2 8.3-.8 11.6 1.1" stroke-width="2"/><path d="M6.9 12.4c3.2-.9 6.6-.5 9.4 1" stroke-width="1.7"/><path d="M7.5 15.4c2.5-.6 5-.3 7.2.9" stroke-width="1.4"/></g></symbol>
+  <symbol id="note" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></g></symbol>
+</defs></svg>
+<h1>Spotify tab: pick a theme, then an icon</h1>
+<p class="lead">First the tab itself, three ways. Below it, three choices for the icon in the rail and the notch bar.</p>
+<template id="tpl">
+  <div class="panel"><div class="rail">
+    <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></i>
+    <i><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l10 18H2z"/></svg></i>
+    <i class="on"><svg><use href="#spot"/></svg></i>
+  </div><div class="main">
+    <div class="np"><div class="art"></div><div class="tk"><b>Golden Hour</b><span>JVKE · this is what ____ feels like</span>
+      <div class="seek">1:12<i></i>3:29</div></div></div>
+    <div class="ctl"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg><span class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></span><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></div>
+    <div class="chips"><b class="on">All</b><b>Playlists</b><b>Albums</b><b>Artists</b></div>
+    <div class="lib">
+      <div class="li"><i class="liked"></i><div><b>Liked Songs</b><span>Playlist · 612 songs</span></div></div>
+      <div class="li"><i style="background:linear-gradient(135deg,#1e3264,#5b8def)"></i><div><b class="g">Deep Focus</b><span>Playlist · Spotify</span></div></div>
+      <div class="li"><i class="r" style="background:linear-gradient(135deg,#c9a227,#5e4b13)"></i><div><b>Tame Impala</b><span>Artist</span></div></div>
+      <div class="li"><i style="background:linear-gradient(135deg,#2d6a4f,#95d5b2)"></i><div><b>Currents</b><span>Album · Tame Impala</span></div></div>
+    </div>
+  </div></div>
+</template>
+<div class="opt"><h2>A. Spotify's own app</h2><p>Spotify's near-black, white play button, grey chips, the playing item in green. Feels like the desktop app.</p><div class="slot a"></div></div>
+<div class="opt"><h2>B. Now Playing, tinted by the cover</h2><p>The tab takes its colour from the current album cover, fading to black, like Spotify's full-screen player. Green play button and seek bar. Changes with every song.</p><div class="slot b2"></div></div>
+<div class="opt"><h2>C. Dev Notch with Spotify green</h2><p>Today's black, with Spotify's green for the seek bar, the selected chip and the playing item.</p><div class="slot c"></div></div>
+
+<h1>Icon</h1>
+<p class="lead">How the tab looks in the rail, and the Spotify item in the closed notch bar.</p>
+<div class="icons">
+  <div class="ic"><h3>1. Spotify logo, green</h3><p>The real colours everywhere.</p>
+    <div class="row"><span class="railic"><svg><use href="#spot"/></svg></span><span class="pill"><svg><use href="#spot"/></svg><span class="cv"></span><span class="eq"><i style="height:6px"></i><i style="height:11px"></i><i style="height:8px"></i></span></span></div></div>
+  <div class="ic" style="--logo-bg:#d8d8dc;--logo-ink:#000"><h3>2. Spotify logo, grey</h3><p>The logo's shape in the rail's grey; turns green only while music plays.</p>
+    <div class="row"><span class="railic"><svg><use href="#spot"/></svg></span><span class="pill" style="--logo-bg:#1ed760"><svg><use href="#spot"/></svg><span class="cv"></span><span class="eq" style="--eq:#d8d8dc"><i style="height:6px"></i><i style="height:11px"></i><i style="height:8px"></i></span></span></div></div>
+  <div class="ic"><h3>3. Keep the note</h3><p>Today's music note; only the bar's level bars are green.</p>
+    <div class="row"><span class="railic" style="color:#d8d8dc"><svg><use href="#note"/></svg></span><span class="pill"><span class="cv"></span><span class="eq"><i style="height:6px"></i><i style="height:11px"></i><i style="height:8px"></i></span></span></div></div>
+</div>
+<script>for (const s of document.querySelectorAll(".slot")) s.append(document.getElementById("tpl").content.cloneNode(true));</script>
+</body></html>

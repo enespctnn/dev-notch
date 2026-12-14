@@ -16,6 +16,9 @@
     native: true,
     resources: window.__pcRes || "", // the app bundle's Resources: bundled page and bin/ scripts
     nativeMode: () => call("mode"),
+    cursor: (on) => call("cursor", { on }),
+    clipImage: (png) => call("clipImage", { png }), // png: base64; Dev Notch only
+    share: (png, url, r) => call("share", { png, url, r }), // the macOS share menu by the button at r (page coordinates)
     install: { state: async () => "installed" },
     permissions: { state: async (n) => (n ? perms[n] : { ...perms }), request: async () => ({ ...perms }), manage: ok },
     window: {
@@ -23,6 +26,7 @@
       getOptions: async () => ({ options: {}, applied: {} }),
       setBounds: (b) => call("setBounds", { b }), getBounds: () => call("getBounds"),
       show: () => call("show"), hide: () => call("hide"),
+      open: (name) => call("openWindow", { name }), // Dev Notch only: the page again with #name, in its own window (Cleanup)
       setVisibleOnAllWorkspaces: ok, setIgnoreMouseEvents: ok,
     },
     screen: { getAllDisplays: () => call("displays") },
@@ -30,7 +34,7 @@
     childProcess: { exec: (cmd, o = {}) => call("exec", { cmd, timeout: o.timeout ?? 20000 }) },
     fs: { readdir: (p) => call("readdir", { p }), readFile: (p) => call("readFile", { p }), stat: (p) => call("stat", { p }), exists: (p) => call("exists", { p }) },
     shell: { openPath: (p) => call("openPath", { p }), showItemInFolder: (p) => call("reveal", { p }), trashItem: (p) => call("trash", { p }) },
-    tray: { set: (o) => { trayFns.clear(); return call("tray", { title: o.title ?? "", tip: o.toolTip ?? "", icon: o.icon ?? "", menu: menu(o.menu ?? []) }); }, remove: () => call("trayRemove") },
+    tray: { set: (o) => { trayFns.clear(); return call("tray", { title: o.title ?? "", tip: o.toolTip ?? "", icon: o.icon ?? "", frames: o.frames ?? [], menu: menu(o.menu ?? []) }); }, remove: () => call("trayRemove") },
     os: { platform: async () => "darwin", arch: async () => "arm64" },
   });
   window.claude = { use: async (name) => (name === "desktop" ? desktop : null) };

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Deployments theme options</title>
+<style>
+body{margin:0;padding:28px;background:#2a2a2c;font:13px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;color:#f5f5f7}
+h1{font-size:18px;margin:0 0 4px}p.lead{margin:0 0 22px;color:#aaa}
+.opt{margin:0 0 30px}.opt h2{font-size:15px;margin:0 0 3px}.opt p{margin:0 0 10px;color:#aaa;max-width:680px}
+.panel{width:680px;height:400px;border-radius:0 0 24px 24px;overflow:hidden;display:flex;background:var(--bg);color:var(--ink);font-family:var(--font);box-shadow:0 20px 50px #0008}
+.rail{width:52px;display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:44px;border-right:var(--railline)}
+.rail i{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:var(--mute)}.rail i svg{width:17px;height:17px}
+.rail i.on{background:var(--tabon);color:var(--ink)}
+.main{flex:1;padding:12px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.hdr{display:flex;align-items:center;gap:8px;height:22px;color:var(--mute);font-size:11.5px}.hdr .sp{flex:1}
+.title{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:var(--tw);letter-spacing:var(--tls)}
+.title svg{width:17px;height:17px}
+.seg{display:inline-flex;gap:2px;padding:2px;border-radius:var(--segr);background:var(--seg);border:var(--segline);align-self:flex-start}
+.seg b{font-weight:500;font-size:12px;padding:4px 11px;border-radius:var(--segr);color:var(--mute)}.seg b.on{background:var(--segon);color:var(--segonink)}
+.seg b span{margin-left:6px;opacity:.6}
+.bar{display:flex;gap:6px}.bar div{height:28px;border-radius:var(--inr);background:var(--input);border:var(--inline);color:var(--dim);font-size:12px;display:flex;align-items:center;padding:0 10px}.bar div:first-child{flex:1}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px;background:var(--card);border:var(--cardline);border-radius:var(--r);overflow:hidden}
+th{font-weight:500;color:var(--mute);font-size:11px;text-align:left;padding:7px 10px;border-bottom:var(--hline)}
+td{padding:7px 10px;border-top:var(--rline);vertical-align:middle;white-space:nowrap}
+tr.gh td{border-top:0;font-size:11px;font-weight:600;color:var(--ghink);text-transform:var(--ghcase);letter-spacing:var(--ghls);padding-top:9px;background:var(--ghbg)}
+td small{display:block;color:var(--mute);font-size:11px;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+.b{font:500 11px/17px ui-monospace,SFMono-Regular,Menlo,monospace;padding:0 6px;border-radius:5px;background:var(--chip);border:var(--chipline);color:var(--ink)}
+.m{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mute);margin-left:6px}
+.st{display:inline-flex;align-items:center;gap:6px}.st:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.st.bad{color:var(--bad)}.st.bad:before{background:var(--bad)}.st.run:before{background:var(--run)}
+.tm{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
+.btn{font-size:12px;padding:4px 10px;border-radius:var(--inr);background:var(--btn);color:var(--btnink);border:var(--btnline)}
+/* A: Geist — Vercel's own dashboard */
+.a{--bg:#000;--ink:#ededed;--mute:#a1a1a1;--dim:#666;--card:#0a0a0a;--cardline:1px solid #242424;--rline:1px solid #1f1f1f;--hline:1px solid #242424;--r:8px;--tabon:#1a1a1a;--railline:1px solid #1f1f1f;
+  --font:"Geist",-apple-system,"SF Pro Text",sans-serif;--tw:600;--tls:-.02em;--seg:#0a0a0a;--segline:1px solid #242424;--segr:6px;--segon:#ededed;--segonink:#000;--input:#0a0a0a;--inline:1px solid #242424;--inr:6px;
+  --ghink:#a1a1a1;--ghcase:none;--ghls:0;--ghbg:#000;--chip:transparent;--chipline:1px solid #2e2e2e;--ok:#50e3c2;--bad:#ff4d4d;--run:#f5a623;--btn:#ededed;--btnink:#000;--btnline:0}
+/* B: Geist + Vercel blue */
+.b2{--bg:#000;--ink:#fff;--mute:#a1a1a1;--dim:#666;--card:#111;--cardline:0;--rline:1px solid #1c1c1c;--hline:1px solid #1c1c1c;--r:12px;--tabon:linear-gradient(135deg,#0070f3,#7928ca);--railline:0;
+  --font:"Geist",-apple-system,"SF Pro Text",sans-serif;--tw:700;--tls:-.03em;--seg:#111;--segline:0;--segr:999px;--segon:#0070f3;--segonink:#fff;--input:#111;--inline:0;--inr:999px;
+  --ghink:#fff;--ghcase:uppercase;--ghls:.06em;--ghbg:#0d0d0d;--chip:#0070f31f;--chipline:0;--ok:#0070f3;--bad:#ee0000;--run:#f5a623;--btn:#0070f3;--btnink:#fff;--btnline:0}
+/* C: Dev Notch as today, with a Vercel touch */
+.c{--bg:#000;--ink:#f5f5f7;--mute:#8e8e93;--dim:#5a5a5f;--card:#1c1c1e;--cardline:0;--rline:1px solid #ffffff14;--hline:0;--r:14px;--tabon:#2c2c2e;--railline:0;
+  --font:-apple-system,"SF Pro Text",sans-serif;--tw:600;--tls:0;--seg:#2c2c2e;--segline:0;--segr:999px;--segon:#fff;--segonink:#000;--input:#1c1c1e;--inline:0;--inr:8px;
+  --ghink:#f5f5f7;--ghcase:none;--ghls:0;--ghbg:#1c1c1e;--chip:#2c2c2e;--chipline:0;--ok:#30d158;--bad:#ff6b5e;--run:#0a84ff;--btn:#2c2c2e;--btnink:#f5f5f7;--btnline:0}
+.c .title svg{filter:drop-shadow(0 0 6px #fff6)}
+</style></head><body>
+<h1>Deployments tab: pick a theme</h1>
+<p class="lead">The same screen three ways. Only this tab changes; the rest of Dev Notch stays as it is.</p>
+<template id="tpl">
+  <div class="panel"><div class="rail">
+    <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></i>
+    <i class="on"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l10 18H2z"/></svg></i>
+    <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="12" r="2"/><path d="M6 8v8M8 12h8"/></svg></i>
+    <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></i>
+  </div><div class="main">
+    <div class="hdr">11 projects · checked now<span class="sp"></span><span class="btn">Refresh</span></div>
+    <div class="title"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l10 18H2z"/></svg>Deployments</div>
+    <div class="seg"><b class="on">All teams<span>11</span></b><b>Personal<span>2</span></b><b>Acme<span>9</span></b></div>
+    <div class="bar"><div>Search</div><div>Any status ▾</div></div>
+    <table><tr><th>Project</th><th>Last successful deployment</th><th>Status</th><th class="tm">When</th></tr>
+      <tr class="gh"><td colspan="4">Needs attention · 1</td></tr>
+      <tr><td>console<small>console.example.com</small></td><td><span class="b">test</span><span class="m">0f659aa</span><small>Merge pull request #1144</small></td><td><span class="st bad">Failed</span></td><td class="tm">5h ago</td></tr>
+      <tr class="gh"><td colspan="4">Live · 9</td></tr>
+      <tr><td>frontend-v2<small>example.com</small></td><td><span class="b">main</span><span class="m">e1cdd7c</span><small>Merge pull request #7553</small></td><td><span class="st">Live</span></td><td class="tm">4h ago</td></tr>
+      <tr><td>porta<small>porta.example.com</small></td><td><span class="b">main</span><span class="m">699b770</span><small>Merge pull request #13</small></td><td><span class="st run">Deploying</span></td><td class="tm">1m ago</td></tr>
+    </table>
+  </div></div>
+</template>
+<div class="opt"><h2>A. Geist, like Vercel's dashboard</h2><p>Pure black, thin grey borders instead of filled cards, square-ish corners, Vercel's teal for Live. Feels most like vercel.com.</p><div class="slot a"></div></div>
+<div class="opt"><h2>B. Geist with Vercel blue</h2><p>Same black, but Vercel's blue for the selected team, status dots and buttons, and its blue-to-purple gradient behind the rail icon. Louder.</p><div class="slot b2"></div></div>
+<div class="opt"><h2>C. Dev Notch with a Vercel touch</h2><p>Today's look (grey cards, Apple colours), only the triangle in the title glows. Smallest change.</p><div class="slot c"></div></div>
+<script>for (const s of document.querySelectorAll(".slot")) s.append(document.getElementById("tpl").content.cloneNode(true));</script>
+</body></html>

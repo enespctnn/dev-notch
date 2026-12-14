@@ -6,6 +6,7 @@
                                   7+ days old (it rescans itself); the daily job uses this, Dev Notch's Scan now doesn't
   tg-cleanup.py --apply ID [ID…]  remove those candidates from the last report, re-checking each first
   tg-cleanup.py --delete ID [ID…] same, but folders are deleted permanently instead of moved to the Trash
+  tg-cleanup.py --test            self-check of the branch labels
 
 Never removes work that isn't on GitHub: worktrees must have no uncommitted changes and no
 unpushed commits, branches must be merged or match their deleted remote branch exactly.
@@ -51,7 +52,10 @@ def log(msg):
 
 
 def git(repo, *args, timeout=60):
-    r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, timeout=timeout)
+    try:
+        r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:  # a slow remote must not stop the whole scan
+        return None
     return r.stdout.strip() if r.returncode == 0 else None
 
 
@@ -93,16 +97,45 @@ def unpushed(repo, ref):
     return out is None or int(out) > 0
 
 
+def pr_states(repo):
+    """The newest pull request per head branch, from the GitHub CLI. Empty when gh is missing or not signed in."""
+    try:
+        r = subprocess.run(["gh", "pr", "list", "--state", "all", "--limit", "500", "--json", "number,state,headRefName"],
+                           cwd=repo, capture_output=True, text=True, timeout=60)
+        rows = json.loads(r.stdout) if r.returncode == 0 else []
+    except (OSError, subprocess.TimeoutExpired, ValueError):
+        rows = []
+    return {p["headRefName"]: p for p in sorted(rows, key=lambda p: p["number"])}
+
+
+def branch_tags(name, merged_into, live, up, prs):
+    """Labels that help decide whether to keep a branch: [text, tone], tone "ok", "warn" or ""."""
+    tags = [[f"merged into {merged_into}", "ok"]] if merged_into else []
+    pr = prs.get(name)
+    if pr:
+        state = pr["state"].lower()
+        tags.append([f"PR #{pr['number']} {state}", {"merged": "ok", "closed": "warn", "open": "warn"}.get(state, "")])
+    elif prs:  # gh answered, and no PR ever came from this branch
+        tags.append(["no PR", ""])
+    tags.append(["on GitHub", ""] if name in live else ["deleted on GitHub", ""] if up else ["never pushed", "warn"])
+    tags.append(["nothing unpushed", "ok"])
+    return tags
+
+
 def branch_facts(repo):
     """Which local branches are safe to delete, and why."""
     git(repo, "fetch", "origin", "--quiet", timeout=120)  # no --prune: deleted remote refs stay for the check below
-    live = set()
-    for line in (git(repo, "ls-remote", "--heads", "origin", timeout=60) or "").splitlines():
-        live.add(line.split("refs/heads/", 1)[-1])
+    heads = git(repo, "ls-remote", "--heads", "origin", timeout=60)
+    if heads is None:  # GitHub didn't answer: without the live list every pushed branch would look deleted
+        log(f"{repo}: couldn't list GitHub branches, skipping its branches this scan")
+        return {}
+    live = {line.split("refs/heads/", 1)[-1] for line in heads.splitlines()}
     bases = [b for b in BASES if git(repo, "rev-parse", "--verify", "--quiet", f"refs/remotes/origin/{b}")]
-    merged = set()
+    merged = {}  # branch -> the first base it is merged into
     for b in bases:
-        merged |= set((git(repo, "branch", "--format=%(refname:short)", "--merged", f"origin/{b}") or "").split())
+        for n in (git(repo, "branch", "--format=%(refname:short)", "--merged", f"origin/{b}") or "").split():
+            merged.setdefault(n, b)
+    prs = pr_states(repo)
     facts = {}
     fmt = "%(refname:short)|%(objectname)|%(committerdate:unix)|%(upstream:short)"
     for line in (git(repo, "for-each-ref", "refs/heads", f"--format={fmt}") or "").splitlines():
@@ -112,7 +145,7 @@ def branch_facts(repo):
         age = age_days(int(ts))
         reason = None
         if name in merged and age >= DAYS:
-            reason = f"merged into {'/'.join(bases)}"
+            reason = f"merged into {merged[name]}"
         elif name not in live and not unpushed(repo, sha):
             if up.startswith("origin/"):
                 reason = "branch deleted on GitHub, nothing unpushed"
@@ -121,8 +154,18 @@ def branch_facts(repo):
                 into = [b for b in into if b in live and b not in BASES]
                 if into:
                     reason = f"merged into {into[0]}"
-        facts[name] = {"sha": sha, "age": age, "reason": reason}
+        pr_merged = prs.get(name, {}).get("state") == "MERGED"
+        facts[name] = {"sha": sha, "age": age, "reason": reason, "tags": branch_tags(name, merged.get(name), live, up, prs), "merged": bool(merged.get(name)) or pr_merged}
     return facts
+
+
+def mark_safe(it):
+    """safe: nothing of value is lost. Merged branches and their worktrees, build caches, and rule matches qualify;
+    Claude's picks and unmerged work don't. Dev Notch ticks only safe items and asks again before removing others."""
+    it["safe"] = it["kind"] in ("cache", "junk") or (it["kind"] in ("branch", "worktree") and it.pop("merged", False))
+    it.pop("merged", None)
+    if it["safe"]:
+        it["tags"] = [["safe to remove", "ok"]] + (it["tags"] if "tags" in it else [[it["reason"], ""]])
 
 
 def newest_mtime(d):
@@ -169,10 +212,11 @@ def scan():
             reason = f.get("reason") or (f"untouched {age} days" if age >= DAYS else None)
             if reason:
                 skipped_wt.add(path)
-                items.append({"kind": "worktree", "repo": rel, "path": str(path), "branch": br, "reason": reason, "age": age, "kb": du_kb(path), "fresh": age < FRESH_DAYS})
+                tags = [["no local changes", "ok"]] + ([] if f.get("reason") else [[f"untouched {age} days", ""]]) + f.get("tags", [])
+                items.append({"kind": "worktree", "repo": rel, "path": str(path), "branch": br, "reason": reason, "tags": tags, "merged": f.get("merged", False), "age": age, "kb": du_kb(path), "fresh": age < FRESH_DAYS})
         for name, f in facts.items():
             if f["reason"] and name not in checked_out:
-                items.append({"kind": "branch", "repo": rel, "path": str(repo), "branch": name, "sha": f["sha"], "reason": f["reason"], "age": f["age"], "kb": 0, "fresh": f["age"] < FRESH_DAYS})
+                items.append({"kind": "branch", "repo": rel, "path": str(repo), "branch": name, "sha": f["sha"], "reason": f["reason"], "tags": f["tags"], "merged": f["merged"], "age": f["age"], "kb": 0, "fresh": f["age"] < FRESH_DAYS})
     # build caches in projects nobody touched for DAYS
     pkgs = [p for d in (1, 2, 3) for p in ROOT.glob("/".join(["*"] * d) + "/package.json")]
     for pkg in pkgs:
@@ -188,8 +232,9 @@ def scan():
             if (proj / c).is_dir():
                 items.append({"kind": "cache", "repo": str(proj.relative_to(ROOT)), "path": str(proj / c), "reason": f"project untouched {age} days", "age": age, "kb": du_kb(proj / c)})
     items += suggested(busy)
-    for i, it in enumerate(items):
+    for it in items:
         it["id"] = f"{it['kind']}:{it['path']}:{it.get('branch', '')}"
+        mark_safe(it)
     STATE.mkdir(parents=True, exist_ok=True)
     REPORT.write_text(json.dumps({"scanned_at": int(NOW), "days": DAYS, "items": items}, indent=1))
     log(f"scan: {len(items)} candidates, {sum(i['kb'] for i in items) // 1024} MB")
@@ -289,6 +334,8 @@ def apply(ids):
 
 
 if __name__ == "__main__":
+    if (job := os.environ.get("XPC_SERVICE_NAME", "")).count(".") and not job.startswith("application."):  # run by launchd: a heartbeat for Jobs' Last run (logs change only when there's news)
+        (beats := Path.home() / "Library/Application Support/dev-notch/beats").mkdir(parents=True, exist_ok=True); (beats / job).touch()
     LOG.parent.mkdir(parents=True, exist_ok=True)
     if sys.argv[1:2] == ["--scan"]:
         if "--weekly" in sys.argv and "TG_SKIP_RULES" not in os.environ and REVIEW.exists() and review_due():
@@ -299,6 +346,18 @@ if __name__ == "__main__":
     elif sys.argv[1:2] == ["--delete"] and len(sys.argv) > 2:  # like --apply, but folders skip the Trash
         PERMANENT = True
         apply(sys.argv[2:])
+    elif sys.argv[1:2] == ["--test"]:
+        prs = {"a": {"number": 7, "state": "MERGED"}, "b": {"number": 8, "state": "CLOSED"}}
+        assert branch_tags("a", "main", set(), "origin/a", prs) == [["merged into main", "ok"], ["PR #7 merged", "ok"], ["deleted on GitHub", ""], ["nothing unpushed", "ok"]]
+        assert branch_tags("b", None, {"b"}, "origin/b", prs)[:2] == [["PR #8 closed", "warn"], ["on GitHub", ""]]
+        assert branch_tags("c", None, set(), "", prs)[:2] == [["no PR", ""], ["never pushed", "warn"]]
+        assert branch_tags("c", None, set(), "", {})[0] == ["never pushed", "warn"]  # gh unavailable: no PR label at all
+        for it, safe in (({"kind": "branch", "merged": True, "tags": [["x", ""]]}, True), ({"kind": "worktree", "merged": False, "tags": [["no PR", ""]]}, False),
+                         ({"kind": "junk", "reason": "empty folder"}, True), ({"kind": "file", "reason": "Claude: old"}, False)):
+            mark_safe(it)
+            assert it["safe"] is safe and "merged" not in it and (it.get("tags", [[""]])[0][0] == "safe to remove") is safe, it
+        assert it.get("tags") is None  # an unsafe Claude pick keeps its plain reason
+        print("ok")
     else:
         print(__doc__)
         sys.exit(2)

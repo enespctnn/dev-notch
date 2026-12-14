@@ -638,6 +638,16 @@ def notify(msg):
     subprocess.run(["osascript", "-e", f"display notification {json.dumps(msg)} with title \"Dev Notch\""], capture_output=True)
 
 
+def pr_meta(wt, *want):
+    """gh pr create flags for card-flow's own PRs: you as assignee (@me is the gh login that opens it) and the wanted labels the repo
+    already has (Enes's ask, Dec 2026: like his own PRs, fix -> bug). A label the repo lacks is skipped, never created."""
+    try:
+        have = {x["name"] for x in json.loads(run(wt, GH, "label", "list", "--limit", "200", "--json", "name") or "[]")}
+    except (RuntimeError, ValueError):
+        have = set()
+    return ["--assignee", "@me", *[a for w in want if w in have for a in ("--label", w)]]
+
+
 def run(cwd, *cmd, timeout=600, input=None):
     r = subprocess.run(list(cmd), cwd=str(cwd), capture_output=True, text=True, timeout=timeout, input=input)
     if r.returncode != 0:
@@ -746,7 +756,7 @@ def launch(v, wt, runner, ask="Read .card-flow/prompt.md in this folder and do w
         git_exclude(wt)
         logf = open(Path(wt) / ".card-flow/session.log", "w")
         git_ok = ["Bash(git add:*)", "Bash(git commit:*)", "Bash(git push:*)", "Bash(git fetch:*)", "Bash(gh pr create:*)", "Bash(gh pr view:*)",
-                  "Bash(gh pr checks:*)", "Bash(gh pr comment:*)", "Bash(gh pr diff:*)", "Bash(gh pr list:*)", "Bash(gh run view:*)", "Bash(gh run list:*)", "Bash(gh api:*)"] if ship else []
+                  "Bash(gh pr checks:*)", "Bash(gh pr comment:*)", "Bash(gh pr diff:*)", "Bash(gh pr list:*)", "Bash(gh run view:*)", "Bash(gh run list:*)", "Bash(gh api:*)", "Bash(gh label list:*)"] if ship else []
         return subprocess.Popen([CLAUDE, "-p", ask, *SESSION_MODEL, "--permission-mode", "acceptEdits", *(["--resume" if resume else "--session-id", sid] if sid else []),
                           "--allowedTools", "Skill", "Read", "Edit", "Write", "Glob", "Grep", "Bash(yarn:*)", "Bash(npm run:*)", "Bash(npx:*)", "Bash(pnpm:*)",
                           "Bash(git diff:*)", "Bash(git status:*)", "Bash(git log:*)", "Bash(git show:*)", "Bash(git ls-tree:*)", "Bash(git ls-files:*)",
@@ -784,7 +794,7 @@ def ensure_base_pr(short, v, n):
         return None
     body = (f"Tester feedback fixes for Trello card #{short} (round {n}), made after the card's PR was merged into `{v['base']}`.\n\n"
             "Opened by Dev Notch's card-flow so they don't stay on the card's branch.")
-    url = run(wt, GH, "pr", "create", "--base", v["base"], "--head", v["branch"], "--title", f"#{short}: tester feedback fixes (round {n})", "--body", body).strip().splitlines()[-1]
+    url = run(wt, GH, "pr", "create", "--base", v["base"], "--head", v["branch"], "--title", f"fix: #{short} Fix tester feedback (round {n})", "--body", body, *pr_meta(wt, "bug")).strip().splitlines()[-1]
     log(f"#{short} card PR was already merged: opened {url} into {v['base']}")
     notify(f"#{short}: its PR was already merged, so the fixes got a new PR into {v['base']}")
     return url
@@ -1346,7 +1356,7 @@ def step_group(short, v, key, g):
         run(wt, "git", "push", "-u", "origin", g["branch"])
         body = f"Tester feedback on Trello card #{short}, round {v['round']['n']}. Needs a developer's review.\n\n" + "\n".join(
             f"- [{'x' if i in g['done'] else ' '}] {x['name']}" for i, x in g["items"].items()) + (f"\n\n{g['summary']}" if g.get("summary") else "")
-        url = run(wt, GH, "pr", "create", "--base", v["branch"], "--head", g["branch"], "--title", f"#{short}: tester feedback needing review (round {v['round']['n']})", "--body", body).strip().splitlines()[-1]
+        url = run(wt, GH, "pr", "create", "--base", v["branch"], "--head", g["branch"], "--title", f"fix: #{short} Fix tester feedback that needs review (round {v['round']['n']})", "--body", body, *pr_meta(wt, "bug")).strip().splitlines()[-1]
         notify(f"#{short}: a PR with {len(g['done'])} fixes is waiting for your review")
         return {"state": "pr-open", "pr": url}
     if g["state"] == "pr-open":

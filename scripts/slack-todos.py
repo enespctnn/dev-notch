@@ -24,6 +24,7 @@ Saved-for-later messages are to-dos since Slack's Oct 2026 change, so they come 
                             approver's ("onay" in the thread, or the panel) unless they may start tasks: then a Trello card (Slack
                             message attached) and its branch with Automate on, questions back to that thread.
   --muho-approve ID | --muho-reject ID   a waiting task request (from the panel)
+  --muho-cancel TS | --muho-drop TS     an Activity row: stop the task it started (card-flow --stop), or remove its conversation from the list
   --muho-reset              zero today's answer and task counts (from the panel), so it answers again before tomorrow
   --mem-approve ID | --mem-reject ID | --mem-forget ID   the assistant's memory (assistant-memory.json): a waiting note, or a kept one
   --mem-set | --mem-reset   your edited notes on stdin ({team, people}), or clear it all
@@ -667,10 +668,40 @@ def decide(st, rid, ok, by="panel"):
     st["pending"].remove(req)
     try:
         res = start_task(req) if ok else post({"channel": req["channel"], "thread": req["thread"], "text": f"{badge()}\nBu task şimdilik başlamıyor{'' if by in ('panel', 'slack') else f' ({by})'}."}) and {}
-        st.setdefault("log", []).append({**req["entry"], "at": int(time.time()), "state": "task started" if ok else "task rejected", "by": by, **({"card": res["url"]} if ok else {})})
+        log_set(st, req["entry"], state="task started" if ok else "task rejected", by=by, decided=int(time.time()), **({"card": res["url"], "short": res["short"]} if ok else {}))
     except (RuntimeError, SystemExit) as e:
-        st.setdefault("log", []).append({**req["entry"], "at": int(time.time()), "state": "failed", "error": str(e)[-200:]})
+        log_set(st, req["entry"], state="failed", error=str(e)[-200:])
     return req
+
+
+def log_set(st, entry, **kw):
+    """The request's own Activity row gets the outcome (one row per ask, not a second one); a row that's gone is added again."""
+    log = st.setdefault("log", [])
+    row = next((x for x in reversed(log) if x.get("ts") == entry.get("ts")), None)
+    if row is None:
+        log.append(row := {**entry, "at": int(time.time())})
+    row.update(kw)
+
+
+def supersede(st, channel, thread, by=""):
+    """A new task request in a thread replaces the one still waiting there (Enes's ask, Dec 2026: he corrected a teammate's request in its
+    thread, his started, and theirs waited on in the bell). Its row says so."""
+    for req in [r for r in st.get("pending") or [] if r["channel"] == channel and r["thread"] == thread]:
+        st["pending"].remove(req)
+        log_set(st, req["entry"], state="replaced", by=by)
+
+
+def cancel(st, ts):
+    """Stop the task an Activity row started (card-flow --stop: its queued and running sessions end, Automate goes off; the card,
+    branch and worktree stay), and say so on the row."""
+    row = next((x for x in st.get("log") or [] if x.get("ts") == ts and x.get("short")), None)
+    if not row:
+        fail("no started task on that row")
+    r = card_flow("--stop", row["short"])
+    if r.get("error"):
+        fail(r["error"])
+    row.update(state="task stopped", stopped=int(time.time()))
+    return row
 
 
 def muhobot():
@@ -754,14 +785,16 @@ def muhobot():
                     st.update(tasks=(st.get("tasks", 0) if st.get("tasks_day") == today else 0) + 1, tasks_day=today)
                 tail = "" if not task or "start" in perms else f"\n\n_{boss} ya da onay yetkisi olan biri thread'e \"onay\" yazınca başlıyorum._"
                 r = post({"channel": ch, "thread": root, "text": f"{badge()}\n{ans['reply']}{tail}"})
-                log.append({**entry, "state": "task requested" if task else "answered", "answer": ans["reply"][:300], "reply": r["link"], "conv": key,
-                            **({"follow": True} if x.get("_follow") else {})})
+                row = {**entry, "state": "task requested" if task else "answered", "answer": ans["reply"][:300], "reply": r["link"], "conv": key,
+                       **({"follow": True} if x.get("_follow") else {}), **({"task": task["title"][:200], "repo": task.get("repo", "")} if task else {})}
+                log.append(row)
                 convos[key] = {"sid": ans["sid"], "at": time.time(), "ch": ch, "root": root, "seen": float(r["ts"]), "link": link,
                                "chan": x.get("channel") or {"id": ch}}
                 st["n"] += 1
                 if task:
+                    supersede(st, ch, root, entry["name"])
                     req = {"id": x["ts"], "channel": ch, "thread": root, "link": link, "thread_link": tlink, "task": task, "asked": r["ts"],
-                           "perms": sorted(perms), "entry": {**entry, "task": task["title"][:200]}}
+                           "perms": sorted(perms), "entry": row}
                     st.setdefault("pending", []).append(req)
                     if "start" in perms:
                         decide(st, req["id"], True, "start")
@@ -903,6 +936,13 @@ def test():
     assert perms_of({"perms": {}, "roles": {"U1": "all"}}, "U1", "ME") == set()  # perms wins over the old roles once it exists
     assert perms_of({"roles": {"U1": "task", "U2": "bogus"}, "allow": ["U3"]}, "U1", "ME") == {"ask", "task"} and perms_of({"roles": {"U2": "bogus"}}, "U2", "ME") == set()
     assert perms_of({"allow": ["U3"]}, "U3", "ME") == {"ask"} and perms_of({"roles": {"U4": "all"}}, "U4", "ME") == {"ask", "task", "start"}
+    # a new task request in a thread replaces the waiting one there; a decision updates the ask's own row
+    st = {"log": [{"ts": "1", "state": "task requested"}, {"ts": "2", "state": "answered"}],
+          "pending": [{"channel": "C1", "thread": "1", "entry": {"ts": "1"}}, {"channel": "C1", "thread": "9", "entry": {"ts": "3"}}]}
+    supersede(st, "C1", "1", "Ali")
+    assert len(st["pending"]) == 1 and st["log"][0]["state"] == "replaced" and st["log"][0]["by"] == "Ali" and len(st["log"]) == 2
+    log_set(st, {"ts": "3", "name": "x"}, state="task started")
+    assert st["log"][-1]["state"] == "task started" and len(st["log"]) == 3
     # memory: nothing without the permission; personal kept at once under that person; team waits for you; yours kept; forget; edits
     g = globals()
     keep_n, g["notify"] = g["notify"], lambda m: None
@@ -1023,6 +1063,19 @@ def main():
         out = about(cfg().get("muhobot") or {}, owner())
     elif "--mem-claude" in a:  # {ask} on stdin: the edited notes, not saved (the panel shows them as a draft)
         out = mem_claude(read(MEMORY, {}), json.loads(sys.stdin.read() or "{}").get("ask") or "")
+    elif "--muho-cancel" in a or "--muho-drop" in a:  # an Activity row: stop the task it started, or take its conversation off the list
+        k = "--muho-cancel" if "--muho-cancel" in a else "--muho-drop"
+        ts = a[a.index(k) + 1] if len(a) > a.index(k) + 1 else ""
+        with open(STATE / "muhobot.lock", "w") as lk:
+            fcntl.flock(lk, fcntl.LOCK_EX)  # waits for a running muhobot pass
+            st = read(MUHO, {})
+            if k == "--muho-cancel":
+                out = {"ok": True, "state": cancel(st, ts)["state"]}
+            else:  # the row and every ask of its conversation; a waiting request stays in Waiting for you
+                conv = next((x.get("conv") for x in st.get("log") or [] if x.get("ts") == ts), None)
+                st["log"] = [x for x in st.get("log") or [] if x.get("ts") != ts and not (conv and x.get("conv") == conv)]
+                out = {"ok": True}
+            write(MUHO, st)
     elif "--users" in a:
         out = sorted(({"id": k, **v} for k, v in users().items()), key=lambda u: u["name"].lower())
     elif "--emoji" in a:

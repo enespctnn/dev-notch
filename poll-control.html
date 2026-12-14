@@ -168,7 +168,7 @@ html:not(.open):not(.window) #pdot,html:not(.open):not(.window) #sum{display:non
 label.frow{cursor:pointer}label.frow input[type=checkbox]{width:15px;height:15px;margin:0;accent-color:var(--acc,var(--on))}
 .frow>.fmsg{flex-basis:100%;margin:0;font-size:11.5px}.fmsg.err{color:var(--bad)}.fmsg.warn{color:var(--warn)}.fmsg.ok{color:var(--mute)}.frow.bad .sin{border-color:var(--bad)}
 .fmsg [data-fix]{color:inherit;text-decoration:underline;cursor:pointer;background:none;padding:0;min-height:0;font:inherit}
-.cb{position:relative;display:block}.t .tact{display:flex;gap:6px;justify-content:flex-end}.mblim label{display:inline-flex;align-items:center;gap:6px;color:var(--mute);font-size:12px}#mb-today:empty{display:none}#mb-today{margin-bottom:12px}.tag.live{color:var(--ok,#2bac76);background:color-mix(in srgb,var(--ok,#2bac76) 16%,transparent);font-size:10.5px;padding:0 6px;border-radius:999px;vertical-align:1px}.mbh{margin:4px 2px 8px;font-size:12px;font-weight:600;color:var(--mute)}#mb-pend:not(:empty){margin-bottom:16px}
+.cb{position:relative;display:block}.t .tact{display:flex;gap:6px;justify-content:flex-end}.mblim label{display:inline-flex;align-items:center;gap:6px;color:var(--mute);font-size:12px}#mb-today:empty{display:none}#mb-today{margin-bottom:12px}.tag.live{color:var(--ok,#2bac76);background:color-mix(in srgb,var(--ok,#2bac76) 16%,transparent);font-size:10.5px;padding:0 6px;border-radius:999px;vertical-align:1px}.mbmadd{margin-top:8px}.t .mbmi{width:100%;min-width:220px}#mb-mem .savebar{margin:8px 0 0!important;position:static}.mbh{margin:4px 2px 8px;font-size:12px;font-weight:600;color:var(--mute)}#mb-pend:not(:empty){margin-bottom:16px}
 .mbrf{display:grid;grid-template-columns:200px 1fr;gap:12px;align-items:start}.mbroles{display:flex;flex-direction:column;gap:6px}
 .mbrole{display:block;text-align:left;width:100%;cursor:pointer;padding:9px 10px;border-radius:var(--r);background:var(--card);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);font:inherit}
 .mbrole:is(:hover,.hov){background:var(--card2)}.mbrole.on{box-shadow:inset 0 0 0 1px var(--acc);background:color-mix(in srgb,var(--acc) 18%,var(--card))}
@@ -683,6 +683,10 @@ button,a,.chip,.qo,.ni,.rc,.crow,.pchip,.ic,.ib,.vswb,.t tr.r>td,.t th[data-sort
         <div class="srow"><div><div class="name">Name and icon</div><div class="meta">The name people write to call it (any case), one word nobody uses otherwise, like "alibot"; and the emoji its messages start with, card questions too.</div></div><span class="sline mbname"><input id="mb-nick" class="sin" style="width:110px" placeholder="alibot" aria-label="The assistant's name" spellcheck="false" autocomplete="off"><img id="mb-ico" class="mbi" alt="" hidden><span class="cb"><input id="mb-icon" class="sin" style="width:150px" data-cb="emoji:" placeholder=":robot_face:" aria-label="The assistant's icon" spellcheck="false" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false"><ul class="cbl" role="listbox" hidden data-own data-keepa="hidden"></ul></span><button class="sm" id="mb-save">Save</button></span></div>
         <div class="srow"><div><div class="name">Daily limits</div><div class="meta" id="mb-used">Answers and task requests a day. Past them it waits until tomorrow; Reset lets it go on today.</div></div><span class="sline mblim"><label><select id="mb-daily" class="fsel" aria-label="Answers a day"><option value="10">10</option><option value="20">20</option><option value="30">30</option><option value="50">50</option><option value="100">100</option></select> answers</label><label><select id="mb-tasks" class="fsel" aria-label="Task requests a day"><option value="1">1</option><option value="3">3</option><option value="5">5</option><option value="10">10</option><option value="20">20</option></select> tasks</label><button class="sm" id="mb-reset">Reset today</button></span></div>
         <div class="srow"><div><div class="name">Check Slack every</div><div class="meta">How soon it notices a message that calls it. Checking is free; only answers use Claude. 15 seconds is the floor: each check makes a few Slack calls, and Slack limits search to 20 a minute.</div></div><select id="mb-every" class="fsel" aria-label="How often the assistant checks Slack"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option><option value="600">10 minutes</option><option value="900">15 minutes</option></select></div>
+      </div>
+      <div class="card set">
+        <div class="srow"><div><div class="name">Memory</div><div class="meta">Notes it keeps between answers, like ChatGPT's and Claude's memory. People with the Memory permission can ask it to remember how to address them (kept at once, used only for them) or to forget it; anything else waits for your OK in Activity. Off pauses it: the notes stay but aren't used or added to. The built-in lines come from these settings, and permissions only ever from User permissions: memory never keeps them.</div></div><button class="sw" role="switch" id="mb-mem-on" aria-checked="false" aria-label="The assistant uses memory"></button></div>
+        <div id="mb-mem"><div data-skel="Note|For|Added:tm|a"></div></div>
       </div></div>
     </section>
     <section class="view" data-view="claude" id="claude">
@@ -1425,7 +1429,9 @@ const PILL_GO = { claude: "claude", tasks: "cards", jobs: "jobs", servers: "dev"
 let waits = [];
 async function loadWaits() {
   const rd = async (n) => { try { return JSON.parse(await desktop.fs.readFile(TD_FILE(n), "utf8")); } catch { return {}; } };
-  const [cards, mb] = await Promise.all([rd("cards.json"), rd("muhobot.json")]), w = [], now = Date.now() / 1000;
+  const [cards, mb, mem] = await Promise.all([rd("cards.json"), rd("muhobot.json"), rd("assistant-memory.json")]), w = [], now = Date.now() / 1000;
+  for (const x of mem.pending || []) w.push({ id: `mm${x.id}`, rank: 0, at: x.at, icon: "todo", where: "the Slack message", chip: `${(x.by || "").split(" ")[0]} · memory`,
+    title: `${x.by || "Someone"} asks it to remember`, sub: x.text, link: x.link, act: ["Approve", `${q(TD())} --mem-approve ${q(x.id)}`] });
   for (const x of mb.pending || []) w.push({ id: `mb${x.id}`, rank: 0, at: x.entry?.at, icon: "todo", where: "the Slack message", chip: `${(x.entry?.name || "").split(" ")[0]} · task`,
     title: `${x.entry?.name || "Someone"} asks for a task`, sub: `${x.task?.title || ""} · ${x.task?.repo || ""}`, link: x.link, act: ["Approve", `${q(TD())} --muho-approve ${q(x.id)}`] });
   for (const [k, c] of Object.entries(cards)) {
@@ -1441,7 +1447,7 @@ async function loadWaits() {
       title: `#${k} opened a pull request`, sub: c.pr.replace("https://github.com/", ""), link: c.pr });
   }
   waits = w.sort((a, b) => a.rank - b.rank || (b.at || 0) - (a.at || 0));
-  const mbn = (mb.pending || []).length; if ($("n-mb")) $("n-mb").textContent = mbn || "";
+  const mbn = (mb.pending || []).length + (mem.pending || []).length; if ($("n-mb")) $("n-mb").textContent = mbn || "";
   const box = document.querySelector("#notch .inbox");
   renderPill(); if (box && !box.contains(document.activeElement)) waitInbox(true);  // not while you type an answer
 }
@@ -3556,12 +3562,16 @@ const slKc = async (a) => (await sh(`security find-generic-password -s dev-notch
 // The Slack assistant (Muhobot is Enes's; Dec 2026): slack-todos.py --muhobot, every 2 minutes while on and named, answers messages
 // that say its name (read-only Claude, the slack-assistant skill), as you, in their thread. config.json slack: nick, icon, owner, muhobot {on, perms}.
 let mbDay = { n: 0, tasks: 0 }, mbPeople = null, mbGroups = null, mbEmoji = null, mbLog = [], mbPend = [];
+// The assistant's memory (Enes's ask, Dec 2026; like ChatGPT's Manage memories and Claude's Settings > Memory): dev-notch/assistant-memory.json,
+// {team, people: {uid: [note]}, pending}. Edits wait in a draft behind the savebar; Change with Claude fills the draft (one tool-less call).
+let mbNotes = {}, mbMemDraft = null, mbAbout = [];  // mbAbout: the built-in lines (--about), made from settings, not editable
 // User permissions (Enes's pick C, Dec 2026, design/permissions-options.html): permission first, then its members, like Discord's
 // Roles > Manage Members. A person may hold several; slack.muhobot.perms is {ask, task, start, approve: [Slack user IDs]}.
 const MB_PERMS = [["ask", "Ask", "Answers questions about your repos, read-only."],
   ["task", "Request tasks", "A request for work waits until you or an approver write \"onay\" in its thread."],
   ["start", "Start tasks", "Their requests start at once: a Trello card and a Claude task with Automate on."],
-  ["approve", "Approve requests", "May write \"onay\" or \"iptal\" on someone else's waiting request."]];
+  ["approve", "Approve requests", "May write \"onay\" or \"iptal\" on someone else's waiting request."],
+  ["memory", "Memory", "May ask it to remember things. How to address them is kept at once, for them only; anything else waits for your OK."]];
 let mbPerm = "ask", mbAdd = null; // mbAdd: the Set of people picked while adding, or null
 // the older one-role-each config (roles, and before that allow) reads as permissions until the first change writes perms
 const mbPerms = () => {
@@ -3654,6 +3664,8 @@ async function mbLoad() {
   $("mb-on").setAttribute("aria-checked", !!mbCfg().on); $("mb-every").value = mbEvery();
   const [u, e, l, g] = await Promise.all([mbPeople ? null : sh(`${q(TD())} --users`, 120000), mbEmoji ? null : sh(`${q(TD())} --emoji`, 60000),
     desktop.fs.readFile(`${home}/Library/Application Support/dev-notch/muhobot.json`, "utf8").catch(() => "{}"),
+    sh(`${q(TD())} --about`, 30000).then((r) => { const j = tdJ(r); mbAbout = Array.isArray(j) ? j : []; }),
+    desktop.fs.readFile(`${home}/Library/Application Support/dev-notch/assistant-memory.json`, "utf8").catch(() => "{}").then((t) => { try { mbNotes = JSON.parse(t) || {}; } catch { mbNotes = {}; } }),
     mbGroups ? null : sh(`${q(TD())} --groups`, 120000)]);
   if (g) { const j = tdJ(g); mbGroups = Array.isArray(j) ? j : []; }
   if (u) { const j = tdJ(u); mbPeople = Array.isArray(j) ? j : { error: j.error }; }
@@ -3666,9 +3678,13 @@ function mbRender() {
   const icon = (CFG.slack?.icon || ":robot_face:").replace(/:/g, ""), src = mbEmoji?.[icon];
   $("mb-img").hidden = !src; if (src) $("mb-img").src = src;
   mbIco();
-  $("n-mb").textContent = mbPend.length || "";
-  $("mb-pend").html = !mbPend.length ? "" : `<h5 class="mbh">Waiting for you</h5><table class="t"><thead><tr><th>Task request</th><th>From</th><th class="tm">When</th><th></th></tr></thead><tbody>${mbPend.map((x) => `<tr data-key="${esc(x.id)}"><td class="x">${esc(x.task.title)}<small>${esc(x.task.repo)}</small></td><td>${esc(x.entry.name)}</td><td class="tm">${ago(x.entry.at * 1000)}</td>
-      <td><span class="tact"><button class="sm" data-mb-open="${esc(x.link)}">Open in Slack</button><button class="sm go" data-mb-ok="${esc(x.id)}">Approve</button><button class="sm rm" data-mb-no="${esc(x.id)}">Reject</button></span></td></tr>`).join("")}</tbody></table>`;
+  const memP = mbNotes.pending || [];
+  $("n-mb").textContent = mbPend.length + memP.length || "";
+  mbMemRender();
+  $("mb-pend").html = (!memP.length ? "" : `<h5 class="mbh">Memory requests</h5><table class="t"><thead><tr><th>Remember</th><th>From</th><th class="tm">When</th><th></th></tr></thead><tbody>${memP.map((x) => `<tr data-key="${esc(x.id)}"><td class="x">${esc(x.text)}</td><td>${esc(x.by)}</td><td class="tm">${ago(x.at * 1000)}</td>
+      <td><span class="tact">${x.link ? `<button class="sm" data-mb-open="${esc(x.link)}">Open in Slack</button>` : ""}<button class="sm go" data-mbm-ok="${esc(x.id)}">Approve</button><button class="sm rm" data-mbm-no="${esc(x.id)}">Reject</button></span></td></tr>`).join("")}</tbody></table>`)
+    + (!mbPend.length ? "" : `<h5 class="mbh">Waiting for you</h5><table class="t"><thead><tr><th>Task request</th><th>From</th><th class="tm">When</th><th></th></tr></thead><tbody>${mbPend.map((x) => `<tr data-key="${esc(x.id)}"><td class="x">${esc(x.task.title)}<small>${esc(x.task.repo)}</small></td><td>${esc(x.entry.name)}</td><td class="tm">${ago(x.entry.at * 1000)}</td>
+      <td><span class="tact"><button class="sm" data-mb-open="${esc(x.link)}">Open in Slack</button><button class="sm go" data-mb-ok="${esc(x.id)}">Approve</button><button class="sm rm" data-mb-no="${esc(x.id)}">Reject</button></span></td></tr>`).join("")}</tbody></table>`);
   mbPermRender();
   const lim = mbLimits(), used = `Today: ${mbDay.n} of ${lim.daily} answers, ${mbDay.tasks} of ${lim.tasks} task requests`;
   $("mb-used").textContent = `${used}. Past them it waits until tomorrow; Reset lets it go on today.`;
@@ -3679,6 +3695,51 @@ function mbRender() {
       <td>${x.state === "task requested" && !mbPend.some((r) => r.entry?.ts === x.ts) ? st("Requested", "") : st(MB_ST[x.state]?.[0] || x.state, MB_ST[x.state]?.[1] || "")}</td><td class="tm">${ago(x.at * 1000)}</td>
       <td><span class="tact">${x.card ? `<button class="sm" data-mb-open="${esc(x.card)}">Card</button>` : ""}<button class="sm" data-mb-open="${esc(x.reply || x.link)}">Open in Slack</button></span></td></tr>`).join("")}</tbody></table>`;
 }
+function mbMemRender() {
+  $("mb-mem-on").setAttribute("aria-checked", !!mbCfg().memory);
+  const d = mbMemDraft || mbNotes, who = (id) => (Array.isArray(mbPeople) && mbPeople.find((x) => x.id === id)?.name) || id;
+  const rows = [...(d.team || []).map((n, i) => ({ w: "team", i, n })), ...Object.entries(d.people || {}).flatMap(([u, li]) => li.map((n, i) => ({ w: u, i, n })))];
+  const errs = rows.filter((r) => !String(r.n.text || "").trim()).length;
+  $("mb-mem").html = `<table class="t"><thead><tr><th>Note</th><th>For</th><th class="tm">Added</th><th></th></tr></thead><tbody>${mbAbout.map((t, i) => `<tr data-key="about${i}"><td class="x">${esc(t)}<small>Built in: from these settings and User permissions, always current</small></td><td>Everyone</td><td class="tm"></td><td></td></tr>`).join("")}${rows.map((r) => `<tr data-key="${esc(`${r.w}:${r.n.id || `new${r.i}`}`)}"><td class="x"><input class="sin mbmi" data-mbm="${esc(r.w)}" data-i="${r.i}" value="${esc(r.n.text || "")}" maxlength="200" aria-label="Note"><small>${r.n.by ? `by ${esc(r.n.by)}` : "new"}</small></td>
+      <td>${r.w === "team" ? "Everyone" : esc(who(r.w))}</td><td class="tm">${r.n.at ? ago(r.n.at * 1000) : ""}</td><td><span class="tact"><button class="sm rm" data-mbm-rm="${esc(r.w)}" data-i="${r.i}" aria-label="Remove note" title="Remove">✕</button></span></td></tr>`).join("") || (mbAbout.length ? "" : `<tr><td colspan="4" class="meta">Nothing kept yet.</td></tr>`)}</tbody></table>
+    <div class="sline mbmadd"><input class="sin" id="mb-mem-new" placeholder="Add a note for everyone" maxlength="200" aria-label="New note"><button class="sm" data-mbm-add>Add</button></div>
+    <div class="sline mbmadd"><input class="sin" id="mb-mem-ask" placeholder="Change with Claude: “call Ali ‘Ali Bey’”, “drop the deploy note”" maxlength="2000" aria-label="What to change"><button class="sm" data-mbm-claude title="One Claude call (up to $0.10); you see the result before saving">Change with Claude</button><button class="sm rm" data-mbm-reset title="Removes every note and waiting request">Reset memory</button></div>
+    ${saveBar(!!mbMemDraft, errs, "data-mbm-sb")}`;
+}
+const mbMemEdit = (fn) => { const was = !!mbMemDraft; mbMemDraft ||= structuredClone({ team: mbNotes.team || [], people: mbNotes.people || {} }); fn(mbMemDraft); if (!was || fn.redraw) mbMemRender(); };
+$("mb-mem-on").onclick = () => busyBtn($("mb-mem-on"), async () => { const on = !mbCfg().memory; await mbSet((c) => { c.muhobot.memory = on; }); say(on ? "Memory is on" : "Memory is paused: notes stay, unused"); });
+document.addEventListener("input", (e) => {
+  const t = e.target.closest("[data-mbm]"); if (!t) return;
+  mbMemEdit((d) => { (t.dataset.mbm === "team" ? d.team : d.people[t.dataset.mbm])[+t.dataset.i].text = t.value; });
+});
+document.addEventListener("click", (e) => {
+  const rm = e.target.closest("[data-mbm-rm]"), b = e.target.closest("[data-mbm-add],[data-mbm-claude],[data-mbm-reset],[data-mbm-sb],[data-mbm-ok],[data-mbm-no]");
+  if (rm) { const f = (d) => { const li = rm.dataset.mbmRm === "team" ? d.team : d.people[rm.dataset.mbmRm]; li.splice(+rm.dataset.i, 1); if (!li.length && rm.dataset.mbmRm !== "team") delete d.people[rm.dataset.mbmRm]; }; f.redraw = true; return mbMemEdit(f); }
+  if (!b) return;
+  const memSh = (args, body, ms = 60000) => sh(`${body ? `printf %s ${q(JSON.stringify(body))} | ` : ""}${q(TD())} ${args}`, ms).then(tdJ);
+  if ("mbmAdd" in b.dataset) { const v = $("mb-mem-new").value.trim(); if (!v) return; const f = (d) => d.team.push({ text: v }); f.redraw = true; mbMemEdit(f); $("mb-mem-new").value = ""; return; }
+  if (b.dataset.mbmSb === "discard") { mbMemDraft = null; return mbMemRender(); }
+  busyBtn(b, async () => {
+    if (b.dataset.mbmSb === "save") {
+      const r = await memSh("--mem-set", mbMemDraft); if (r.error) return say(`Couldn't save: ${r.error}`, true);
+      mbMemDraft = null; say("Memory saved");
+    } else if ("mbmClaude" in b.dataset) {
+      const ask = $("mb-mem-ask").value.trim(); if (!ask) return $("mb-mem-ask").focus();
+      const r = await memSh("--mem-claude", { ask }, 200000); if (r.error) return say(r.error, true);
+      const old = Object.fromEntries([...(mbNotes.team || []), ...Object.values(mbNotes.people || {}).flat()].map((n) => [n.id, n]));
+      const keep = (li) => (li || []).map((n) => ({ ...(old[n.id] || {}), ...n }));
+      mbMemDraft = { team: keep(r.team), people: Object.fromEntries(Object.entries(r.people || {}).map(([u, li]) => [u, keep(li)]).filter(([, li]) => li.length)) };
+      $("mb-mem-ask").value = ""; say("Claude's edit is below: Save or Discard"); return mbMemRender();
+    } else if ("mbmReset" in b.dataset) {
+      if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = "Press again to reset"; setTimeout(() => { delete b.dataset.armed; b.textContent = "Reset memory"; }, 6000); return; }
+      const r = await memSh("--mem-reset"); if (r.error) return say(r.error, true); mbMemDraft = null; say("Memory reset");
+    } else {
+      const ok = "mbmOk" in b.dataset, r = await memSh(`${ok ? "--mem-approve" : "--mem-reject"} ${q(b.dataset.mbmOk || b.dataset.mbmNo)}`);
+      say(r.error ? `Couldn't do it: ${r.error}` : ok ? "Kept: it's a note for everyone now" : "Not kept", !!r.error);
+    }
+    await mbLoad(); loadWaits().catch(console.error);
+  });
+});
 // a thread's asks are one conversation (slack-todos.py's 5-minute window): one row, its newest ask, with how many there were
 const mbConvs = () => { const out = [], at = new Map(); for (const x of mbLog) { const k = x.conv; if (k && at.has(k)) { at.get(k).n++; continue; } const r = { x, n: 1 }; if (k) at.set(k, r); out.push(r); } return out; };
 const MB_ST = { answered: ["Answered", "ok"], failed: ["Failed", "bad"], "not allowed": ["Not allowed", ""], "task requested": ["Waiting for you", "warn"], "task started": ["Task started", "ok"], "task rejected": ["Rejected", ""] };

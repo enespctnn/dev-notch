@@ -3312,9 +3312,10 @@ $("vcv").addEventListener("click", (e) => {
   const p = (vcData?.list || []).find((x) => x.id === (t.closest("[data-vc-id]")?.dataset.vcId || vcTab));
   if (!p) return renderVercel();
   if (a === "open") return vcShowTab(p.id);
-  renderVercel();
+  // read the row before the redraw: it drops the ⋯ menu, and a detached item has no row, so every link became the domain
   const depId = t.closest("[data-dep]")?.dataset.dep, d = depId ? vcDeps[p.id]?.list.find((x) => x.id === depId) : p.last;
   const home_ = `https://vercel.com/${p.team}/${p.name}`, site = !depId || t.closest(".vcprod") ? (p.domain ? `https://${p.domain}` : d?.url) : d?.url;
+  renderVercel();
   const url = { site, inspect: d?.inspect, project: home_, deps: `${home_}/deployments` }[a];
   if (a === "copy" && https(site)) { navigator.clipboard.writeText(site); say("URL copied"); }
   else if (a === "qr") showQr(site, depId ? `${p.name} · ${d?.branch || "deployment"}` : p.name);

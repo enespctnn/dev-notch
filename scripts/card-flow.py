@@ -30,7 +30,7 @@
 Fix rounds (phase 2), for cards with automate on, when Status turns Not Approved:
   1. script   the card's checklist items still to fix: unticked, and no 👍 yet or a 🔴/❗ after the last 👍
   2. Claude   sorts them into low risk and developer review (claude -p, no tools, a fixed rubric, JSON out)
-  3. script   one branch + worktree per group off the card's branch (#ID-fix-low-N, #ID-fix-dev-N), the brief in
+  3. script   sets Status to In Progress, one branch + worktree per group off the card's branch (#ID-fix-low-N, #ID-fix-dev-N), the brief in
               .card-flow/prompt.md, then starts Claude Code there: background (claude -p), Terminal, or the Claude app
   4. Claude   fixes the items and writes .card-flow/result.json ({"done": [ids], "skipped": [{"id", "why"}]})
   5. script   commits; low risk: Claude reviews the diff (no tools, JSON out), then the script merges it into the
@@ -343,6 +343,15 @@ def status_of(card, options):
 
 def status_options(board):
     return {o["id"]: o["value"]["text"] for f in trello(f"boards/{board}/customFields") if f.get("name") == "Status" for o in f.get("options", [])}
+
+
+def set_status(card_id, text):
+    """Sets the card's Status custom field to the option named `text`."""
+    for f in trello(f"boards/{config()[1]}/customFields"):
+        if f.get("name") == "Status":
+            o = next(o for o in f.get("options", []) if o["value"]["text"] == text)
+            trello(f"cards/{card_id}/customField/{f['id']}/item", "PUT", idValue=o["id"])
+            return
 
 
 def cards():
@@ -931,6 +940,17 @@ REVIEW_MAX = 5  # review-fix sessions per PR; after that, new comments wait for 
 BOT_NOISE = ("vercel[bot]", "sonarqubecloud[bot]", "sonarcloud[bot]", "github-actions[bot]", "netlify[bot]", "codecov[bot]")
 
 
+PREVIEW_RE = re.compile(r"\[Preview\]\((https://[^)\s]+)\)")
+
+
+def preview_link(v, pr):
+    """The Vercel preview link of the card's PR, from vercel[bot]'s comment (its branch alias, stable across pushes), or None."""
+    bodies = run(v["worktree"], GH, "api", f"repos/{{owner}}/{{repo}}/issues/{pr.rstrip('/').split('/')[-1]}/comments",
+                 "--jq", '.[] | select(.user.login == "vercel[bot]") | .body')
+    m = PREVIEW_RE.search(bodies)
+    return m.group(1) if m else None
+
+
 def open_pr(v):
     prs = json.loads(run(v["worktree"], GH, "pr", "list", "--head", v["branch"], "--state", "open", "--json", "url"))
     return prs[0]["url"] if prs else None
@@ -1032,7 +1052,7 @@ def start_review(short, v):
                "Read every review comment, review and failing check on the PR and fix what is still unaddressed."
                + ("\nTrello comments on the card around the move:\n" + "\n".join(f"- {t}" for t in notes) if notes else ""))
     enqueue("review", f"#{short} PR review fixes {rv['n']}", v["worktree"], v.get("runner", "app"), ask,
-            ship=True, short=short, session=f"review-{rv['n']}")
+            ship=True, short=short, session=f"review-{rv['n']}", head=remote_head(v["worktree"], v["branch"]))
     return rv
 
 
@@ -1358,10 +1378,40 @@ def drain():
     for it in ended:  # a background session's log ends with claude's JSON result: its tokens and cost
         if it.get("pid") and it["runner"] in ("background", "app"):
             notchdb.usage(USAGE_SRC.get(it["kind"], it["kind"]), it["label"], ref=it.get("sid") or "", log_file=Path(it["wt"]) / ".card-flow/session.log")
+    for it in ended:
+        if it["kind"] == "review" and it.get("pid") and it.get("short"):
+            try:
+                review_done(it["short"], it.get("head"))
+            except Exception as e:
+                log(f"#{it['short']} couldn't send the review-done notification: {e}")
     for it in started:
         if it.get("short"):
             add_session(it["short"], it["session"], it["wt"], it["runner"], it.get("sid"), it["id"])
         notify(f"{it['label']}: Claude {'started' if it['runner'] == 'background' else 'is ready to start'}")
+
+
+def remote_head(wt, branch):
+    """The branch's commit on origin, or "" when it can't be read."""
+    try:
+        return run(wt, "git", "ls-remote", "origin", f"refs/heads/{branch}", timeout=60).split("\t")[0].strip()
+    except Exception:
+        return ""
+
+
+def review_done(short, head):
+    """After a card-review session that pushed (origin's branch moved off `head`, read when it was queued): one notification
+    linking the PR, plus its Vercel preview only when Vercel builds the branch (a -preview branch in a repo whose
+    ignoreBuildStep.sh lets it through; Enes's ask, Dec 15, 2026)."""
+    v = load().get(short) or {}
+    if not head or not v.get("worktree") or remote_head(v["worktree"], v["branch"]) in ("", head):
+        return
+    pr = v.get("pr") or (v.get("worktree") and open_pr(v))
+    if not pr:
+        return
+    prev = None
+    if v.get("preview") and preview_ok(v["repo"]):
+        prev = v.get("preview_url") or preview_link(v, pr)
+    notify(f"#{short}: review fixes pushed. Check the PR {pr}" + (f" and the preview {prev}" if prev else ""), link=pr)
 
 
 def enqueue(kind, label, wt, runner, ask, **extra):
@@ -1579,6 +1629,11 @@ def advance(short, v):
         if v.get("automate") and (v.get("round_wanted") or fresh and due(v.get("sched"), max(r.get("at", 0), v.get("status_since", 0)), time.time())):
             try:
                 new = start_round(short, v)
+                if new.get("state") == "working":  # testers see the card is being fixed
+                    try:
+                        set_status(v["card_id"], "In Progress")
+                    except Exception as e:
+                        log(f"#{short} couldn't move Status to In Progress: {e}")
             except Exception as e:  # don't retry every poll (each try costs a Claude sorting call): wait for the next Not Approved or Run a fix round now
                 new = {"n": r.get("n", 0) + 1, "state": "failed", "note": f"couldn't start: {str(e)[-160:]}", "groups": {}, "at": int(time.time())}
                 log(f"#{short} round failed to start: {e}")
@@ -1761,6 +1816,26 @@ def test_split_asks():
             g.update(keep)
 
 
+def test_review_done():
+    g, sent = globals(), []
+    saved = {k: g[k] for k in ("load", "notify", "preview_ok", "preview_link", "remote_head")}
+    try:
+        g["notify"] = lambda m, **k: sent.append((m, k.get("link")))
+        g["preview_link"] = lambda v, pr: "https://p.vercel.app"
+        g["preview_ok"] = lambda repo: True
+        g["remote_head"] = lambda wt, br: "new"
+        g["load"] = lambda: {k: {"pr": f"https://gh/pr/{n}", "preview": k == "a", "repo": "r", "worktree": "w", "branch": "x"} for n, k in ((1, "a"), (2, "b"))}
+        review_done("a", "old"); review_done("b", "old")
+        g["preview_ok"] = lambda repo: False
+        review_done("a", "old")
+        review_done("a", "new"); review_done("a", None)  # nothing pushed, or no head saved: no notification
+    finally:
+        g.update(saved)
+    assert sent[0] == ("#a: review fixes pushed. Check the PR https://gh/pr/1 and the preview https://p.vercel.app", "https://gh/pr/1"), sent
+    assert len(sent) == 3 and "preview" not in sent[1][0] and "preview" not in sent[2][0], sent
+    print("review_done ok")
+
+
 def test_notch_asks():
     """A card with no Slack channel: the questions wait in Dev Notch (never Slack), and --reply's answers resume the session once."""
     import tempfile
@@ -1886,6 +1961,7 @@ def test():
     test_asks()
     test_notch_asks()
     test_split_asks()
+    test_review_done()
     assert "error" in fetch_asset("https://evil.example/x.svg", "a.svg") and "error" in fetch_asset(FIGMA_ASSET + "x.svg", "../a.svg")
     assert "error" in fetch_asset(FIGMA_ASSET + "x@evil.example/a.svg", "a.svg")
     assert slug("Kredi kartı başvuru akışı: ÜRÜN listesi!") == "kredi-karti-basvuru-akisi-urun-listesi", slug("Kredi kartı başvuru akışı: ÜRÜN listesi!")

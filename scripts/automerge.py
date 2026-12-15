@@ -15,6 +15,7 @@ update branches that fell behind and merge PRs that meet their conditions, and r
   --release-claude REPO [BUMP] the same with Claude and the release-pr skill: it reads the diffs and writes one line per task (about $0.50)
   --release-merge REPO N      merges release PR N once its checks pass (the panel's two-press Merge; it deploys production)
   --release-review REPO N     the last resort: one tool-less Claude call reads the release PR's diff (about $0.40, capped)
+  --whoami [--fresh]          your GitHub identity (the account, Enes's pick Dec 2026): login, id, name, avatar, orgs (the team); cached a day
   --test         self-check
 
 Rules live in ~/Library/Application Support/dev-notch/automerge.json, edited in the automerge job's row:
@@ -79,6 +80,27 @@ def gh(*args):
     if r.returncode != 0:
         raise RuntimeError((r.stderr or r.stdout).strip()[-300:])
     return r.stdout
+
+
+ACCOUNT = STATE_DIR / "account.json"  # who you are on GitHub: Dev Notch's account (Enes's pick, Dec 2026: GitHub identity, no server)
+
+
+def whoami(fresh=False, now=None):
+    """Your gh login is the account and its orgs are the team; cached for a day so the panel can show it without calling GitHub."""
+    now = now or time.time()
+    try:
+        c = json.loads(ACCOUNT.read_text())
+        if not fresh and now - c.get("at", 0) < 86400:
+            return c
+    except (OSError, ValueError):
+        pass
+    u = json.loads(gh("api", "user"))
+    orgs = json.loads(gh("api", "user/orgs", "--paginate"))  # orgs with SSO you haven't authorised don't show
+    c = {"login": u["login"], "id": u["id"], "name": u.get("name") or "", "avatar": u.get("avatar_url") or "",
+         "orgs": sorted(o["login"] for o in orgs), "at": now}
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    ACCOUNT.write_text(json.dumps(c))
+    return c
 
 
 def load_rules():
@@ -584,6 +606,25 @@ def deploy(service, why):
     log(f"deploy triggered ({service}, {why})" if c.returncode == 0 else f"deploy failed ({service}): {c.stderr.strip()[-200:]}")
 
 
+def test_whoami():
+    """whoami: a fresh cache is used, a day-old one is refreshed from gh."""
+    global ACCOUNT, gh
+    import tempfile
+    real_acc, real_gh = ACCOUNT, gh
+    with tempfile.TemporaryDirectory() as d:
+        ACCOUNT = Path(d) / "account.json"
+        calls = []
+        def gh(*a):
+            calls.append(a)
+            return json.dumps({"login": "dana", "id": 7, "name": None, "avatar_url": "u"} if a[1] == "user" else [{"login": "zorg"}, {"login": "acme"}])
+        w = whoami(now=1000)
+        assert (w["login"], w["orgs"], w["name"], len(calls)) == ("dana", ["acme", "zorg"], "", 2)
+        assert whoami(now=1000 + 3600) == w and len(calls) == 2
+        whoami(now=1000 + 86400)
+        assert len(calls) == 4
+    ACCOUNT, gh = real_acc, real_gh
+
+
 def test():
     me, st = "me", {"abcdEFGH": "Approved", "zzzzZZZZ": "Testing"}.get
     pr = {"number": 1, "author": {"login": "dana"}, "isDraft": False, "headRefName": "#abcdEFGH-loan-pages", "labels": [], "reviewDecision": "REVIEW_REQUIRED",
@@ -598,6 +639,7 @@ def test():
     assert waits({"approve": True, "head": "#*"}, {**pr, "headRefName": "feature/x"}, me, st) == ["branch isn't #*"]
     assert waits({"approve": True, "authors": ["ali"], "label": "automerge"}, pr, me, st) == ["author dana", "no automerge label"]
     assert waits({"approve": True}, {**pr, "isDraft": True}, me, st) == ["draft"]
+    test_whoami()
     assert checks_state([{"status": "IN_PROGRESS"}]) == "pending" and checks_state([{"conclusion": "FAILURE", "status": "COMPLETED"}]) == "failed"
     assert checks_state([{"state": "PENDING"}]) == "pending" and checks_state([]) == "ok"
     assert waits({"approve": True}, {**pr, "reviewDecision": ""}, me, st) == []  # no review required by the repo
@@ -634,6 +676,11 @@ if __name__ == "__main__":
     notchdb.capture()  # under launchd its output goes to job_log
     if "--test" in sys.argv:
         test()
+    elif "--whoami" in sys.argv:
+        try:
+            print(json.dumps(whoami(fresh="--fresh" in sys.argv), ensure_ascii=False))
+        except (RuntimeError, ValueError, KeyError) as e:
+            print(json.dumps({"error": "gh isn't signed in: run gh auth login in Terminal." if re.search(r"auth|login", str(e), re.I) else str(e)[:200]}))
     elif "--deploy" in sys.argv:
         only = sys.argv[sys.argv.index("--deploy") + 1:]  # --deploy RULE_ID deploys that rule's hook only
         for h in {r["hook"] for r in load_rules() if r.get("hook") and (not only or r.get("id") == only[0])}:

@@ -743,6 +743,12 @@ def poll_cards():
                     mutate(lambda s: s[short].update(task=t))
                     continue
                 if v.get("automate") and task_left_no_pr(v):  # nothing else moves the card: no PR, so no gate, no preview, no Not Approved
+                    note = no_pr_needed(v)
+                    if note:  # the work wasn't a change on this branch (other PRs' branches, CI reruns): retrying only repeats it
+                        mutate(lambda s: s[short]["task"].update(state="no-pr-needed") or s[short].update(done=True, automate=False))
+                        log(f"#{short} the task needed no PR: {note[:200]}")
+                        notify(f"#{short}: Claude finished without a PR, as none was needed: {note}")
+                        continue
                     tries = v["task"].get("tries", 1)
                     if tries < TASK_TRIES:
                         log(f"#{short} the task session ended without a PR: starting it again")
@@ -1259,12 +1265,12 @@ def slots():
 
 def busy_reason(used=0):
     """Why nothing new should start now, or None: macOS memory pressure (1 normal, 2 warning, 4 critical) or a CPU near full.
-    Warning can last for hours on a 16 GB Mac with plenty free, so it only stops a second job; with nothing running only critical waits."""
+    Warning and a busy CPU can last for hours, so they only stop a second job; with nothing running only critical memory waits."""
     lvl = sysctl("kern.memorystatus_vm_pressure_level")
     if lvl >= 4 or (lvl >= 2 and used):
         return "memory is under pressure"
     load, cpus = os.getloadavg()[0], os.cpu_count() or 4
-    return f"the CPU is busy (load {load:.0f} of {cpus})" if load > cpus * 0.9 else None
+    return f"the CPU is busy (load {load:.0f} of {cpus})" if used and load > cpus * 0.9 else None  # like memory warning: Spotlight or an indexer kept it busy for hours with nothing running (Dec 2026)
 
 
 def proj_dir(wt):
@@ -1427,6 +1433,14 @@ def task_left_no_pr(v):
     return not json.loads(run(v["worktree"], GH, "pr", "list", "--head", v["branch"], "--state", "all", "--json", "url") or "[]")
 
 
+def no_pr_needed(v):
+    """The card-task session's note that the card needed no PR of its own (card-task skill: .card-flow/no-pr.md), its first lines."""
+    try:
+        return " ".join((Path(v["worktree"]) / ".card-flow/no-pr.md").read_text().split())[:250]
+    except OSError:
+        return ""
+
+
 def start_task(short, v, retry=False):
     """An automated card with no PR yet: a Claude session builds what the card asks and opens the PR (the card-task skill)."""
     card = trello(f"cards/{short}", fields="name,desc,shortUrl")
@@ -1435,6 +1449,7 @@ def start_task(short, v, retry=False):
     git_exclude(Path(v["repo"]))
     (wt / ".card-flow").mkdir(exist_ok=True)
     (wt / ".card-flow/task.md").write_text(task_brief(short, v, card, lists))
+    (wt / ".card-flow/no-pr.md").unlink(missing_ok=True)
     slack_md(v, wt)
     runner = v.get("runner", "app")
     ask = "Use the card-task skill: read .card-flow/task.md in this folder, do the card, and open the PR."
@@ -1830,6 +1845,15 @@ def test_taken():
     assert taken_by_other({"idMembers": ["x"]}, "me")
 
 
+def test_no_pr_needed():
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        assert no_pr_needed({"worktree": d}) == ""
+        (Path(d) / ".card-flow").mkdir()
+        (Path(d) / ".card-flow/no-pr.md").write_text("Updated 7 PR branches\nfrom test.")
+        assert no_pr_needed({"worktree": d}) == "Updated 7 PR branches from test."
+
+
 def test_notify():
     import tempfile
     g = globals(); keep = {k: g[k] for k in ("STATE_DIR", "raw_config", "subprocess")}
@@ -1854,6 +1878,7 @@ def test_notify():
 def test():
     test_notify()
     test_taken()
+    test_no_pr_needed()
     test_team()
     test_purge()
     test_cna()
@@ -1967,7 +1992,10 @@ if __name__ == "__main__":
             if not v:
                 raise SystemExit(json.dumps({"error": "not watched"}))
             t = start_task(a["task"], v)
-            mutate(lambda s: s[a["task"]].update(task=t))
+            was = (v.get("task") or {}).get("state")
+            if was in ("no-pr", "no-pr-needed"):
+                t["tries"] = TASK_TRIES  # started again by hand: one session, not another automatic retry (#x7ojeeQE ran 9, Dec 2026)
+            mutate(lambda s: s[a["task"]].update(task=t, **({"done": False, "automate": True} if was == "no-pr-needed" else {})))
             print(json.dumps({"ok": True, **t}))
         elif "stop" in a:
             print(json.dumps(stop_card(a["stop"])))

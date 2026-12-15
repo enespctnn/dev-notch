@@ -20,6 +20,8 @@ Dev Notch's card-flow job made this worktree on the card's branch (`#<card id>-â
    **Draft when it must wait:** if the PR can't be merged until something outside the code is done (files uploaded to the CDN, links or copy still to come, a backend or env change first), open it with `--draft` and start the body with a bold line `**Draft until <what>.**` followed by exactly what is missing and where it goes (file names, the CDN path, the format), and what breaks until then.
 6. Tell me the PR link and anything a reviewer should look at.
 
+**No PR needed:** when the card's work is not a change on this branch (it updates other PRs' branches, reruns CI, or what it asks is already done), don't open an empty PR. Write `.card-flow/no-pr.md`: first line what you did, then what a person still has to do (e.g. the blocked `gh run rerun` commands). Then stop. card-flow ends the task and notifies the owner instead of starting it again.
+
 You usually run with nobody watching: don't wait for answers in the session; questions go through the slack-ask skill. Write branch names, commit messages, the PR title and body in English, even when the card is in Turkish: translate it, don't paste it. The repo's own git rules (its git skill, AGENTS.md or CLAUDE.md) win where they say more. If you ever need a new branch, name it `#<card id>-<short-english-slug>`.
 
 ## Don't

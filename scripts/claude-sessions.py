@@ -148,7 +148,7 @@ def session_list(queue, info, live):
             sid = c[0][1] if c else None
         taken.add(sid)
         x, lv = info.get(sid) or {}, live.get(sid)
-        status = ("queued" if not it.get("started") else "working" if (lv and lv.get("status") == "busy") or alive(it.get("pid")) else live_status(lv) if lv
+        status = ("queued" if not it.get("started") else "working" if (lv and lv.get("status") == "busy") or (not it.get("ended") and alive(it.get("pid"))) else live_status(lv) if lv
                   else "finished" if sid else it.get("state") or "ready")
         out.append({"id": sid, "qid": it["id"], "kind": it["kind"], "runner": it["runner"], "cwd": it["wt"], "title": it["label"],
                     "sub": x.get("title") if x.get("title") not in (it["label"], None) and not it.get("ask", "").startswith(x["title"][:40]) else None, "status": status, "at": int((it.get("started") or it["at"]) * 1000),
@@ -180,10 +180,11 @@ def test():
         (proj / "old.jsonl").write_text(json.dumps({"type": "custom-title", "customTitle": "Not ours"}) + "\n")  # not started by Dev Notch, not running
         q = root / "queue.json"
         q.write_text(json.dumps({"items": [{"id": "q2", "kind": "sentry", "label": "Later", "wt": "/w", "runner": "app", "at": now}],
-                                 "done": [{"id": "q1", "kind": "task", "label": "#abc task", "wt": "/w", "runner": "app", "at": now - 300, "started": now - 120}]}))
+                                 "done": [{"id": "q1", "kind": "task", "label": "#abc task", "wt": "/w", "runner": "app", "at": now - 300, "started": now - 120},
+                                          {"id": "q0", "kind": "review", "label": "#abc review", "wt": "/z", "runner": "app", "at": now - 900, "started": now - 900, "ended": now - 600, "pid": os.getpid(), "state": "finished"}]}))
         out = collect(root, now, q)
         got = [(s["id"], s["status"], s["kind"]) for s in out["sessions"]]
-        assert got[0] == ("s2", "working", "other") and ("s1", "finished", "task") in got and (None, "queued", "sentry") in got and len(got) == 3, got
+        assert got[0] == ("s2", "working", "other") and ("s1", "finished", "task") in got and (None, "queued", "sentry") in got and (None, "finished", "review") in got and len(got) == 4, got  # q0: its pid was reused
         u = out["usage"]
         assert (u["h5"], u["d7"], u["m5"]) == (10 + 6, 10 + 5 + 6, 2), u  # "a" once, cache reads and >7 days left out
         assert len(u["days"]) == 14 and u["days"][-1][0] == datetime.fromtimestamp(now).strftime("%Y-%m-%d"), u["days"]

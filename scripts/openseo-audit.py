@@ -43,7 +43,7 @@ REC = "openseo"  # dev-notch.db records: {project, type, audit, at, by: hand|car
 MCP = "https://app.openseo.so/mcp"
 SEVERITY = ("critical", "warning", "info")
 CARD_URLS = 40  # pages listed per issue type on a card; the rest are counted, and the audit link has them all
-RUNNERS = ("background", "app", "terminal")  # as card-flow.py's
+RUNNERS = ("background", "app", "terminal", "devnotch")  # as card-flow.py's
 ISSUE_PAGES = 5  # get_audit_issues pages of 1000 rows read at most
 
 

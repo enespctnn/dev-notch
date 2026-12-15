@@ -32,7 +32,6 @@ Saved-for-later messages are to-dos since Slack's Oct 2026 change, so they come 
   --about                   the assistant's built-in memory (what it is and can do, from config), as a list of lines
   --users                   workspace people, as [{id, name, title}]
   --emoji                   the workspace's custom emoji, as {name: image URL} (aliases resolved)
-  --suggest TEXT            channels where TEXT's longest words come up most (search), as [{id, name, n}]
   --test                    self-check
 
 config.json "slack": {"client_id": "...", "redirect": "https://.../slack-callback.html"}. The client secret is in Keychain
@@ -376,20 +375,6 @@ def channels(t=None):
         if not cur:
             break
     return sorted(out, key=lambda c: c["name"])
-
-
-def suggest(text):
-    """Channels for a task: yours whose name has one of the text's words first (feature channels are named after it), then where
-    its three longest words come up most (one search each; free, search:read). DMs are left out."""
-    words = sorted({w for w in re.findall(r"\w{4,}", text.lower())}, key=len, reverse=True)
-    t = team()
-    n = {c["id"]: {**c, "n": 1000 * sum(w in c["name"].lower() for w in words)} for c in channels(t)}
-    for w in words[:3]:
-        for m in (slack("search.messages", query=w, count=100, sort="timestamp", team_id=t).get("messages") or {}).get("matches", []):
-            c = (m.get("channel") or {}).get("id", "")
-            if c in n:
-                n[c]["n"] += 1
-    return [c for c in sorted(n.values(), key=lambda c: -c["n"]) if c["n"]][:5]
 
 
 def emoji():
@@ -1145,10 +1130,8 @@ def main():
         out = sorted(group_ids(a[a.index("--members") + 1]))
     elif "--channels" in a:
         out = channels()
-    elif "--suggest" in a and len(a) > a.index("--suggest") + 1:
-        out = suggest(a[a.index("--suggest") + 1])
     else:
-        fail("usage: slack-todos.py --list | --create | --update | --rules | --digest | --login | --code URL | --logout | --post | --replies CH TS | --people CH | --channels | --suggest TEXT | --test")
+        fail("usage: slack-todos.py --list | --create | --update | --rules | --digest | --login | --code URL | --logout | --post | --replies CH TS | --people CH | --channels | --test")
     print(json.dumps(out, ensure_ascii=False))
 
 

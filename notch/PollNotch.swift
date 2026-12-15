@@ -6,6 +6,7 @@
 import Cocoa
 import WebKit
 import UserNotifications
+import EventKit
 
 let home = FileManager.default.homeDirectoryForCurrentUser.path
 let here = URL(fileURLWithPath: CommandLine.arguments[0]).resolvingSymlinksInPath().deletingLastPathComponent()
@@ -51,6 +52,44 @@ func run(_ cmd: String, timeout: Double) -> [String: Any] {
             "code": signaled ? NSNull() : Int(p.terminationStatus), "signal": signaled ? "SIGTERM" : NSNull(), "truncated": false]
 }
 
+// Calendar (Enes's pick A + macOS Calendar, Dec 2026, design/calendar-options.html): the events of every calendar this Mac's
+// Calendar has (Google through Internet Accounts), read-only, from the start of today for `days` days. Each read also writes
+// dev-notch/calendar.json for the daily brief job (calendar-brief.py), which has no Calendar access of its own: when the events
+// changed, or every 10 minutes so its age says how fresh it is.
+let eventStore = EKEventStore()
+var calLast = Data(), calWrote = Date.distantPast
+func calendarEvents(days: Double, done: @escaping (Any?, String?) -> Void) {
+    let read = {
+        let start = Calendar.current.startOfDay(for: Date()), end = start.addingTimeInterval(days * 86400)
+        let hex = { (c: CGColor?) -> String in
+            guard let c = c.flatMap({ NSColor(cgColor: $0)?.usingColorSpace(.sRGB) }) else { return "" }
+            return String(format: "#%02x%02x%02x", Int(c.redComponent * 255), Int(c.greenComponent * 255), Int(c.blueComponent * 255))
+        }
+        let list = eventStore.events(matching: eventStore.predicateForEvents(withStart: start, end: end, calendars: nil)).map { e -> [String: Any] in
+            let people = (e.attendees ?? []).map { p -> [String: Any] in ["name": p.name ?? "", "status": p.participantStatus.rawValue, "me": p.isCurrentUser] }
+            return ["id": "\(e.eventIdentifier ?? "")@\(Int(e.startDate.timeIntervalSince1970))", "title": e.title ?? "",
+                    "start": e.startDate.timeIntervalSince1970, "end": e.endDate.timeIntervalSince1970, "allDay": e.isAllDay,
+                    "cal": e.calendar?.title ?? "", "color": hex(e.calendar?.cgColor), "loc": e.location ?? "",
+                    "notes": String((e.notes ?? "").prefix(800)), "url": e.url?.absoluteString ?? "", "people": people,
+                    "org": e.organizer?.name ?? "", "mine": e.organizer?.isCurrentUser ?? false,
+                    "free": e.availability == .free, "canceled": e.status == .canceled]
+        }
+        if let d = try? JSONSerialization.data(withJSONObject: list, options: [.sortedKeys]), d != calLast || Date().timeIntervalSince(calWrote) > 600 {
+            calLast = d; calWrote = Date()
+            try? d.write(to: URL(fileURLWithPath: supportDir + "/calendar.json"), options: .atomic)
+        }
+        done(["events": list], nil)
+    }
+    // 3 is .fullAccess on macOS 14 and .authorized before it; 0 is .notDetermined
+    switch EKEventStore.authorizationStatus(for: .event).rawValue {
+    case 3: read()
+    case 0:
+        let then = { (ok: Bool, _: Error?) in ok ? read() : done(["denied": true], nil) }
+        if #available(macOS 14, *) { eventStore.requestFullAccessToEvents(completion: then) } else { eventStore.requestAccess(to: .event, completion: then) }
+    default: done(["denied": true], nil)
+    }
+}
+
 // Remembers the last mouse-down so a drag the page asks for (desktop.window.drag) can hand it to performDrag.
 final class Web: WKWebView {
     var lastDown: NSEvent?
@@ -60,6 +99,107 @@ final class Web: WKWebView {
 final class Panel: NSPanel {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
+}
+
+// Integrated terminal (Enes's pick B, Dec 2026, design/terminal-options.html): shells and commands in pseudo-terminals the app
+// owns, so they outlive the page (parking, reloads). The page draws them with xterm.js; output reaches it as window.pcPty(id, b64).
+// Scripts open one by dropping a file in dev-notch/term/ (line 1 cwd, 2 title, 3 from, the rest the command); app.pid there
+// tells them Dev Notch is running (else they fall back to Terminal or run headless).
+let termDir = home + "/Library/Application Support/dev-notch/term"
+final class Pty {
+    let id: Int, title: String, cmd: String, cwd: String, from: String, at = Date().timeIntervalSince1970 * 1000
+    var pid: pid_t = -1, fd: Int32 = -1, code: Int32? = nil, ended: Double? = nil
+    var buf = Data(), src: DispatchSourceRead?, proc: DispatchSourceProcess?
+    init(id: Int, title: String, cmd: String, cwd: String, from: String) { self.id = id; self.title = title; self.cmd = cmd; self.cwd = cwd; self.from = from }
+    var info: [String: Any] {
+        ["id": id, "title": title, "cmd": cmd, "cwd": cwd, "from": from, "at": at, "pid": Int(pid), "ended": ended ?? NSNull(), "code": code.map { Int($0) } ?? NSNull()]
+    }
+}
+var ptys: [Int: Pty] = [:], ptyNext = 1
+var ptyPush: (String) -> Void = { _ in } // evaluates JS in the main page
+let PTY_KEEP = 1 << 20 // output kept per terminal for re-attaching
+
+func ptyOpen(cmd: String, cwd: String, title: String, from: String, cols: Int, rows: Int) -> Pty? {
+    let shell = ProcessInfo.processInfo.environment["SHELL"].flatMap { $0.isEmpty ? nil : $0 } ?? "/bin/zsh"
+    // a login, interactive shell, so PATH, nvm and aliases match what you get in Terminal
+    let args = cmd.isEmpty ? [shell, "-l"] : [shell, "-l", "-i", "-c", cmd]
+    var env = ProcessInfo.processInfo.environment
+    env["TERM"] = "xterm-256color"; env["COLORTERM"] = "truecolor"; env["TERM_PROGRAM"] = "DevNotch"
+    if env["LANG"] == nil { env["LANG"] = "en_US.UTF-8" }
+    // the app runs under launchd: without these the scripts would think launchd ran them and send their output to the job log
+    env.removeValue(forKey: "DEV_NOTCH_JOB"); env.removeValue(forKey: "XPC_SERVICE_NAME")
+    let dir = FileManager.default.fileExists(atPath: expandPath(cwd)) ? expandPath(cwd) : home
+    // everything the child needs is built before the fork: after it only async-signal-safe calls are allowed
+    let cArgs = args.map { strdup($0) } + [nil], cEnv = env.map { strdup("\($0.key)=\($0.value)") } + [nil], cDir = strdup(dir), cShell = strdup(shell)
+    defer { (cArgs + cEnv).forEach { free($0) }; free(cDir); free(cShell) }
+    var ws = winsize(ws_row: UInt16(max(rows, 5)), ws_col: UInt16(max(cols, 20)), ws_xpixel: 0, ws_ypixel: 0)
+    var master: Int32 = -1
+    let pid = forkpty(&master, nil, nil, &ws)
+    if pid < 0 { return nil }
+    if pid == 0 { chdir(cDir); execve(cShell, cArgs, cEnv); _exit(127) }
+    let p = Pty(id: ptyNext, title: title.isEmpty ? (cmd.isEmpty ? (shell as NSString).lastPathComponent : cmd) : title, cmd: cmd, cwd: dir, from: from)
+    ptyNext += 1; p.pid = pid; p.fd = master
+    _ = fcntl(master, F_SETFL, fcntl(master, F_GETFL) | O_NONBLOCK)
+    let s = DispatchSource.makeReadSource(fileDescriptor: master, queue: .main)
+    s.setEventHandler {
+        var chunk = [UInt8](repeating: 0, count: 65536)
+        let n = read(master, &chunk, chunk.count)
+        if n > 0 {
+            p.buf.append(contentsOf: chunk[0..<n])
+            if p.buf.count > PTY_KEEP { // drop the oldest output, from a line start so replay doesn't begin mid-sequence
+                let cut = p.buf.count - PTY_KEEP
+                let nl = p.buf[(p.buf.startIndex + cut)...].firstIndex(of: 10).map { $0 + 1 } ?? p.buf.startIndex + cut
+                p.buf = Data(p.buf[nl...])
+            }
+            ptyPush("window.pcPty && window.pcPty(\(p.id), \"\(Data(chunk[0..<n]).base64EncodedString())\")")
+        } else if n == 0 || (errno != EAGAIN && errno != EINTR) { s.cancel() } // every writer closed the terminal
+    }
+    s.setCancelHandler { close(master); p.fd = -1 }
+    s.resume(); p.src = s
+    let pr = DispatchSource.makeProcessSource(identifier: pid, eventMask: .exit, queue: .main)
+    pr.setEventHandler {
+        var st: Int32 = 0
+        waitpid(pid, &st, 0)
+        // exited normally: its code; killed: 128 + the signal, as shells report it
+        p.code = (st & 0x7f) == 0 ? (st >> 8) & 0xff : 128 + (st & 0x7f); p.ended = Date().timeIntervalSince1970 * 1000
+        pr.cancel()
+        // a background child (nohup) may keep the terminal open; the shell is done, so stop reading after what's queued
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { p.src?.cancel() }
+        ptyPush("window.pcPtyEnd && window.pcPtyEnd(\(p.id), \(p.code ?? -1))")
+    }
+    pr.resume(); p.proc = pr
+    ptys[p.id] = p
+    ptyPush("window.pcPtyNew && window.pcPtyNew(\(p.id))")
+    return p
+}
+func ptyKill(_ p: Pty) {
+    guard p.ended == nil else { return }
+    kill(-p.pid, SIGHUP); kill(p.pid, SIGHUP) // its whole process group: forkpty made the shell a session leader
+    DispatchQueue.main.asyncAfter(deadline: .now() + 3) { if p.ended == nil { kill(-p.pid, SIGKILL); kill(p.pid, SIGKILL) } }
+}
+// requests from scripts: a file per terminal in termDir, read and removed here
+func ptyRequests() {
+    let fm = FileManager.default
+    for name in ((try? fm.contentsOfDirectory(atPath: termDir)) ?? []).sorted() where name.hasSuffix(".req") {
+        let f = termDir + "/" + name
+        let text = (try? String(contentsOfFile: f, encoding: .utf8)) ?? ""
+        try? fm.removeItem(atPath: f)
+        let l = text.components(separatedBy: "\n")
+        guard l.count >= 4 else { continue }
+        let cmd = l[3...].joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+        if !cmd.isEmpty { _ = ptyOpen(cmd: cmd, cwd: l[0], title: l[1], from: l[2], cols: 100, rows: 30) }
+    }
+}
+var termWatch: DispatchSourceFileSystemObject?
+func ptyWatch() {
+    try? FileManager.default.createDirectory(atPath: termDir, withIntermediateDirectories: true)
+    try? "\(getpid())".write(toFile: termDir + "/app.pid", atomically: true, encoding: .utf8)
+    let dfd = open(termDir, O_EVTONLY)
+    guard dfd >= 0 else { return }
+    let s = DispatchSource.makeFileSystemObjectSource(fileDescriptor: dfd, eventMask: .write, queue: .main)
+    s.setEventHandler { ptyRequests() }
+    s.resume(); termWatch = s
+    ptyRequests()
 }
 
 final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMessageHandlerWithReply, WKNavigationDelegate, UNUserNotificationCenterDelegate {
@@ -91,6 +231,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
         makeWindow()
         let url = URL(fileURLWithPath: pagePath)
         web.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
+        ptyPush = { [weak self] js in self?.web.evaluateJavaScript(js) }
+        ptyWatch()
 
         // A non-key panel gets no hover events, so in notch mode the pointer is watched here and passed to the page.
         // It checks every 80ms only while the pointer is near the bar or the panel is open; otherwise once a second,
@@ -259,6 +401,31 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
         case "exec":
             let cmd = b["cmd"] as? String ?? "", timeout = (b["timeout"] as? Double ?? 20000) / 1000
             DispatchQueue.global().async { let r = run(cmd, timeout: timeout); DispatchQueue.main.async { replyHandler(r, nil) } }
+        case "ptyOpen":
+            let p = ptyOpen(cmd: b["cmd"] as? String ?? "", cwd: b["cwd"] as? String ?? "~", title: b["title"] as? String ?? "", from: b["from"] as? String ?? "",
+                            cols: b["cols"] as? Int ?? 100, rows: b["rows"] as? Int ?? 30)
+            replyHandler(p?.info, p == nil ? "EIO: couldn't open a terminal" : nil)
+        case "ptyList":
+            replyHandler(ptys.values.sorted { $0.id < $1.id }.map { $0.info }, nil)
+        case "ptyRead":
+            replyHandler(ptys[b["id"] as? Int ?? 0]?.buf.base64EncodedString() ?? "", nil)
+        case "ptyWrite":
+            if let p = ptys[b["id"] as? Int ?? 0], p.fd >= 0, let d = (b["d"] as? String)?.data(using: .utf8) {
+                d.withUnsafeBytes { var o = 0; while o < d.count { let n = write(p.fd, $0.baseAddress! + o, d.count - o); if n <= 0 { break }; o += n } }
+            }
+            replyHandler(nil, nil)
+        case "ptyResize":
+            if let p = ptys[b["id"] as? Int ?? 0], p.fd >= 0 {
+                var ws = winsize(ws_row: UInt16(max(b["rows"] as? Int ?? 30, 5)), ws_col: UInt16(max(b["cols"] as? Int ?? 100, 20)), ws_xpixel: 0, ws_ypixel: 0)
+                _ = ioctl(p.fd, TIOCSWINSZ, &ws)
+            }
+            replyHandler(nil, nil)
+        case "ptyKill":
+            if let p = ptys[b["id"] as? Int ?? 0] { ptyKill(p) }
+            replyHandler(nil, nil)
+        case "ptyDrop": // only an ended terminal leaves the list
+            if let id = b["id"] as? Int, ptys[id]?.ended != nil { ptys.removeValue(forKey: id) }
+            replyHandler(nil, nil)
         case "readdir":
             do {
                 let names = try fm.contentsOfDirectory(atPath: path)
@@ -355,6 +522,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
                 c.add(UNNotificationRequest(identifier: b["id"] as? String ?? UUID().uuidString, content: n, trigger: nil))
             }
             replyHandler(nil, nil)
+        case "calendar":
+            calendarEvents(days: b["days"] as? Double ?? 7) { r, e in DispatchQueue.main.async { replyHandler(r, e) } }
         case "tray":
             setTray(b); replyHandler(true, nil)
         case "trayRemove":

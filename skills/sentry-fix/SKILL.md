@@ -11,6 +11,8 @@ The prompt names the Sentry issue (short id and link), the repo, and the path to
 
 **Shell, when unattended:** One command per Bash call, run from this folder: no `cd`, `&&`, `;`, `|`, `||` or `git -C`. Unattended sessions refuse chained commands, and every refusal wastes a turn. Read files with Read and search with Grep or Glob, not `cat`, `grep` or `find`. Commit with `git add <files>` and then `git commit -m "…"` as two calls, not a heredoc. Run local tools through the repo's scripts (`yarn <script>`, `npx tsc`), not `./node_modules/.bin/…`. Read the base branch with `git show origin/<base>:<path>` and `git ls-tree`, not by checking it out.
 
+**Your posts on GitHub:** end every PR comment and review reply you post with the line `<!-- dev-notch -->` (GitHub hides it). You post under the owner's account, and card-flow treats every unmarked comment of theirs as new feedback to fix.
+
 ## 1. Diagnose
 
 - Read the issue: with the Sentry tools when you have them (the latest event's stack trace, breadcrumbs, request, and tags: browser, OS, device, URL; how many users and events; first and last seen), else from the event in the prompt.

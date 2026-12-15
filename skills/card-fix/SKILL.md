@@ -11,6 +11,7 @@ The brief names the card, the branch, the group (`low` or `dev`) and the items, 
 ## Do
 
 - **Shell:** One command per Bash call, run from this folder: no `cd`, `&&`, `;`, `|`, `||` or `git -C`. Unattended sessions refuse chained commands, and every refusal wastes a turn. Read files with Read and search with Grep or Glob, not `cat`, `grep` or `find`. Run local tools through the repo's scripts (`yarn <script>`, `npx tsc`), not `./node_modules/.bin/…`. Figma: every Figma tool is allowed. Save its asset URLs (from `download_assets` or `get_design_context`) with `card-flow.py --asset <url> <path>`, a path inside this worktree, never `curl` or `/tmp`.
+- **Your posts on GitHub:** end every PR comment and review reply you post with the line `<!-- dev-notch -->` (GitHub hides it). You post under the owner's account, and card-flow treats every unmarked comment of theirs as new feedback to fix.
 
 1. Read `.card-flow/prompt.md`, then the repo's AGENTS.md / CLAUDE.md and the skills they point to. Follow them.
 2. Fix each item.

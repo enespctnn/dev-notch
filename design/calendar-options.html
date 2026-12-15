@@ -1,0 +1,164 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Google Calendar: options</title><style>
+:root{--bg:#131314;--ink:#e3e3e3;--mute:#9aa0a6;--line:#2d2f31;--card:#1e1f20;--card2:#282a2c;--acc:#a8c7fa;--accink:#062e6f;
+  --c1:#039be5;--c2:#33b679;--c3:#f6bf26;--c4:#8e24aa;--c5:#e67c73}
+*{box-sizing:border-box}
+body{margin:0;background:#0b0b0c;color:#f5f5f7;font:13px -apple-system,"SF Pro Text",sans-serif;padding:28px;display:flex;flex-direction:column;align-items:center;gap:44px}
+header.top{max-width:1000px}header.top h1{font-size:20px;margin:0 0 6px}header.top p{color:#aaa;margin:4px 0;line-height:1.55}header.top b{color:#fff}
+header.top table{border-collapse:collapse;margin:8px 0;font-size:12.5px}header.top td,header.top th{border:1px solid #333;padding:6px 10px;text-align:left;vertical-align:top;color:#ccc}header.top th{color:#fff}
+section.opt{width:1000px;display:grid;grid-template-columns:680px 1fr;gap:24px;align-items:start}
+.opt h2{grid-column:1/-1;margin:0;font-size:16px}.opt h2 small{color:#aaa;font-weight:400;margin-left:8px}
+.note{color:#aaa;line-height:1.55;font-size:12.5px}.note b{color:#fff}.note ul{padding-left:18px;margin:6px 0}
+/* closed bar */
+.bar{width:680px;display:flex;justify-content:center;margin-bottom:10px}
+.pill{display:flex;align-items:center;background:#000;border-radius:0 0 14px 14px;height:32px;padding:0 12px;gap:10px;color:#fff;font-size:12px}
+.pill .cam{width:190px}.pill i{font-style:normal;opacity:.85}.pill .ev{display:flex;align-items:center;gap:5px}.pill .ev b{font-weight:600;color:var(--acc);font-variant-numeric:tabular-nums}
+.pill.alert{border-radius:0 0 22px 22px;height:58px;padding:0 16px;width:520px;justify-content:space-between}.pill.alert .t small{display:block;color:#9aa0a6;font-size:11px}
+.join{background:var(--acc);color:var(--accink);border-radius:999px;padding:4px 12px;font-weight:600;font-size:11.5px;white-space:nowrap}
+/* frame */
+.frame{position:relative;width:680px;height:540px;border-radius:0 0 26px 26px;background:var(--bg);color:var(--ink);overflow:hidden;display:grid;grid-template-columns:48px 1fr;box-shadow:0 0 0 1px #333;font:12.5px "Google Sans",-apple-system,sans-serif}
+.rail{border-right:1px solid var(--line);padding:12px 8px;display:flex;flex-direction:column;gap:8px;align-items:center}
+.rail i{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:var(--mute);font-style:normal;font-size:14px}.rail i.sel{background:var(--card2)}
+.gc{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:4px;background:#fff;color:#1a73e8;font:700 9px -apple-system;border-top:4px solid #1a73e8}
+.main{padding:14px 16px;overflow:hidden;display:flex;flex-direction:column;gap:10px;min-width:0}
+.hd{display:flex;align-items:center;gap:8px}.hd h3{margin:0;font-size:15px;font-weight:500;flex:1;display:flex;align-items:center;gap:8px}
+.seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:2px;gap:2px}.seg span{padding:3px 12px;border-radius:999px;color:var(--mute)}.seg span.on{background:#004a77;color:#c2e7ff}
+.btn{border:1px solid #444746;color:var(--acc);border-radius:999px;padding:4px 12px;font-size:11.5px;white-space:nowrap}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:12px}th{text-align:left;color:var(--mute);font-weight:500;padding:7px 10px;border-bottom:1px solid var(--line);font-size:11px}
+td{padding:7px 10px;border-top:1px solid var(--line);vertical-align:middle;white-space:nowrap}td small{display:block;color:var(--mute);font-size:11px}
+tr.gh td{border-top:0;color:var(--acc);font-weight:500;font-size:11px;padding-top:10px}
+.tm{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
+.cdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:-1px}
+.st{color:var(--mute)}.st:before{content:"● ";font-size:9px}.st.now{color:#6dd58c}.st.next{color:var(--acc)}.st.no{color:#f28b82}
+tr.past td{opacity:.45}
+.ic{color:var(--acc);font-size:13px}
+.strip{display:flex;gap:14px;color:var(--mute);font-size:11.5px;align-items:center}.strip b{color:var(--ink);font-weight:500}
+/* sheet */
+.scrim{position:absolute;inset:0;background:#0009}
+.sheet{position:absolute;left:70px;right:22px;top:190px;background:var(--card2);border-radius:16px;padding:14px 16px;box-shadow:0 20px 50px #000c}
+.sheet h4{margin:0 0 2px;font-size:15px;font-weight:500;display:flex;gap:8px;align-items:center}.sheet h4 .tt{flex:1}.sheet .sub{color:var(--mute);margin-bottom:10px}
+.kv{display:grid;grid-template-columns:96px 1fr;gap:6px 10px;font-size:12px}.kv>span{color:var(--mute)}
+.av{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#5f6368;color:#fff;font-size:9.5px;margin-right:-5px;border:2px solid var(--card2)}
+.row{display:flex;gap:8px;margin-top:12px}
+/* timeline (B) */
+.day{position:relative;display:grid;grid-template-columns:40px 1fr;flex:1}
+.hrs div{height:44px;color:var(--mute);font-size:10.5px;text-align:right;padding-right:8px;transform:translateY(-6px)}
+.grid{position:relative;border-left:1px solid var(--line);background:repeating-linear-gradient(var(--bg) 0 43px,var(--line) 43px 44px)}
+.evb{position:absolute;left:6px;right:8px;border-radius:6px;padding:4px 8px;font-size:11.5px;color:#fff;overflow:hidden}.evb small{display:block;opacity:.85;font-size:10.5px}
+.nowl{position:absolute;left:-5px;right:0;height:2px;background:#ea4335}.nowl:before{content:"";position:absolute;left:0;top:-4px;width:10px;height:10px;border-radius:50%;background:#ea4335}
+.side{display:flex;flex-direction:column;gap:8px;width:190px;flex:none}
+.mini{background:var(--card);border-radius:12px;padding:8px;font-size:10.5px;color:var(--mute);display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}.mini b{font-weight:500;color:var(--ink)}.mini .td{background:var(--acc);color:var(--accink);border-radius:50%}
+/* popover (C) */
+.pop{position:absolute;top:44px;right:120px;width:300px;background:var(--card2);border-radius:14px;padding:10px;box-shadow:0 18px 40px #000c;display:flex;flex-direction:column;gap:2px}
+.pi{display:grid;grid-template-columns:4px 1fr auto;gap:10px;padding:7px 8px;border-radius:8px;align-items:center}.pi:hover,.pi.h{background:#ffffff10}.pi i{height:28px;border-radius:2px}.pi small{display:block;color:var(--mute);font-size:11px}
+.ph{color:var(--mute);font-size:11px;padding:4px 8px}
+.ghost{opacity:.35}
+</style></head><body>
+<header class="top">
+<h1>Google Calendar: pick a layout</h1>
+<p><b>Enes picked A with macOS Calendar (EventKit) (Dec 2026).</b> He added a daily Claude brief: each morning Claude looks over the day (meetings, open tasks, what waits on him) and prepares him for it; shown above the agenda, with a prep line in each meeting's sheet.</p>
+<p>Shows your meetings in Dev Notch: the next one in the closed bar with a countdown, a Join button for Meet/Zoom links, and a reminder a few minutes before. <b>Read-only</b>: Dev Notch never creates, moves, accepts or declines events (Join only opens the link). Polling is free, no Claude.</p>
+<p>All options share: the bar item (calendar icon + minutes to the next meeting, per the "icons with counts" rule), a macOS banner 2 minutes before with Join (the same <code>desktop.notify</code> path as Notifications, not a bar flash), Google Calendar's dark theme for the tab (#131314, blue #a8c7fa, rounded Material buttons, its calendar colours on each event), and a <code>calendar</code> source in Settings &gt; Notifications.</p>
+<p>Looked at (from what I know of them, no web search this round): Google Calendar's own Schedule and Day views, MeetingBar and Notion Calendar's menu bar (next meeting + countdown + Join), Dynamic Island live activities, and NotchNook/Alcove's calendar shelf.</p>
+<p><b>Second choice, the data source</b> (independent of the layout):</p>
+<table>
+<tr><th></th><th>1. macOS Calendar (EventKit) <small style="color:#a8c7fa">recommended</small></th><th>2. Google Calendar API</th></tr>
+<tr><td>Setup</td><td>Add the Google account in System Settings &gt; Internet Accounts once; macOS asks for Calendar access once.</td><td>A Google Cloud OAuth client (<code>google.client_id</code> in config.json), sign-in in the browser, refresh token in Keychain, like Sentry.</td></tr>
+<tr><td>Code</td><td>One <code>calendar</code> op in <code>PollNotch.swift</code> (EventKit), exposed through <code>shim.js</code>. No new script, no token.</td><td>A new <code>scripts/gcal.py</code> (OAuth loopback, token refresh, <code>events.list</code>) with <code>--test</code>, plus Settings &gt; Google Calendar sign-in.</td></tr>
+<tr><td>Also gets</td><td>iCloud, Exchange and every other calendar you have, free.</td><td>Google only; works for others who don't use Calendar.app.</td></tr>
+<tr><td>Catch</td><td>Release build needs <code>NSCalendarsFullAccessUsageDescription</code>; Meet links come from the event's URL/notes (Google puts them there).</td><td>Google's "unverified app" screen for every user until the client is verified; one more secret to look after.</td></tr>
+</table>
+</header>
+
+<!-- ============ A ============ -->
+<section class="opt"><h2>A. Calendar tab: Agenda table + event sheet <small>recommended</small></h2>
+<div>
+<div class="bar"><div class="pill"><i>♪</i><i>✻ 2</i><span class="cam"></span><span class="ev"><span class="gc">15</span><b>12m</b></span><i>🔔 3</i></div></div>
+<div class="frame"><div class="rail"><i>⚡</i><i>✻</i><i>#</i><i>▲</i><i class="sel"><span class="gc">15</span></i><i>⚙</i></div><div class="main">
+  <div class="hd"><h3><span class="gc">15</span>Calendar</h3><div class="seg"><span class="on">Today</span><span>Tomorrow</span><span>7 days</span></div><span class="btn">Open Google Calendar ↗</span></div>
+  <div class="strip"><span>Next: <b>Sprint planning</b> in <b>12 min</b></span><span>4 meetings · 3h 15m today</span></div>
+  <div class="box"><table><tr><th>Event</th><th>Calendar</th><th>Status</th><th class="tm">When</th><th></th></tr>
+    <tr class="gh"><td colspan="5">Morning · 2</td></tr>
+    <tr class="past"><td><span class="cdot" style="background:var(--c2)"></span>Daily standup<small>Meet · 8 people</small></td><td>Work</td><td><span class="st">Done</span></td><td class="tm">10:00–10:15</td><td class="ic">⋯</td></tr>
+    <tr class="past"><td><span class="cdot" style="background:var(--c4)"></span>1:1 with Alex<small>Meet</small></td><td>Work</td><td><span class="st">Done</span></td><td class="tm">11:30–12:00</td><td class="ic">⋯</td></tr>
+    <tr class="gh"><td colspan="5">Afternoon · 3</td></tr>
+    <tr><td><span class="cdot" style="background:var(--c1)"></span>Sprint planning<small>Meet · 11 people · you organise</small></td><td>Work</td><td><span class="st next">In 12 min</span></td><td class="tm">14:00–15:00</td><td><span class="join">Join</span></td></tr>
+    <tr><td><span class="cdot" style="background:var(--c3)"></span>Design review: offer filter<small>Zoom · Sam, Maya</small></td><td>Work</td><td><span class="st no">Not answered</span></td><td class="tm">15:30–16:00</td><td class="ic">⋯</td></tr>
+    <tr><td><span class="cdot" style="background:var(--c5)"></span>Focus time<small>no link</small></td><td>Personal</td><td><span class="st">Busy</span></td><td class="tm">16:00–18:00</td><td class="ic">⋯</td></tr>
+  </table></div>
+</div>
+<div class="scrim"></div>
+<div class="sheet"><h4><span class="cdot" style="background:var(--c3)"></span><span class="tt">Design review: offer filter</span><span style="color:var(--mute)">✕</span></h4>
+  <div class="sub">Today · 15:30–16:00 · Work</div>
+  <div class="kv"><span>Join</span><div>zoom.us/j/8812… <span style="color:var(--acc)">Copy</span></div>
+  <span>People</span><div><span class="av">SA</span><span class="av" style="background:#8e24aa">MA</span><span class="av" style="background:#1a73e8">YO</span> &nbsp; Sam (organiser), Maya, you</div>
+  <span>Your answer</span><div class="st no" style="display:inline">Not answered</div>
+  <span>Notes</span><div style="white-space:normal;color:var(--mute)">Figma: Offer filter v3 · card #eF56gH78</div>
+  <span>Card</span><div style="color:var(--acc)">#eF56gH78 add offer filter → Open task</div></div>
+  <div class="row"><span class="join">Join Zoom</span><span class="btn">Open in Google Calendar ↗</span><span class="btn">Remind me 5 min before ▾</span></div>
+</div></div>
+</div>
+<div class="note"><b>Borrows</b> Google Calendar's Schedule view (one row per event, grouped by part of day) and MeetingBar's Join.<ul>
+<li>House parts only: segmented switcher, a table box with group headings, a sheet for a row, the bar item as icon + count.</li>
+<li>Answering (Yes / No) is left to Google Calendar: "Open in Google Calendar" does it. Keeps it read-only.</li>
+<li>A <code>#short</code> in an event's notes links to the card's task (free; the Tasks tab already knows the cards).</li>
+<li>Window mode wide: the table uses the room, nothing else changes.</li>
+<li>New code: one tab (SHOW/WARM), the data op, the bar item, a reminder in the 60 s loop. Medium.</li></ul></div>
+</section>
+
+<!-- ============ B ============ -->
+<section class="opt"><h2>B. Day view: hour grid with a now line <small>like Google Calendar's Day view</small></h2>
+<div>
+<div class="bar"><div class="pill alert"><span class="ev"><span class="gc">15</span></span><span class="t">Sprint planning<small>in 2 min · Meet</small></span><span class="cam" style="width:120px"></span><span class="join">Join</span></div></div>
+<div class="frame"><div class="rail"><i>⚡</i><i>✻</i><i>#</i><i>▲</i><i class="sel"><span class="gc">15</span></i><i>⚙</i></div><div class="main" style="flex-direction:row;gap:12px">
+  <div style="flex:1;display:flex;flex-direction:column;gap:10px;min-width:0">
+  <div class="hd"><h3><span class="gc">15</span>Mon, 15 Dec</h3><span class="btn">‹</span><span class="btn">Today</span><span class="btn">›</span></div>
+  <div class="day"><div class="hrs"><div>10</div><div>11</div><div>12</div><div>13</div><div>14</div><div>15</div><div>16</div><div>17</div><div>18</div><div>19</div></div>
+   <div class="grid">
+    <div class="evb ghost" style="top:0;height:11px;background:var(--c2);padding:0 8px;font-size:9.5px">Daily standup</div>
+    <div class="evb ghost" style="top:66px;height:22px;background:var(--c4)">1:1 with Alex</div>
+    <div class="nowl" style="top:166px"></div>
+    <div class="evb" style="top:176px;height:44px;background:var(--c1)">Sprint planning<small>14:00–15:00 · Meet</small></div>
+    <div class="evb" style="top:242px;height:22px;background:var(--c3);color:#202124;right:50%">Design review</div>
+    <div class="evb" style="top:264px;height:88px;background:var(--c5)">Focus time<small>16:00–18:00</small></div>
+   </div></div>
+  </div>
+  <div class="side">
+   <div class="mini"><b>M</b><b>T</b><b>W</b><b>T</b><b>F</b><b>S</b><b>S</b><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span class="td">15</span><span>16</span><span>17</span><span>18</span><span>19</span><span>20</span><span>21</span></div>
+   <div class="box" style="padding:10px;display:flex;flex-direction:column;gap:6px"><b style="font-weight:500">Next up</b><span>Sprint planning</span><span style="color:var(--mute)">14:00 · in 12 min · 11 people</span><span class="join" style="text-align:center">Join Meet</span></div>
+   <div class="box" style="padding:10px;color:var(--mute);font-size:11.5px">Calendars<br><span class="cdot" style="background:var(--c1)"></span>Work<br><span class="cdot" style="background:var(--c5)"></span>Personal</div>
+  </div>
+</div></div>
+</div>
+<div class="note"><b>Borrows</b> Google Calendar's Day view and mini month; the bar shows a Dynamic Island alert 2 minutes before.<ul>
+<li>Easiest to read gaps and overlaps at a glance.</li>
+<li>Not a house table: a new hour grid, its own overlap layout and a mini month. The 680 frame fits ~9 hours, so it scrolls.</li>
+<li>The bar alert breaks the current rule (alerts are macOS banners since Dec 2026, <code>flashN</code> widened the bar); shown here only because Dynamic Island does it. Could drop it and keep the banner.</li>
+<li>New code: the grid, overlap columns, date paging. Large.</li></ul></div>
+</section>
+
+<!-- ============ C ============ -->
+<section class="opt"><h2>C. No tab: bar item + hover list <small>like MeetingBar / Notion Calendar's menu bar</small></h2>
+<div>
+<div class="bar"><div class="pill"><i>♪</i><i>✻ 2</i><span class="cam"></span><span class="ev"><span class="gc">15</span><b>12m</b></span><i>🔔 3</i></div></div>
+<div class="frame"><div class="rail"><i class="sel">⚡</i><i>✻</i><i>#</i><i>▲</i><i>⚙</i></div><div class="main">
+  <div class="hd"><h3 style="color:var(--mute)">Jobs (any tab)</h3><span class="ev" style="display:flex;gap:5px;align-items:center"><span class="gc">15</span><b style="color:var(--acc)">12m</b></span><span>🔔</span></div>
+  <div class="box" style="height:420px;opacity:.35"></div>
+  <div class="pop">
+    <div class="ph">Today · 3 left</div>
+    <div class="pi h"><i style="background:var(--c1)"></i><div>Sprint planning<small>14:00–15:00 · in 12 min</small></div><span class="join">Join</span></div>
+    <div class="pi"><i style="background:var(--c3)"></i><div>Design review: offer filter<small>15:30–16:00 · Zoom</small></div><span class="ic">↗</span></div>
+    <div class="pi"><i style="background:var(--c5)"></i><div>Focus time<small>16:00–18:00</small></div><span></span></div>
+    <div class="ph">Tomorrow</div>
+    <div class="pi"><i style="background:var(--c2)"></i><div>Daily standup<small>10:00–10:15 · Meet</small></div><span class="ic">↗</span></div>
+    <div class="ph" style="color:var(--acc)">Open Google Calendar ↗</div>
+  </div>
+</div></div>
+</div>
+<div class="note"><b>Borrows</b> MeetingBar and Notion Calendar's menu bar: the next meeting is the whole feature.<ul>
+<li>A header item like the bell: hover opens the list, leave closes it, a click pins it; the bar item's click opens the same list.</li>
+<li>No rail tab, no theme of its own beyond the popover; the popover takes Google's colours on any tab.</li>
+<li>Fewest pixels and least code; no sheet, so details (people, notes, answering) all go to Google Calendar.</li>
+<li>New code: the data op, bar and header items, one popover (copies <code>.inbox</code>). Small.</li></ul></div>
+</section>
+</body></html>

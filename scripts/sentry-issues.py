@@ -375,7 +375,7 @@ def autofix():
 
 
 def fix_one(iid, runner):
-    if runner not in ("background", "app", "terminal"):
+    if runner not in ("background", "app", "terminal", "devnotch"):
         fail(f"unknown runner {runner}")
     i = next((x for x in issues()["issues"] if x["id"] == iid), None)
     if not i:

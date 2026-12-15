@@ -1,0 +1,140 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Integrated terminal</title><style>
+:root{--bg:#0c0c0c;--card:#161616;--card2:#222;--ink:#e6e6e6;--mute:#8a8a8a;--line:#262626;--acc:#4ec9b0;--ok:#30d158;--bad:#ff5f56;--run:#ffbd2e;--cl:#d77757}
+body{margin:0;background:#111;color:var(--ink);font:13px -apple-system,"SF Pro Text",sans-serif;display:flex;flex-direction:column;align-items:center;gap:30px;padding:28px}
+.intro{width:680px;color:var(--mute);line-height:1.5}.intro h1{color:var(--ink);font-size:18px;margin:0 0 6px}.intro b{color:var(--ink)}.intro ul{margin:4px 0;padding-left:18px}
+h2{margin:0 0 6px;font-size:15px;font-weight:600}h2 small{color:var(--mute);font-weight:400;margin-left:8px}
+.note{width:680px;color:var(--mute);font-size:12px;line-height:1.5;margin-top:8px}.rec{color:var(--ok);font-weight:600}
+.frame{position:relative;width:680px;height:560px;border-radius:0 0 26px 26px;background:var(--bg);overflow:hidden;display:flex}
+.frame.gh{--bg:#0d1117;--card:#161b22;--card2:#21262d;--line:#30363d}
+.rail{width:52px;flex:none;padding:46px 8px 8px;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;align-items:center}.rail i{width:34px;height:34px;border-radius:9px;background:var(--card)}.rail i.on{background:var(--card2);box-shadow:inset 0 0 0 1px #fff2}
+.rail i.t{display:flex;align-items:center;justify-content:center;color:var(--acc);font:600 12px ui-monospace,Menlo,monospace;font-style:normal}
+.main{flex:1;min-width:0;padding:40px 16px 16px;display:flex;flex-direction:column;gap:10px;box-sizing:border-box;position:relative}
+.hd{position:absolute;top:0;left:0;right:0;height:32px;display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:11px;z-index:2}.hd::before{content:"";width:190px;height:24px;background:#000;border-radius:0 0 12px 12px;position:absolute;top:0}
+.hd .r{position:absolute;right:14px;display:flex;gap:10px;align-items:center}.hd .r .on{color:var(--acc)}
+.strip{display:flex;align-items:center;gap:8px;color:var(--mute)}.strip b{color:var(--ink)}.sp{flex:1}
+.title{font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}.title .p{color:var(--acc);font-family:ui-monospace,Menlo,monospace}
+button{font:inherit;border:1px solid var(--line);border-radius:7px;min-height:26px;padding:0 10px;background:var(--card2);color:var(--ink);font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+button.go{background:var(--acc);border-color:var(--acc);color:#000}.gh button.go{background:#238636;border-color:#238636;color:#fff}
+.box{background:var(--card);border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse}th{text-align:left;color:var(--mute);font-weight:500;font-size:11.5px;padding:6px 10px;border-bottom:1px solid var(--line)}
+td{padding:6px 10px;border-top:1px solid var(--line);vertical-align:middle}td small{display:block;color:var(--mute);font-size:11.5px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
+tr.grp th{color:var(--ink);font-size:12px;border:0;padding-top:8px}.gn{color:var(--mute);margin-left:6px;font-weight:400}
+.tm{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
+.st::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--mute);margin-right:6px}.st.ok::before{background:var(--ok)}.st.bad::before{background:var(--bad)}.st.run::before{background:var(--run)}
+.bch{display:inline-block;padding:0 6px;border-radius:6px;background:var(--card2);font:500 11px/17px ui-monospace,Menlo,monospace;color:var(--ink);margin-right:4px}
+tr.sel td{background:#ffffff0c}
+.term{background:#000;font:11.5px/1.45 ui-monospace,"SF Mono",Menlo,monospace;color:#d4d4d4;padding:8px 10px;white-space:pre;overflow:hidden;flex:1;min-height:0}
+.term .p{color:var(--acc)}.term .d{color:var(--mute)}.term .e{color:var(--bad)}.term .w{color:var(--run)}.term .c{color:var(--cl)}.term .g{color:var(--ok)}
+.term .cur{display:inline-block;width:7px;height:13px;background:#d4d4d4;vertical-align:-2px}
+.ttabs{display:flex;align-items:center;gap:2px;background:var(--card);border-bottom:1px solid var(--line);padding:0 6px;height:30px;flex:none;font-size:12px}
+.ttabs span{padding:0 10px;height:30px;display:flex;align-items:center;gap:6px;color:var(--mute);border-bottom:2px solid transparent}.ttabs span.on{color:var(--ink);border-color:var(--acc)}
+.ttabs .x{color:var(--mute);font-size:11px}.ttabs .ic{margin-left:auto;display:flex;gap:10px;color:var(--mute);padding-right:4px}
+.drawer{position:absolute;left:0;right:0;bottom:0;height:270px;display:flex;flex-direction:column;border-top:1px solid var(--line);box-shadow:0 -12px 30px #0008;background:#000;z-index:3}
+.drawer .grip{height:5px;display:flex;justify-content:center;background:var(--card)}.drawer .grip::before{content:"";width:36px;height:3px;border-radius:2px;background:var(--card2);margin-top:1px}
+.split{display:flex;gap:10px;flex:1;min-height:0}.split .list{width:200px;flex:none;overflow:hidden}.split .pane{flex:1;min-width:0;display:flex;flex-direction:column;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.split td small{max-width:150px}
+.phd{display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--card);border-bottom:1px solid var(--line);font-size:12px;color:var(--mute)}.phd b{color:var(--ink)}
+.dim{position:absolute;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:4}
+.sheet{width:590px;height:470px;background:var(--card);border-radius:12px;box-shadow:0 0 0 1px var(--line),0 20px 60px #000;display:flex;flex-direction:column;overflow:hidden}
+.sheet .t{display:flex;align-items:center;gap:8px;padding:12px 14px 4px}.sheet .t b{flex:1;font-size:15px}
+.facts{display:flex;gap:14px;flex-wrap:wrap;padding:0 14px 8px;color:var(--mute);font-size:12px}.facts b{color:var(--ink);font-weight:500}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}.seg span{padding:3px 10px;font-size:12px;color:var(--mute)}.seg span.on{background:var(--card2);color:var(--ink)}
+.sheet .term{margin:0 14px 14px;border-radius:8px;border:1px solid var(--line)}
+.row{display:flex;gap:6px;padding:0 14px 10px;align-items:center}
+.shared{width:680px;background:#1a1a1a;border-radius:10px;padding:14px 16px;color:var(--mute);line-height:1.5;font-size:12.5px}.shared b{color:var(--ink)}.shared code{color:var(--acc)}
+.shared table td{border-top:1px solid #2a2a2a;padding:5px 8px;font-size:12px;vertical-align:top}.shared table td:first-child{color:var(--ink);white-space:nowrap}
+</style></head><body>
+<div class="intro"><h1>Integrated terminal</h1><p style="color:var(--ok);font-weight:600">Enes picked B (Dec 2026). Built: the Terminal tab, the Dev Notch runner, scheduled scripts and Run in terminal in Jobs, and every Open in Terminal going to the tab.</p>
+Today every "run it" in Dev Notch goes one of three ways: the Claude app, <b>Terminal.app</b> (<code>osascript</code>, a new window you leave the notch for), or <b>background</b> (headless, log only). This adds a fourth: a real terminal (PTY) <b>inside Dev Notch</b>, that any tab can open, send a command to, and read back.
+<br><br><b>Looked at:</b>
+<ul><li><b>VS Code</b>: the bottom terminal panel with tabs, and tasks.json's <code>presentation.panel</code>: <i>dedicated</i> (one terminal per task, reused when it runs again), <i>shared</i>, <i>new</i>.</li>
+<li><b>Warp</b>: Workflows, saved commands with <code>{{arguments}}</code> you fill in before they run.</li>
+<li><b>Raycast</b> script commands: output modes <i>fullOutput</i> (a terminal-like view), <i>compact</i> (last line in a toast), <i>silent</i>, <i>inline</i> (refreshing).</li>
+<li><b>Wave Terminal</b>: <code>wsh run</code> opens a command in its own block; <b>Docker Desktop / Railway</b>: list left, live log right (our Servers tab, pick C).</li></ul>
+<b>All options share the engine and the hooks</b> (below the options); they differ only in where the terminal lives on screen.</div>
+
+<div><h2>A · Drawer <small>VS Code's panel: slides up over any tab, one tab per terminal</small></h2>
+<div class="frame gh"><div class="hd"><span class="r"><span>♪</span><span class="on" title="Terminal (⌃`)">&gt;_ 3</span><span>🔔</span></span></div><div class="rail"><i></i><i></i><i class="on"></i><i></i><i></i><i></i></div><div class="main">
+<div class="title">GitHub · Pull requests</div>
+<div class="box"><table><tr><th>Pull request</th><th>Checks</th><th class="tm">Updated</th></tr>
+<tr><td>feat: #x7ojeeQE Add offer comparison<small><span class="bch">#x7ojeeQE-offer-compare</span>frontend_v2</small></td><td><span class="st ok">Passed</span></td><td class="tm">4m</td></tr>
+<tr><td>fix: #p1iDQWjf Preview deploy env<small><span class="bch">#p1iDQWjf-preview</span>frontend_v2</small></td><td><span class="st bad">Failed</span></td><td class="tm">22m</td></tr></table></div>
+<div class="drawer"><div class="grip"></div><div class="ttabs"><span>zsh · ~/VsCode</span><span class="on"><span class="st run"></span>yarn test · #p1iDQWjf <span class="x">✕</span></span><span><span class="st ok"></span>card-flow --poll</span><span class="ic">＋ ⌄ ✕</span></div>
+<div class="term"><span class="p">frontend_v2-cards/#p1iDQWjf ❯</span> yarn test --filter preview
+<span class="d"> RUN  v2.1.8 /Users/you/VsCode/frontend_v2-cards/p1iDQWjf</span>
+<span class="g"> ✓</span> src/lib/env.test.ts (6)
+<span class="g"> ✓</span> src/app/preview/route.test.ts (4)
+<span class="e"> ✗</span> src/app/preview/page.test.tsx (3) <span class="e">1 failed</span>
+<span class="e">   FAIL  renders banner when VERCEL_ENV=preview</span>
+<span class="d">   AssertionError: expected null to be truthy</span>
+
+ Test Files  <span class="e">1 failed</span> | <span class="g">2 passed</span> (3)
+<span class="p">❯</span> <span class="cur"></span></div></div>
+</div></div>
+<div class="note">Borrows VS Code's panel. <b>Most app-wide</b>: it opens over whatever tab you're in (header <code>&gt;_</code> with a count, ⌃` in the window), and every tab's Open in terminal adds a tab here, so you never leave what you were looking at. The tab keeps its own theme above; the drawer is always black. Trade-offs: at 640 max the tab above gets only ~300px; a new floating surface to fade, park and keep opaque (house rules for <code>.cbl</code>/sheets). New code: drawer, tabs, grip (~200 lines page).</div></div>
+
+<div><h2>B · Terminal tab <small>its own rail tab: terminals left, the live one right</small> <span class="rec">Recommended</span></h2>
+<div class="frame"><div class="hd"><span class="r"><span>♪</span><span>🔔</span></span></div><div class="rail"><i></i><i></i><i class="t on">&gt;_</i><i></i><i></i><i></i></div><div class="main">
+<div class="strip"><span class="title"><span class="p">&gt;_</span>Terminal</span><span class="sp"></span><button>Saved commands</button><button class="go">＋ New</button></div>
+<div class="split"><div class="box list"><table>
+<tr class="grp"><th colspan="2">Running<span class="gn">3</span></th></tr>
+<tr class="sel"><td>claude · #x7ojeeQE<small>card task · frontend_v2-cards</small></td><td><span class="st run"></span></td></tr>
+<tr><td>yarn dev<small>Servers · frontend_v2 :3000</small></td><td><span class="st ok"></span></td></tr>
+<tr><td>zsh<small>~/VsCode</small></td><td><span class="st ok"></span></td></tr>
+<tr class="grp"><th colspan="2">Ended<span class="gn">2</span></th></tr>
+<tr><td>Run now · cleanup<small>Jobs · exit 0 · 9m</small></td><td><span class="st"></span></td></tr>
+<tr><td>yarn test<small>#p1iDQWjf · exit 1 · 22m</small></td><td><span class="st bad"></span></td></tr></table></div>
+<div class="pane"><div class="phd"><b>claude</b><span class="bch">#x7ojeeQE-offer-compare</span><span class="sp"></span><span title="Copy">⧉</span><span title="Open in Terminal.app">↗</span><span title="Stop (two presses)">■</span></div>
+<div class="term"><span class="c">✻</span> Welcome to Claude Code
+<span class="d">  /Users/you/VsCode/frontend_v2-cards/x7ojeeQE</span>
+
+<span class="p">&gt;</span> Use the card-task skill.
+
+<span class="c">⏺</span> Reading .card-flow/task.md
+<span class="c">⏺</span> Update(src/components/OfferCompare.tsx)
+<span class="d">  ⎿  Added 48 lines</span>
+<span class="c">⏺</span> Bash(yarn lint src/components)
+
+<span class="w"> Do you want to proceed?</span>
+<span class="w"> ❯ 1. Yes</span>
+   2. Yes, and don't ask again for yarn lint
+   3. No, tell Claude what to do
+<span class="cur"></span></div></div></div>
+</div></div>
+<div class="note">Borrows Docker Desktop / Railway's list-and-pane (our Servers pick C) and Wave's one-block-per-command. <b>House components</b>: <code>table.t</code> grouped Running / Ended, the split from Servers, a rail tab with its own theme (a neutral terminal look next to Claude's orange one), lazy-loaded like every tab. Other tabs hook in with a fourth runner, <b>Dev Notch</b>, beside Claude app / Terminal / Background: picking it opens a terminal here and jumps to it. Closed bar: an optional <code>&gt;_ N</code> item (running count; hover hint, click opens the tab). Saved commands are Warp-style workflows with <code>{{args}}</code>. Trade-off: you switch tabs to see it. New code: one tab (~250 lines page), shared engine below.</div></div>
+
+<div><h2>C · In the sheet <small>no terminal place: each feature's sheet shows its own run</small></h2>
+<div class="frame"><div class="hd"><span class="r"><span>♪</span><span>🔔</span></span></div><div class="rail"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div><div class="main">
+<div class="title">Jobs</div>
+<div class="box"><table><tr><th>Job</th><th>Schedule</th><th class="tm">Last run</th></tr>
+<tr><td>cleanup<small>tg-cleanup.py --scan --weekly</small></td><td>daily 10:00</td><td class="tm">9m</td></tr>
+<tr><td>card-flow<small>card-flow.py --poll</small></td><td>every 120 s</td><td class="tm">1m</td></tr></table></div>
+<div class="dim"><div class="sheet"><div class="t"><b>cleanup</b><span>✕</span></div>
+<div class="facts"><span class="st run">Running</span><span>Started <b>Run now</b></span><span>pid <b>81244</b></span><span>Up <b>12 s</b></span></div>
+<div class="row"><span class="seg"><span class="on">Terminal</span><span>Log</span><span>Schedule</span></span><span class="sp"></span><button>■ Stop</button><button>↗ Terminal.app</button></div>
+<div class="term"><span class="p">poll-control ❯</span> tg-cleanup.py --scan
+<span class="d">scanning 14 repos in ~/VsCode</span>
+frontend_v2   <span class="g">31 branches</span>  4 merged ≥14 d
+backend       <span class="g">12 branches</span>  1 deleted on GitHub
+Castra        <span class="w">GitHub unreachable, skipped</span>
+romulus       <span class="g">9 branches</span>   2 worktrees clean, pushed
+caches        node_modules in 3 projects untouched 14 d (2.4 GB)
+<span class="d">writing tg-cleanup/report.json …</span>
+<span class="cur"></span></div></div></div>
+</div></div>
+<div class="note">Borrows Raycast's <i>fullOutput</i> and GitHub Actions' step log. Smallest change to how tabs look: a Terminal pane inside sheets that already exist (Jobs, a card's sheet, a Server's pane, a Sentry/OpenSEO fix). Trade-offs: no place to see everything running, no free shell, and closing the sheet hides a session that's asking you something (the bell would have to say so). New code: a pane per sheet (~120 lines page).</div></div>
+
+<div class="shared"><b>Shared by every option</b>
+<br><br><b>Engine.</b> The PTY lives in the app, not the page: new native ops in <code>PollNotch.swift</code>, <code>ptyOpen(cmd, cwd, cols, rows)</code> → id, <code>ptyWrite</code>, <code>ptyResize</code>, <code>ptyKill</code>, output pushed to the page as <code>window.pcPty(id, base64)</code> (the way <code>pcHover</code> is), with <code>forkpty</code> from libc, so no Swift package. Drawing is <b>xterm.js</b> bundled as one local file next to the page (the only new dependency; writing a VT100 emulator ourselves isn't worth it, and SwiftTerm's native NSView can't sit inside the web page or take the tab's theme). Each terminal keeps the last 5,000 lines in the app, so parking the panel, closing a tab or reloading the page loses nothing; the page re-attaches by id.
+<br><br><b>Where it hooks in</b> (every tab, same API: <code>term.open({cmd, cwd, title, from})</code>):
+<table>
+<tr><td>Jobs</td><td>Run now shows its output live (not just the log file afterwards); a row's sheet gets <i>Follow log</i> (<code>tail -f</code>). Scheduled runs stay launchd's: they run whether or not Dev Notch is open.</td></tr>
+<tr><td>Jobs · New scheduled</td><td>A new kind beside Claude prompts: <b>Scheduled script</b> (any command in a repo, same schedule editor). launchd runs it; Run now runs it here.</td></tr>
+<tr><td>Claude · Tasks, New task</td><td>"Run Claude in" gets <b>Dev Notch</b>: an interactive <code>claude</code> in a terminal here, so you answer permission prompts without leaving the notch. Sessions table's <code>&gt;_</code> opens <code>claude --resume</code> here.</td></tr>
+<tr><td>Sentry, OpenSEO</td><td>Fix with Claude: Dev Notch as a runner, as above.</td></tr>
+<tr><td>Servers</td><td>Start can run attached (so you can press keys: Expo's <code>r</code>, Vite's <code>o</code>); Log follows in a terminal. Default stays <code>nohup</code>, since an attached server stops when Dev Notch quits.</td></tr>
+<tr><td>GitHub, Deployments</td><td>A PR's sheet: <i>Check out in a terminal</i> (<code>gh pr checkout</code> in a worktree); a deployment: <i>vercel logs</i> followed live.</td></tr>
+<tr><td>Settings</td><td>Shell (<code>$SHELL</code>), font size, scrollback; the runner default for card tasks gains Dev Notch.</td></tr></table>
+<br><b>Ground rules kept.</b> Unattended sessions stay headless (<code>launch()</code>'s allow list unchanged); the terminal is for things you watch. Nothing the app types contains a secret (Keychain stays on stdin). Stop takes two presses. Terminal.app stays one click away (<code>↗</code>). Polling jobs stay free: a terminal costs nothing until you run Claude in it.
+<br><br><b>Not in any option</b> (say if you want them): splits inside a terminal, SSH profiles, AI command suggestions in the prompt.</div>
+</body></html>

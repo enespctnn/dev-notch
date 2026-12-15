@@ -38,13 +38,14 @@ done
 rm "$ICONSET/full.png"
 iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
 cp shim.js "$APP/Contents/Resources/shim.js"
+cp vendor/xterm.js vendor/xterm.css vendor/xterm-LICENSE "$APP/Contents/Resources/" # the Terminal tab loads these when it opens
 
 EXTRA=""
 if (( RELEASE )); then
   # the download carries its own page and scripts; personal settings live in config.json on each Mac, not here
   cp "$ROOT/poll-control.html" "$APP/Contents/Resources/index.html"
   mkdir -p "$APP/Contents/Resources/bin"
-  cp "$ROOT"/scripts/{tg-cleanup.py,claude-review.py,spotify-library.py,claude-sessions.py,claude-skills.py,card-flow.py,sentry-issues.py,openseo-audit.py,slack-todos.py,automerge.py,notchdb.py} "$APP/Contents/Resources/bin/"
+  cp "$ROOT"/scripts/{tg-cleanup.py,claude-review.py,spotify-library.py,claude-sessions.py,claude-skills.py,card-flow.py,sentry-issues.py,openseo-audit.py,slack-todos.py,automerge.py,notchdb.py,calendar-brief.py} "$APP/Contents/Resources/bin/"
   chmod +x "$APP/Contents/Resources/bin/"*.py
   cp -R "$ROOT/skills" "$APP/Contents/Resources/skills" # card-flow links skills/card-fix into ~/.claude/skills
   EXTRA="<key>DevNotchLabel</key><string>$LABEL</string>"
@@ -61,6 +62,8 @@ cat > "$APP/Contents/Info.plist" <<EOF
   <key>CFBundleDisplayName</key><string>Dev Notch</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>NSAppleEventsUsageDescription</key><string>Dev Notch controls Spotify, reads and completes your Reminders, and opens Claude Code sessions in Terminal.</string>
+  <key>NSCalendarsFullAccessUsageDescription</key><string>Dev Notch shows your meetings in the notch and on its Calendar tab. It only reads them.</string>
+  <key>NSCalendarsUsageDescription</key><string>Dev Notch shows your meetings in the notch and on its Calendar tab. It only reads them.</string>
   <key>CFBundleExecutable</key><string>DevNotch</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$VERSION</string>

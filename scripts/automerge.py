@@ -10,7 +10,8 @@ update branches that fell behind and merge PRs that meet their conditions, and r
   --releases                  each release repo: how far its head is ahead, the PRs it carries, the next version, its open release PR
   --release-learn REPO        guesses the repo's release PRs (base, head, title prefix) from its last merged one; the panel saves them
   --pulls                     every open PR in your account's and organisations' repos, with review and check state (the Pull requests pane)
-  --pr-review REPO N          the same Claude review as a release's, for any PR (the PR sheet's Review with Claude)
+  --pr-review REPO N          the same Claude review as a release's, for any PR (the PR sheet's Review with Claude), posted on the PR as a comment
+  --pr-post REPO N            posts that PR's saved Claude notes on it as a comment review
   --release-open REPO [BUMP]  opens the release PR, or updates the open one's title and summary (script, no Claude); BUMP patch|minor|major
   --release-claude REPO [BUMP] the same with Claude and the release-pr skill: it reads the diffs and writes one line per task (about $0.50)
   --release-merge REPO N      merges release PR N once its checks pass (the panel's two-press Merge; it deploys production)
@@ -32,10 +33,11 @@ Rules live in ~/Library/Application Support/dev-notch/automerge.json, edited in 
               "reviewers": [..],         # request these reviewers ("@copilot" for Copilot) on each matching PR, once
               "labels": bool,            # label each matching PR by its title's type (fix → bug, …), only labels the repo has
               "update": bool,            # update a matching PR's branch when it falls behind its base
+              "delete": bool,            # delete the PR's branch on GitHub after merging it (never main/master, the base, a release branch or the default branch)
               "pr": N}],                 # this PR only (a PR sheet's Auto-merge); switched off with "done" once it's merged or closed
-   "releases": [{"repo", "base": "main", "head": "test", "prefix": "Name v", "auto": bool, "review": bool}]}
+   "releases": [{"repo", "base": "main", "head": "test", "prefix": "Name v"}]}  (release PRs are opened by hand, never on a timer: Enes, Dec 2026)
 The job wakes every minute; each automation checks only when its own schedule says so (last checks in automerge-state.json).
-Drafts are never merged. Merged branches are left in place (tg-cleanup offers them later).
+Drafts are never merged. Merged branches are left in place (tg-cleanup offers them later) unless the rule has "delete".
 """
 import fnmatch
 import importlib.util
@@ -67,7 +69,7 @@ def log(msg):
 
 
 def notify(msg, go="merge:prs", link=None):
-    """Only what needs you (Enes's ask, Dec 2026): merges, ended one-PR automations, automatic releases and Claude's verdicts.
+    """Only what needs you (Enes's ask, Dec 2026): merges, ended one-PR automations and Claude's verdicts.
     Level: config notify.github (off or app), like every script source."""
     try:
         card_flow().notify(msg[:300], src="github", go=go, link=link)
@@ -210,6 +212,16 @@ def pr_actions(rule, pr, labels_of):
     return done
 
 
+KEEP = {"main", "master", "develop", "test", "staging", "prep"}
+
+
+def can_delete(rule, pr, rels):
+    """Whether merging may delete the PR's branch: only when the rule asks, never a long-lived branch, never a fork's."""
+    b = pr.get("headRefName") or ""
+    keep = KEEP | {rule.get("base")} | {r.get(k) for r in rels if r.get("repo") == rule.get("repo") for k in ("base", "head")}
+    return bool(rule.get("delete")) and bool(b) and b not in keep and not pr.get("isCrossRepository")
+
+
 def done_rule(rid):
     c = config_all()
     for r in c.get("rules") or []:
@@ -219,7 +231,7 @@ def done_rule(rid):
 
 
 PULLS_Q = """query($q:String!,$endCursor:String){search(query:$q,type:ISSUE,first:100,after:$endCursor){pageInfo{hasNextPage endCursor}
-nodes{... on PullRequest{number title url isDraft createdAt updatedAt baseRefName headRefName reviewDecision additions deletions mergeable
+nodes{... on PullRequest{number title url isDraft headRefOid createdAt updatedAt baseRefName headRefName reviewDecision additions deletions mergeable
 repository{nameWithOwner} author{login} labels(first:10){nodes{name}} assignees(first:5){nodes{login}} comments{totalCount}
 reviewRequests(first:10){nodes{requestedReviewer{... on User{login} ... on Team{slug}}}}
 commits(last:1){nodes{commit{statusCheckRollup{state}}}}}}}}"""
@@ -244,14 +256,15 @@ def pulls():
                         "created": n["createdAt"], "updated": n["updatedAt"], "review": n.get("reviewDecision") or "", "checks": ROLLUP.get(roll.get("state"), ""),
                         "labels": [x["name"] for x in n["labels"]["nodes"]], "assignees": [x["login"] for x in n["assignees"]["nodes"]],
                         "requested": [(x["requestedReviewer"] or {}).get("login") or (x["requestedReviewer"] or {}).get("slug") or "" for x in n["reviewRequests"]["nodes"]],
-                        "comments": n["comments"]["totalCount"], "add": n["additions"], "del": n["deletions"], "conflict": n.get("mergeable") == "CONFLICTING"})
+                        "comments": n["comments"]["totalCount"], "add": n["additions"], "del": n["deletions"], "conflict": n.get("mergeable") == "CONFLICTING", "sha": n.get("headRefOid")})
         if not d["pageInfo"]["hasNextPage"]:
             break
         cur = d["pageInfo"]["endCursor"]
     rv = reviews()
     for x in out:
         r = rv.get(f"{x['repo']}#{x['n']}")
-        x["claude"] = r and {"verdict": r["verdict"], "notes": r["notes"], "at": r["at"], "cut": r.get("cut"), "sha": r.get("sha")}
+        x["claude"] = r and {"verdict": r["verdict"], "notes": r["notes"], "at": r["at"], "cut": r.get("cut"), "sha": r.get("sha"),
+                             "old": r.get("sha") != x["sha"], "posted": r.get("posted")}
     return {"me": me, "prs": out}
 
 
@@ -329,7 +342,7 @@ def run(act=True, force=False):
         out.append(res)
         try:
             prs = json.loads(gh("pr", "list", "--repo", rule["repo"], "--base", rule["base"], "--state", "open", "--limit", "50",
-                                "--json", "number,title,url,author,assignees,isDraft,headRefName,labels,reviewDecision,statusCheckRollup,mergeStateStatus,reviewRequests,latestReviews"))
+                                "--json", "number,title,url,author,assignees,isDraft,isCrossRepository,headRefName,headRefOid,labels,reviewDecision,statusCheckRollup,mergeStateStatus,reviewRequests,latestReviews"))
         except RuntimeError as e:
             res["error"] = str(e)
             log(f"{rule['repo']}: gh pr list failed: {e}")
@@ -361,8 +374,9 @@ def run(act=True, force=False):
                 if pr.get("reviewDecision") != "APPROVED" and rule.get("approve") and pr["author"]["login"] != me:
                     gh("pr", "review", str(pr["number"]), "--repo", rule["repo"], "--approve", "--body", "Auto-approved by Dev Notch automerge.")
                     log(f"{tag} approved")
-                gh("pr", "merge", str(pr["number"]), "--repo", rule["repo"], f"--{rule.get('method') if rule.get('method') in ('merge', 'squash', 'rebase') else 'merge'}")
-                log(f"{tag} merged into {rule['base']} (author {pr['author']['login']})")
+                drop = can_delete(rule, pr, releases())
+                gh("pr", "merge", str(pr["number"]), "--repo", rule["repo"], f"--{rule.get('method') if rule.get('method') in ('merge', 'squash', 'rebase') else 'merge'}", *(["--delete-branch"] if drop else []))
+                log(f"{tag} merged into {rule['base']} (author {pr['author']['login']})" + (f"; deleted {pr['headRefName']} (restore: gh api repos/{rule['repo']}/git/refs -f ref=refs/heads/{pr['headRefName']} -f sha={pr.get('headRefOid', '?')})" if drop else ""))
                 notify(f"Merged {rule['repo'].split('/')[-1]} #{pr['number']} into {rule['base']}: {pr['title']}", link=pr.get("url"))
                 if rule.get("hook"):
                     hooks.add(rule["hook"])
@@ -399,6 +413,20 @@ RELEASE_TOOLS = ["Read", "Write", "Bash(gh repo clone:*)", "Bash(gh pr list:*)",
                  "Bash(git -C rel fetch:*)", "Bash(git -C rel log:*)", "Bash(git -C rel diff:*)", "Bash(git -C rel show:*)"]
 
 
+# the team command runs in a blobless clone of the repo: read-only git, gh pr create/edit, the body file in a scratch folder
+TEAM_RELEASE_TOOLS = ["Read", "Write", "Bash(mktemp:*)", "Bash(git fetch:*)", "Bash(git log:*)", "Bash(git diff:*)", "Bash(git show:*)", "Bash(grep:*)",
+                      "Bash(gh repo view:*)", "Bash(gh pr list:*)", "Bash(gh pr view:*)", "Bash(gh pr create:*)", "Bash(gh pr edit:*)"]
+
+
+def release_command():
+    """config.json release_command: a slash command taking "<repo name> <bump>" that Write with Claude runs instead of the bundled skill."""
+    try:
+        c = (json.loads((STATE_DIR / "config.json").read_text()).get("release_command") or "").strip()
+    except (OSError, ValueError):
+        return ""
+    return c if re.fullmatch(r"/[\w:.-]+", c) else ""
+
+
 def config_all():
     try:
         return json.loads(RULES.read_text())
@@ -407,7 +435,33 @@ def config_all():
 
 
 def releases():
-    return [r for r in config_all().get("releases") or [] if REPO.match(r.get("repo", "")) and r.get("base") and r.get("head")]
+    c = config_all()
+    if "releases" not in c:  # never set up: fill it from your repos' own release PRs, once (Enes's ask, Dec 2026: no form to fill)
+        c["releases"] = release_discover()
+        RULES.parent.mkdir(parents=True, exist_ok=True)
+        RULES.write_text(json.dumps(c, indent=1))
+    return [r for r in c["releases"] or [] if REPO.match(r.get("repo", "")) and r.get("base") and r.get("head")]
+
+
+def release_discover(days=60, most=40):
+    """Repos you pushed to lately that have a merged release PR into main, learned like Add repo does."""
+    from concurrent.futures import ThreadPoolExecutor
+    since = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - days * 86400))
+    rows = gh("api", "user/repos?per_page=100&sort=pushed&affiliation=owner,collaborator,organization_member",
+              "--jq", ".[] | select(.archived | not) | [.full_name, .pushed_at] | @tsv").split("\n")
+    repos = [r.split("\t")[0] for r in rows if "\t" in r and r.split("\t")[1] >= since][:most]
+
+    def learn(repo):
+        try:
+            r = release_learn(repo)
+            # a release line, not a one-off feature branch with a version in its title
+            return {k: r[k] for k in ("repo", "base", "head", "prefix")} if r["n"] >= 2 else None
+        except (RuntimeError, ValueError):
+            return None
+    with ThreadPoolExecutor(8) as ex:
+        found = [r for r in ex.map(learn, repos) if r]
+    log(f"releases found: {', '.join(r['repo'] for r in found) or 'none'}")
+    return found
 
 
 def release_of(repo):
@@ -425,7 +479,9 @@ def release_learn(repo):
     last = next((x for x in prs if VERSION.match(x["title"]) and x["baseRefName"] in ("main", "master")), None)
     if not last:
         raise RuntimeError("no merged release PR (a title ending in a version, into main) to learn from")
-    return {"repo": repo, "base": last["baseRefName"], "head": last["headRefName"], "prefix": VERSION.match(last["title"]).group(1)}
+    pre = VERSION.match(last["title"]).group(1)
+    same = sum(1 for x in prs if x["headRefName"] == last["headRefName"] and x["baseRefName"] == last["baseRefName"] and (VERSION.match(x["title"]) or [None, None])[1] == pre)
+    return {"repo": repo, "base": last["baseRefName"], "head": last["headRefName"], "prefix": pre, "n": same}
 
 
 def next_version(v, bump="patch"):
@@ -512,11 +568,24 @@ def release_claude(repo, bump="patch"):
     cf = card_flow()
     tmp = tempfile.mkdtemp(prefix="release-pr-")
     try:
-        prompt = (f"Use the release-pr skill. Repo: {repo}. Production branch: {rel['base']}. Release branch: {rel['head']}. "
-                  f"Title prefix: {rel['prefix']}. Bump: {bump}.")
+        team = release_command()
+        if team:  # your team's own command (config release_command, e.g. a plugin's /x:release-pr) knows each project's branches and prefix
+            work = Path(tmp) / repo.split("/")[1]
+            gh("repo", "clone", repo, str(work), "--", "--filter=blob:none", "-q")
+            (Path(tmp) / "scratch").mkdir()
+            prompt, cwd, tools = f"{team} {repo.split('/')[1]} {bump}", work, TEAM_RELEASE_TOOLS
+            env = {**os.environ, "TMPDIR": str(Path(tmp) / "scratch")}
+            extra = ["--add-dir", str(Path(tmp) / "scratch")]
+        else:
+            prompt = (f"Use the release-pr skill. Repo: {repo}. Production branch: {rel['base']}. Release branch: {rel['head']}. "
+                      f"Title prefix: {rel['prefix']}. Bump: {bump}.")
+            cwd, tools, env, extra = tmp, RELEASE_TOOLS, None, []
         cmd = [cf.CLAUDE, "-p", *cf.ONE_SHOT, "--output-format", "json", "--max-budget-usd", str(RELEASE_BUDGET), "--strict-mcp-config",
-               "--settings", json.dumps({"disableAllHooks": True}), "--allowedTools", *RELEASE_TOOLS, "--", prompt]
-        raw = cf.run(tmp, *cmd, timeout=1200)
+               "--settings", json.dumps({"disableAllHooks": True}), *extra, "--allowedTools", *tools, "--", prompt]
+        r = subprocess.run(cmd, cwd=str(cwd), capture_output=True, text=True, timeout=1200, env=env)
+        if r.returncode != 0 and not r.stdout.strip().startswith("{"):
+            raise RuntimeError(f"claude failed: {(r.stderr or r.stdout).strip()[-300:]}")
+        raw = r.stdout
         notchdb.usage("release-pr", f"release PR {repo}", raw, repo)
         out = json.loads(raw)
         if out.get("is_error"):
@@ -544,8 +613,36 @@ def review_of(repo, n, sha):
     return r if r.get("sha") == sha else None
 
 
-def release_review(repo, n):
-    """The last resort: one tool-less Claude call over a PR's diff. Nothing is posted to GitHub; the notes stay here."""
+SEV = {"block": "🔴", "warn": "🟡", "info": "⚪"}
+
+
+def review_body(rec):
+    """Claude's notes as one GitHub review comment; the marker keeps card-flow from taking it as feedback to fix."""
+    head = {"ok": "nothing to raise", "block": "shouldn't merge as is"}.get(rec["verdict"], f"{len(rec['notes'])} note{'s' * (len(rec['notes']) != 1)}")
+    lines = [f"**Claude review: {head}**", ""] + [f"- {SEV.get(x.get('severity'), '⚪')} " + (f"`{x['file']}` " if x.get("file") else "") + x["note"] for x in rec["notes"]]
+    return "\n".join(lines + ["", f"<sub>Reviewed at {rec['sha'][:7]} by Dev Notch{' · the diff was cut short' if rec.get('cut') else ''}</sub>", "<!-- dev-notch -->"])
+
+
+def post_review(repo, n):
+    """Posts the saved notes on the PR as a comment review (also the sheet's Post on GitHub for notes made before Dec 15, 2026)."""
+    if not REPO.match(repo):
+        raise RuntimeError("bad repo")
+    st = json.loads(LAST.read_text())
+    rec = (st.get("reviews") or {}).get(f"{repo}#{n}")
+    if not rec:
+        raise RuntimeError(f"#{n} has no Claude review to post")
+    rec.pop("post_error", None)
+    try:
+        rec["posted"] = json.loads(gh("api", f"repos/{repo}/pulls/{n}/reviews", "-f", f"commit_id={rec['sha']}", "-f", "event=COMMENT", "-f", f"body={review_body(rec)}")).get("html_url") or True
+    except (RuntimeError, ValueError) as e:
+        rec["post_error"] = str(e)[-200:]
+    LAST.write_text(json.dumps(st))
+    return rec
+
+
+def release_review(repo, n, post=False):
+    """The last resort: one tool-less Claude call over a PR's diff. With post (a PR's Review with Claude, Enes's ask, Dec 15, 2026)
+    the notes go on the PR as a comment review (never an approval); a release's review stays here."""
     if not REPO.match(repo):
         raise RuntimeError("bad repo")
     pr = json.loads(gh("pr", "view", str(n), "--repo", repo, "--json", "title,headRefOid,body"))
@@ -563,38 +660,10 @@ def release_review(repo, n):
         st = {}
     st.setdefault("reviews", {})[f"{repo}#{n}"] = rec
     LAST.write_text(json.dumps(st))
+    if post:
+        rec = post_review(repo, n)
     log(f"{repo}#{n} Claude release review: {rec['verdict']}, {len(rec['notes'])} notes")
     return rec
-
-
-def release_auto(now=None):
-    """Repos with auto on: weekdays from 10:00, once a day, open or update the release PR when 5+ PRs wait; review it if review is on."""
-    t = time.localtime(now or time.time())
-    if t.tm_wday > 4 or t.tm_hour < 10:
-        return
-    try:
-        st = json.loads(LAST.read_text())
-    except (OSError, ValueError):
-        st = {}
-    day = time.strftime("%Y-%m-%d", t)
-    for rel in [r for r in releases() if r.get("auto")]:
-        if st.get(f"rel:{rel['repo']}") == day:
-            continue
-        st[f"rel:{rel['repo']}"] = day
-        LAST.write_text(json.dumps(st))
-        try:
-            cur = release_state(rel)
-            if len(cur["prs"]) < 5 and not cur["open"]:
-                continue
-            got = release_open(rel["repo"])
-            notify(f"{'Updated' if got.get('updated') else 'Opened'} the release PR {got['title']}", go="merge:rel", link=got.get("url"))
-            if rel.get("review"):
-                rv = release_review(rel["repo"], got.get("n") or int(got["url"].rstrip("/").split("/")[-1]))
-                notify(f"Claude reviewed {got['title']}: {'nothing to raise' if rv['verdict'] == 'ok' else 'it should not ship as is' if rv['verdict'] == 'block' else str(len(rv['notes'])) + ' notes'}",
-                       go="merge:rel", link=got.get("url"))
-        except (RuntimeError, ValueError, SystemExit) as e:
-            log(f"{rel['repo']} release: {e}")
-        st = json.loads(LAST.read_text())
 
 
 def deploy(service, why):
@@ -659,11 +728,24 @@ def test():
     assert want_reviewers({"reviewers": ["deniz", "@copilot"]}, pr) == ["deniz", "@copilot"]
     assert want_labels({"title": "fix(ui): x", "labels": []}, {"bug", "testing"}) == ["bug"] and want_labels({"title": "fix: x", "labels": [{"name": "bug"}]}, {"bug"}) == []
     assert want_labels({"title": "Update readme", "labels": []}, {"bug"}) == [] and not in_scope({}, {**pr, "isDraft": True})
+    # branch delete after merge: opt-in, never long-lived, release or fork branches
+    rl = {"repo": "o/r", "base": "main", "delete": True}
+    assert can_delete(rl, pr, []) and not can_delete({**rl, "delete": False}, pr, []) and not can_delete(rl, {**pr, "isCrossRepository": True}, [])
+    assert not can_delete(rl, {**pr, "headRefName": "main"}, []) and not can_delete({**rl, "base": "test"}, {**pr, "headRefName": "test"}, [])
+    assert not can_delete(rl, {**pr, "headRefName": "rc"}, [{"repo": "o/r", "base": "main", "head": "rc"}]) and can_delete(rl, {**pr, "headRefName": "rc"}, [{"repo": "x/y", "head": "rc"}])
     rel = {"prefix": "Web v", "head": "test"}
     body = summary(rel, [{"number": 6, "title": "fix: #ab12CD34 Guard the grid"}, {"number": 5, "title": "Bump next from 1 to 2"}, {"number": 4, "title": "fix(x): tidy"},
                          {"number": 3, "title": "feat: #ab12CD34 Add the grid"}], "1.2.4")
     assert body == "## Summary\n\n### feat:\n- **#ab12CD34** Add the grid (#3, #6)\n\n### fix:\n- Tidy (#4)\n\n### dependencies:\n- Bump next from 1 to 2 (#5)", body
     assert next_version((8, 26, 15)) == "8.26.16" and next_version((8, 26, 15), "minor") == "8.27.0" and next_version((8, 26, 15), "major") == "9.0.0" and VERSION.match("Acme v8.26.15").group(1) == "Acme v"
+    global release_learn
+    real_l, real_g = release_learn, gh
+    gh = lambda *a: "o/rel\t2999-01-01T00:00:00Z\no/none\t2999-01-01T00:00:00Z\no/old\t2000-01-01T00:00:00Z\n"
+    release_learn = lambda r: {"repo": r, "base": "main", "head": "test", "prefix": "R v", "n": 3} if r != "o/none" else (_ for _ in ()).throw(RuntimeError("no"))
+    try:
+        assert [r["repo"] for r in release_discover()] == ["o/rel"]
+    finally:
+        release_learn, gh = real_l, real_g
     due = card_flow().due
     assert is_due({"id": "a"}, {}, 1000, due) and not is_due({"id": "a"}, {"a": 900}, 1000, due) and is_due({"id": "a"}, {"a": 600}, 1000, due)
     assert not is_due({"id": "a", "sched": {"every": 3600}}, {"a": 0}, 1000, due)
@@ -685,10 +767,10 @@ if __name__ == "__main__":
         only = sys.argv[sys.argv.index("--deploy") + 1:]  # --deploy RULE_ID deploys that rule's hook only
         for h in {r["hook"] for r in load_rules() if r.get("hook") and (not only or r.get("id") == only[0])}:
             deploy(h, "manual")
-    elif "--pulls" in sys.argv or "--pr-review" in sys.argv:
+    elif "--pulls" in sys.argv or "--pr-review" in sys.argv or "--pr-post" in sys.argv:
         a = sys.argv
         try:
-            out = pulls() if "--pulls" in a else release_review(a[a.index("--pr-review") + 1], int(a[a.index("--pr-review") + 2]))
+            out = pulls() if "--pulls" in a else post_review(a[a.index("--pr-post") + 1], int(a[a.index("--pr-post") + 2])) if "--pr-post" in a else release_review(a[a.index("--pr-review") + 1], int(a[a.index("--pr-review") + 2]), post=True)
         except (RuntimeError, ValueError, IndexError) as e:
             out = {"error": str(e)}
         print(json.dumps(out, ensure_ascii=False))
@@ -728,8 +810,3 @@ if __name__ == "__main__":
         except RuntimeError as e:
             log(f"run failed: {e}")
             sys.exit(1)
-        finally:
-            try:
-                release_auto()
-            except Exception as e:
-                log(f"release automation failed: {e}")

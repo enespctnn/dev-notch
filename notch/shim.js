@@ -19,6 +19,10 @@
     cursor: (on) => call("cursor", { on }),
     clipImage: (png) => call("clipImage", { png }), // png: base64; Dev Notch only
     notify: (id, title, body) => call("notify", { id, title, body }), // a macOS notification from Dev Notch; a click calls window.pcNote(id)
+    calendar: (days = 7) => call("calendar", { days }), // Dev Notch only: {events} from macOS Calendar, or {denied: true}
+    // Dev Notch only: the integrated terminal's pseudo-terminals (PollNotch.swift); output arrives as window.pcPty(id, base64)
+    pty: { open: (o) => call("ptyOpen", o), list: () => call("ptyList"), read: (id) => call("ptyRead", { id }), write: (id, d) => call("ptyWrite", { id, d }),
+      resize: (id, cols, rows) => call("ptyResize", { id, cols, rows }), kill: (id) => call("ptyKill", { id }), drop: (id) => call("ptyDrop", { id }) },
     share: (png, url, r) => call("share", { png, url, r }), // the macOS share menu by the button at r (page coordinates)
     install: { state: async () => "installed" },
     permissions: { state: async (n) => (n ? perms[n] : { ...perms }), request: async () => ({ ...perms }), manage: ok },

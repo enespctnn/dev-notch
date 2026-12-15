@@ -10,6 +10,7 @@ Dev Notch's card-flow job made this worktree on the card's branch (`#<card id>-�
 ## Do
 
 - **Shell:** One command per Bash call, run from this folder: no `cd`, `&&`, `;`, `|`, `||` or `git -C`. Unattended sessions refuse chained commands, and every refusal wastes a turn. Read files with Read and search with Grep or Glob, not `cat`, `grep` or `find`. Commit with `git add <files>` and then `git commit -m "…"` as two calls, not a heredoc. Run local tools through the repo's scripts (`yarn <script>`, `npx tsc`), not `./node_modules/.bin/…`. Figma: every Figma tool is allowed. Save its asset URLs (from `download_assets` or `get_design_context`) with `card-flow.py --asset <url> <path>`, a path inside this worktree, never `curl` or `/tmp`.
+- **Your posts on GitHub:** end every PR comment and review reply you post with the line `<!-- dev-notch -->` (GitHub hides it). You post under the owner's account, and card-flow treats every unmarked comment of theirs as new feedback to fix.
 
 1. Read `.card-flow/task.md`, then the repo's AGENTS.md / CLAUDE.md and the skills they point to. Follow them; they win over this skill.
 2. Work out what the card asks for. If it links a design (Figma), a spec or a PRD, read it. If the card is too vague to build, or needs a product decision or a fact only a person has, ask with the slack-ask skill (`.card-flow/questions.json`) and stop, instead of guessing.

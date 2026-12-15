@@ -3,8 +3,9 @@
 
   --cards                     your open cards in the configured lists, with their Status, as JSON
   --branches REPO SHORT       the repo's base branch, branches named #SHORT-…, and whether it allows -preview
-  --start SHORT --repo DIR [--branch NAME] [--title T] [--preview] [--automate] [--runner app|terminal] [--slack LINK|ID]
-                              makes (or reuses) the branch in its own worktree; pushes it only for a preview
+  --start SHORT --repo DIR [--branch NAME] [--title T] [--preview] [--automate] [--runner app|terminal] [--slack LINK|ID] [--ask TEXT]
+                              makes (or reuses) the branch in its own worktree; pushes it only for a preview; --ask replaces
+                              the card task's first prompt (New task's Prompt step), kept in the worktree's .card-flow/ask.md
   --team                      every card in your lists with its members, PR and checks, and the working label (the Team pane)
   --find-card TEXT            open cards whose text holds TEXT (a Sentry short id), as {cards: [shortLink]}
   --set SHORT automate=on|off | runner=app|terminal
@@ -13,6 +14,8 @@
   --install-skills            links Dev Notch's skills (skills/*) into ~/.claude/skills
   --forget SHORT              stop watching the card (its branch and worktree stay)
   --task SHORT                start the card's task session now (again), automated or not
+  --to-preview SHORT          move the card to <branch>-preview (pushed, so Vercel builds it); its open PR is opened again from it
+                              and the old one closed
   --stop SHORT                stop the card: its queued sessions leave the queue, running ones are ended, automation ends
   --set SHORT purge=on|off    (on by default) remove the card once git shows its branch merged into the base and deployed (in the
                               production branch, origin/HEAD) and its worktrees are clean: see purge_card
@@ -100,7 +103,7 @@ TOKEN = re.compile(r"^[A-Za-z0-9]{32,128}$")
 APP_KEY = "00e53a8b6388fb65b523beb4ea8784dd"  # Dev Notch's Trello app key (public by design; each user's token stays in their Keychain)
 PORT = 53682  # the Power-Up must list http://127.0.0.1:53682 under Allowed origins
 BASES = ("test", "staging", "prep", "main", "master")
-RUNNERS = ("app", "terminal", "background")
+RUNNERS = ("app", "terminal", "background", "devnotch")  # devnotch: Dev Notch's own Terminal tab (Dec 2026)
 DONE_MARK, REDO_MARKS = "👍", ("🔴", "❗", "‼")
 CLAUDE = os.environ.get("CARD_FLOW_CLAUDE") or next((p for p in [shutil.which("claude"), str(HOME / ".local/bin/claude"), "/opt/homebrew/bin/claude", "/usr/local/bin/claude"]
                                                       if p and os.access(p, os.X_OK)), "claude")
@@ -180,7 +183,7 @@ def sync_working():
         return
     _, board, _ = config()
     label = next((x["id"] for x in trello(f"boards/{board}/labels", fields="name", limit=1000) if x.get("name") == WORKING), None) \
-        or trello("labels", "POST", name=WORKING, color="sky", idBoard=board)["id"]
+        or trello(f"boards/{board}/labels", "POST", name=WORKING, color="sky")["id"]  # board is a short link: /labels wants the 24-char idBoard
     for short, on in change.items():
         cid = load()[short]["card_id"]
         try:
@@ -364,10 +367,12 @@ def cards():
     watched = load()
     out = []
     for l in sorted(lists, key=lambda l: wanted.index(l["name"])):
-        for c in trello(f"lists/{l['id']}/cards", fields="name,shortLink,url,idMembers,labels", customFieldItems="true"):
+        for c in trello(f"lists/{l['id']}/cards", fields="name,shortLink,url,idMembers,labels,desc", customFieldItems="true", checklists="all"):
             if me in c.get("idMembers", []):
                 out.append({"short": c["shortLink"], "title": clean_title(c["name"], c["shortLink"]), "url": c["url"], "list": l["name"], "status": status_of(c, options),
-                            "labels": [x["name"] for x in c.get("labels", []) if x.get("name")], "watched": c["shortLink"] in watched})
+                            "labels": [x["name"] for x in c.get("labels", []) if x.get("name")], "watched": c["shortLink"] in watched,
+                            "desc": (c.get("desc") or "")[:2000],
+                            "checks": [{"name": k["name"], "items": [[i["name"][:300], i["state"] == "complete"] for i in k.get("checkItems", [])][:40]} for k in c.get("checklists") or []]})  # shown in New task's card step, never stored
     return {"cards": out, "watched": watched}
 
 
@@ -527,10 +532,18 @@ def start_locked(a):
     if preview and not has(f"refs/remotes/origin/{name}"):
         git(path, "push", "-u", "origin", name)  # a pushed -preview branch is what makes Vercel build it
         pushed = True
+    if a.get("ask", "").strip():  # in the worktree, not the database: it keeps no prompts
+        git_exclude(repo)
+        (Path(path) / ".card-flow").mkdir(exist_ok=True)
+        (Path(path) / ".card-flow/ask.md").write_text(a["ask"].strip() + "\n")
     mutate(lambda s: s.__setitem__(short, {**s.get(short, {}), "title": a.get("title") or s.get(short, {}).get("title", ""), "repo": str(repo), "branch": name, "worktree": path,
                                            "base": info["base"], "preview": preview, "automate": bool(a.get("automate")),
                                            "runner": a.get("runner") if a.get("runner") in RUNNERS else "app", "since": s.get(short, {}).get("since") or int(time.time()),
                                            "slack": slack_target(a["slack"]) if "slack" in a else s.get(short, {}).get("slack")}))
+    try:
+        copy_include(repo, [path])
+    except Exception as e:  # the worktree still works without them
+        log(f"#{short} .worktreeinclude copy failed: {e}")
     return {"ok": True, "branch": name, "worktree": path, "pushed": pushed, "preview": preview}
 
 
@@ -588,6 +601,50 @@ def to_trash(p):
     TRASH.mkdir(exist_ok=True)
     shutil.move(str(p), dest)
     return dest
+
+
+def worktree_include(repo):
+    """The gitignored files the repo's .worktreeinclude names (gitignore syntax; Claude Code's own convention for worktrees)."""
+    inc = Path(repo) / ".worktreeinclude"
+    if not inc.is_file():
+        return []
+    git_z = lambda *a: [x for x in run(repo, "git", "--literal-pathspecs", "ls-files", "-z", "-o", "-i", *a, timeout=30).split("\0") if x]
+    # shortcut: files only, an ignored folder isn't copied (.next, node_modules); upgrade if a repo lists a folder.
+    ignored = [x for x in git_z("--directory", "--exclude-standard") if not x.endswith("/")]
+    return git_z(f"--exclude-from={inc}", "--", *ignored) if ignored else []
+
+
+def copy_include(repo, wts):
+    """Copies the repo's .worktreeinclude files into worktrees that lack them (never overwrites). Returns how many."""
+    if not repo:
+        return 0
+    repo, n = Path(repo), 0
+    files = worktree_include(repo)
+    for wt in map(Path, wts):
+        if not files or not wt.is_dir() or wt.resolve() == repo.resolve():
+            continue
+        for f in files:
+            dst = wt / f
+            if not (dst.exists() or dst.is_symlink()):
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(repo / f, dst)
+                n += 1
+    return n
+
+
+def include_all():
+    """Each poll: every card's worktrees get their repo's .worktreeinclude files (.env.local), so checks and Storybook run there."""
+    by = {}
+    for short, v in load().items():
+        if v.get("repo") and v.get("worktree"):
+            by.setdefault(v["repo"], []).extend(card_wts(short, v))
+    for repo, wts in by.items():
+        try:
+            n = copy_include(repo, wts)
+            if n:
+                log(f"copied {n} .worktreeinclude file(s) into {Path(repo).name}'s card worktrees")
+        except Exception as e:
+            log(f"{Path(repo).name}: .worktreeinclude copy failed: {e}")
 
 
 def card_wts(short, v):
@@ -695,6 +752,7 @@ def poll():
         except Exception as e:
             log(f"sentry autofix failed: {e}")
         drain()
+        include_all()
         try:
             sync_working()
         except Exception as e:
@@ -721,6 +779,7 @@ def poll_cards():
             v = s.get(short)
             if not v:
                 return None
+            follow_branch(short, v)
             if st != v.get("status"):
                 log(f"#{short} {v.get('status') or '-'} -> {st or '-'}")
                 v.setdefault("history", []).append([int(time.time()), st])
@@ -769,6 +828,14 @@ def poll_cards():
                     notify(f"#{short}: Claude ended the task {tries} times without opening a PR. Open it in Claude > Tasks.")
             except Exception as e:
                 log(f"#{short} couldn't start the task: {e}")
+            try:
+                if v.get("preview") and not v.get("preview_url"):
+                    pr = v.get("pr") or open_pr(v)
+                    link = pr and preview_link(v, pr)
+                    if link:
+                        mutate(lambda s: s[short].update(preview_url=link))
+            except Exception as e:
+                log(f"#{short} couldn't read the preview link: {e}")
             try:
                 rv = v.get("automate") and start_review(short, v)
                 if rv:
@@ -908,11 +975,29 @@ SESSION_MODEL = ("--model", "opus", "--effort", "medium")
 ONE_SHOT = ("--model", "sonnet", "--effort", "medium")
 
 
+def term_request(cwd, title, src, cmd, d=None):
+    """Opens cmd in Dev Notch's Terminal tab: a request file the app reads from dev-notch/term/ (PollNotch.swift's ptyRequests).
+    False when Dev Notch isn't running (no live app.pid), so the caller falls back to Terminal."""
+    d = Path(d or STATE_DIR / "term")
+    try:
+        os.kill(int((d / "app.pid").read_text().strip()), 0)
+    except (OSError, ValueError):
+        return False
+    tmp = d / f".{time.time_ns()}.tmp"
+    tmp.write_text(f"{cwd}\n{title}\n{src}\n{cmd}\n")
+    tmp.rename(d / f"{time.time_ns()}.req")  # whole files only: the app watches the folder
+    return True
+
+
 def launch(v, wt, runner, ask="Read .card-flow/prompt.md in this folder and do what it says.", ship=False, tools=(), sid=None, resume=False):
     """Start Claude Code in wt. ship: the session may commit, push and open the PR itself (the card's own task).
     tools: more allowed tools (the unattended Sentry fix runs card-flow.py to make its card and branch).
     The Claude app runner starts it headless too (no workspace-trust prompt, no Return to press); its row in Claude > Sessions opens it in the app."""
     install_skill()
+    try:
+        copy_include(v.get("repo"), [wt])  # a fix worktree made this poll gets them before its session starts
+    except Exception as e:
+        log(f".worktreeinclude copy failed: {e}")
     if runner in ("background", "app"):
         (Path(wt) / ".card-flow").mkdir(exist_ok=True)
         git_exclude(wt)
@@ -920,16 +1005,18 @@ def launch(v, wt, runner, ask="Read .card-flow/prompt.md in this folder and do w
         git_ok = ["Bash(git add:*)", "Bash(git commit:*)", "Bash(git push:*)", "Bash(git fetch:*)", "Bash(gh pr create:*)", "Bash(gh pr view:*)",
                   "Bash(gh pr checks:*)", "Bash(gh pr comment:*)", "Bash(gh pr diff:*)", "Bash(gh pr list:*)", "Bash(gh run view:*)", "Bash(gh run list:*)", "Bash(gh api:*)", "Bash(gh label list:*)"] if ship else []
         return subprocess.Popen([CLAUDE, "-p", ask, *SESSION_MODEL, "--output-format", "json", "--permission-mode", "acceptEdits", *(["--resume" if resume else "--session-id", sid] if sid else []),
-                          "--allowedTools", "Skill", "Read", "Edit", "Write", "Glob", "Grep", "Bash(yarn:*)", "Bash(npm run:*)", "Bash(npx:*)", "Bash(pnpm:*)",
+                          "--allowedTools", "Skill", "Read", "Edit", "Write", "Glob", "Grep", "WebFetch", "Bash(yarn:*)", "Bash(npm run:*)", "Bash(npx:*)", "Bash(pnpm:*)",
                           "Bash(git diff:*)", "Bash(git status:*)", "Bash(git log:*)", "Bash(git show:*)", "Bash(git ls-tree:*)", "Bash(git ls-files:*)",
                           "Bash(git rev-parse:*)", "Bash(git branch:*)", "Bash(git check-ignore:*)", "Bash(node:*)", "Bash(ls:*)", "Bash(mkdir:*)", *FIGMA_TOOLS, *git_ok, *tools,
                           "--disallowedTools", "Bash(git checkout:*)", "Bash(git switch:*)", "Bash(git branch -d:*)", "Bash(git branch -D:*)", "Bash(git branch -m:*)", "Bash(git branch -M:*)", "Bash(git branch --delete:*)", "Bash(gh pr merge:*)", "Bash(gh pr review:*)", "Bash(gh pr close:*)", *([] if ship else ["Bash(git commit:*)", "Bash(git push:*)", "Bash(gh:*)"])],
                          cwd=wt, stdout=logf, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True, env={**os.environ, "PATH": node_path(wt)}).pid
-    elif runner == "terminal":
+    elif runner in ("terminal", "devnotch"):
         f = STATE_DIR / "prompts" / f"{int(time.time() * 1000)}.md"
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(ask)
         cmd = f"{shlex.quote(CLAUDE)} {' '.join(SESSION_MODEL)} {'--resume ' + shlex.quote(sid) + ' ' if resume and sid else ''}\"$(cat {shlex.quote(str(f))})\""
+        if runner == "devnotch" and term_request(wt, f"claude · {Path(wt).name}", "claude", cmd):
+            return None
         script = f'tell application "Terminal"\nactivate\ndo script "cd " & quoted form of {json.dumps(str(wt))} & " && " & {json.dumps(cmd)}\nend tell'
         run(HOME, "osascript", "-e", script)
     else:  # an interactive session in the Claude app (Sentry fixes: they ask before creating the card); you press Return
@@ -938,6 +1025,23 @@ def launch(v, wt, runner, ask="Read .card-flow/prompt.md in this folder and do w
 
 REVIEW_MAX = 5  # review-fix sessions per PR; after that, new comments wait for you
 BOT_NOISE = ("vercel[bot]", "sonarqubecloud[bot]", "sonarcloud[bot]", "github-actions[bot]", "netlify[bot]", "codecov[bot]")
+
+
+def follow_branch(short, v):
+    """A session (or you) moved the card's worktree to another #<short>-… branch and opened its PR from there (#p1iDQWjf: 7574
+    closed for 7583 on …-preview): the card follows the worktree, or its PR, reviews and deploy state stay on the dead branch."""
+    if v.get("branch", "").endswith("-preview"):
+        v["preview"] = True  # moved by hand before follow_branch knew -preview (#p1iDQWjf)
+    try:
+        b = run(v["worktree"], "git", "branch", "--show-current", timeout=10).strip()
+    except Exception:
+        return  # worktree gone or busy: keep what we have
+    if b != v.get("branch") and b.startswith(f"#{short}-") and not b.startswith(f"#{short}-fix-"):
+        log(f"#{short} branch {v.get('branch')} -> {b} (the worktree moved)")
+        v["branch"] = b
+        v["preview"] = b.endswith("-preview")  # a -preview branch is what Vercel builds
+        v.pop("pr", None)  # the next review check links the new branch's PR
+        v.pop("preview_url", None)
 
 
 PREVIEW_RE = re.compile(r"\[Preview\]\((https://[^)\s]+)\)")
@@ -949,6 +1053,36 @@ def preview_link(v, pr):
                  "--jq", '.[] | select(.user.login == "vercel[bot]") | .body')
     m = PREVIEW_RE.search(bodies)
     return m.group(1) if m else None
+
+
+def to_preview(short):
+    """Move a card's work to its -preview twin (Enes's ask, Dec 2026, as 7574 -> 7583 by hand): the worktree switches to
+    <branch>-preview, which is pushed so Vercel builds it; an open PR is opened again from it (same title, body, base, draft)
+    and the old one closed with a link. The old branch stays."""
+    v = load().get(short)
+    if not v:
+        return {"error": "not watched"}
+    if v["branch"].endswith("-preview"):
+        return {"error": "it's already on a -preview branch"}
+    if not preview_ok(v["repo"]):
+        return {"error": "this repo's ignoreBuildStep.sh doesn't build -preview branches"}
+    if any(i.get("short") == short and i.get("started") for i in qmut(lambda q: list(q["items"]))):
+        return {"error": "a Claude session is working in its worktree; try again when it ends"}
+    wt, old, new = v["worktree"], v["branch"], branch_name(short, "", True, v["branch"])
+    pr = open_pr(v)
+    info = pr and json.loads(run(wt, GH, "pr", "view", pr, "--json", "number,title,body,baseRefName,isDraft,labels"))
+    run(wt, "git", "switch", *([] if git_ok(wt, "rev-parse", "-q", "--verify", f"refs/heads/{new}") else ["-c"]), new)
+    run(wt, "git", "push", "-u", "origin", new)
+    url = None
+    if info:
+        body = f"{info['body']}\n\nMoved from #{info['number']} to a -preview branch for a Vercel preview."
+        url = run(wt, GH, "pr", "create", "--base", info["baseRefName"], "--head", new, "--title", info["title"], "--body", body,
+                  *(["--draft"] if info["isDraft"] else []), "--assignee", "@me", *[f for x in info["labels"] for f in ("--label", x["name"])]).strip().splitlines()[-1]
+        run(wt, GH, "pr", "close", pr, "--comment", f"Moved to {url} (the `{new}` branch, for a Vercel preview). {SESSION_MARK}")
+    mutate(lambda s: short in s and (s[short].update(branch=new, preview=True, **({"pr": url, "pr_at": int(time.time())} if url else {}))
+                                     or s[short].pop("preview_url", None)))
+    log(f"#{short} moved to {new}" + (f": {url} replaces {pr}" if url else ""))
+    return {"ok": True, "branch": new, "pr": url, "old": pr, "was": old}
 
 
 def open_pr(v):
@@ -973,9 +1107,15 @@ def ensure_base_pr(short, v, n):
     return url
 
 
+SESSION_MARK = "<!-- dev-notch -->"  # sessions end their GitHub posts with it (card-task, card-fix, card-review, sentry-fix skills)
+MARK_SINCE = "2026-12-15T11:10:00Z"  # sessions mark their posts from here on
+
+
 def pr_feedback(v, pr):
-    """What on the PR still wants a fix, as {key: text}: review comments, reviews and comments by others (not the PR's author,
-    whose account also posts the session's replies; not deploy and quality-gate bots), and failing checks at the head commit."""
+    """What on the PR still wants a fix, as {key: text}: review comments, reviews and comments by others (not deploy and
+    quality-gate bots), and failing checks at the head commit. Your own count too (you're the PR's author), except what a
+    session posted under your account: it ends with SESSION_MARK. Before MARK_SINCE sessions didn't mark, so your older
+    thread replies and PR comments are skipped; a new thread or a review with a body never came from a session."""
     wt = v["worktree"]
     info = json.loads(run(wt, GH, "pr", "view", pr, "--json", "number,author,headRefOid"))
     n, me, head = info["number"], info["author"]["login"], info["headRefOid"]
@@ -983,14 +1123,16 @@ def pr_feedback(v, pr):
     api = lambda path: json.loads(run(wt, GH, "api", "--paginate", "--slurp", f"repos/{{owner}}/{{repo}}/{path}") or "[]")
     flat = lambda pages: [x for p in pages for x in (p if isinstance(p, list) else [p])]
     out = {}
+    yours = lambda c, thread=False: (c.get("user") or {}).get("login") == me and SESSION_MARK not in (c.get("body") or "") and (
+        thread or (c.get("created_at") or "") >= MARK_SINCE)
     for c in flat(api(f"pulls/{n}/comments")):
-        if others(c.get("user")):
+        if others(c.get("user")) or yours(c, not c.get("in_reply_to_id")):
             out[f"rc{c['id']}"] = f"{c['user']['login']} on {c.get('path')}: {c.get('body', '')[:200]}"
     for r in flat(api(f"pulls/{n}/reviews")):
-        if others(r.get("user")) and (r.get("body") or r.get("state") == "CHANGES_REQUESTED"):
+        if (others(r.get("user")) or yours(r, True)) and (r.get("body") or r.get("state") == "CHANGES_REQUESTED"):
             out[f"rv{r['id']}"] = f"{r['user']['login']} ({r.get('state', '').lower()}): {(r.get('body') or '')[:200]}"
     for c in flat(api(f"issues/{n}/comments")):
-        if others(c.get("user")) and c["user"].get("type") != "Bot":
+        if (others(c.get("user")) and c["user"].get("type") != "Bot") or yours(c):
             out[f"ic{c['id']}"] = f"{c['user']['login']}: {c.get('body', '')[:200]}"
     checks = subprocess.run([GH, "pr", "checks", pr, "--json", "name,bucket"], cwd=wt, capture_output=True, text=True).stdout  # exits 8 while checks run
     for c in json.loads(checks or "[]"):
@@ -1153,7 +1295,7 @@ def resume_ask(short, v, rounds):
     """The resume prompt for a worktree's answered rounds, [(ask, Slack replies)]: a split round has a Dev Notch part and a Slack part."""
     a0 = rounds[0][0]
     j = a0.get("job") or {}
-    out = [j.get("ask") or ("Use the card-task skill: read .card-flow/task.md in this folder, do the card, and open the PR." if a0["wt"] == v.get("worktree")
+    out = [j.get("ask") or (TASK_ASK if a0["wt"] == v.get("worktree")
                             else "Read .card-flow/prompt.md in this folder and do what it says."), "You stopped earlier and asked, with the slack-ask skill."]
     for a, got in rounds:
         if a.get("via") == "notch":
@@ -1491,6 +1633,9 @@ def no_pr_needed(v):
         return ""
 
 
+TASK_ASK = "Use the card-task skill: read .card-flow/task.md in this folder, do the card, and open the PR."  # the page's CF_ASK too
+
+
 def start_task(short, v, retry=False):
     """An automated card with no PR yet: a Claude session builds what the card asks and opens the PR (the card-task skill)."""
     card = trello(f"cards/{short}", fields="name,desc,shortUrl")
@@ -1502,7 +1647,8 @@ def start_task(short, v, retry=False):
     (wt / ".card-flow/no-pr.md").unlink(missing_ok=True)
     slack_md(v, wt)
     runner = v.get("runner", "app")
-    ask = "Use the card-task skill: read .card-flow/task.md in this folder, do the card, and open the PR."
+    own = wt / ".card-flow/ask.md"
+    ask = own.read_text().strip() if own.exists() else TASK_ASK
     if retry:
         ask += " A session before you ended without opening the PR: check git status and git log here for its work, finish it, and open the PR."
     qid = enqueue("task", f"#{short} {clean_title(card.get('name', ''), short)[:80]}", wt, runner, ask,
@@ -1698,6 +1844,17 @@ def args(argv):
     return a
 
 
+def test_term_request():
+    import tempfile
+    with tempfile.TemporaryDirectory() as t:
+        d = Path(t)
+        assert not term_request("/r", "t", "claude", "x", d)  # no app.pid: Dev Notch isn't running, fall back
+        (d / "app.pid").write_text(str(os.getpid()))
+        assert term_request("/r", "claude · r", "claude", "claude --resume 'a b'", d)
+        (req,) = d.glob("*.req")
+        assert req.read_text().split("\n")[:4] == ["/r", "claude · r", "claude", "claude --resume 'a b'"]
+
+
 def test_purge():
     """A throwaway repo: the pushed card branch goes, the unpushed fix branch stays, both worktrees go to a fake Trash."""
     import tempfile
@@ -1816,6 +1973,81 @@ def test_split_asks():
             g.update(keep)
 
 
+def test_pr_feedback():
+    """All your comments count but the sessions' (marked, or unmarked replies from before MARK_SINCE); bots don't."""
+    g = globals()
+    keep = {k: g[k] for k in ("run", "subprocess")}
+    me, bot = {"login": "me"}, {"login": "vercel[bot]", "type": "Bot"}
+    old, new, mk = "2026-12-01T00:00:00Z", "2026-12-16T00:00:00Z", "done\n" + SESSION_MARK
+    data = {"pulls/7/comments": [{"id": 1, "user": me, "path": "a.ts", "body": "fix this", "created_at": old},
+                                 {"id": 2, "user": me, "path": "a.ts", "body": mk, "in_reply_to_id": 1, "created_at": new},
+                                 {"id": 3, "user": {"login": "alex"}, "path": "b.ts", "body": "and this", "in_reply_to_id": 1},
+                                 {"id": 8, "user": me, "path": "a.ts", "body": "still wrong", "in_reply_to_id": 1, "created_at": new},
+                                 {"id": 9, "user": me, "path": "a.ts", "body": "unmarked, from before", "in_reply_to_id": 1, "created_at": old}],
+            "pulls/7/reviews": [{"id": 4, "user": me, "state": "COMMENTED", "body": "see notes"}, {"id": 5, "user": me, "state": "COMMENTED", "body": ""}],
+            "issues/7/comments": [{"id": 6, "user": me, "body": mk, "created_at": new}, {"id": 7, "user": bot, "body": "deployed"},
+                                  {"id": 10, "user": me, "body": "also rename it", "created_at": new}]}
+
+    def fake(cwd, *cmd, **kw):
+        if cmd[1:3] == ("pr", "view"):
+            return json.dumps({"number": 7, "author": me, "headRefOid": "x" * 40})
+        return json.dumps([next(v for k, v in data.items() if cmd[-1].endswith(k))])
+    try:
+        g["run"] = fake
+        g["subprocess"] = type("S", (), {"run": staticmethod(lambda *a, **k: type("R", (), {"stdout": "[]"})())})
+        out = pr_feedback({"worktree": "."}, "u")
+    finally:
+        g.update(keep)
+    assert sorted(out) == ["ic10", "rc1", "rc3", "rc8", "rv4"], out
+    print("pr_feedback ok")
+
+
+def test_include():
+    """Only gitignored files .worktreeinclude names are copied, into worktrees that lack them; nothing is overwritten."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        repo, wt = Path(d) / "app", Path(d) / "wt"
+        g = lambda *a: subprocess.run(["git", "-C", str(repo), *a], check=True, capture_output=True)
+        repo.mkdir()
+        g("init", "-q")
+        (repo / ".gitignore").write_text(".env*\nsub/.env*\n")
+        (repo / "README").write_text("x")
+        g("add", ".")
+        g("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "init")
+        g("worktree", "add", "-q", "-b", "t", str(wt))
+        assert copy_include(repo, [wt]) == 0  # no .worktreeinclude: nothing
+        (repo / ".worktreeinclude").write_text(".env*.local\n")
+        (repo / ".env.local").write_text("A=1")
+        (repo / ".env.prod").write_text("P=1")  # ignored but not included
+        (repo / "sub").mkdir()
+        (repo / "sub/.env.test.local").write_text("T=1")
+        (repo / "notes.local").write_text("n")  # included pattern doesn't match; untracked, not ignored
+        assert copy_include(repo, [wt, repo, Path(d) / "gone"]) == 2
+        assert (wt / ".env.local").read_text() == "A=1" and (wt / "sub/.env.test.local").exists()
+        assert not (wt / ".env.prod").exists() and not (wt / "notes.local").exists()
+        (wt / ".env.local").write_text("mine")
+        assert copy_include(repo, [wt]) == 0 and (wt / ".env.local").read_text() == "mine"
+    print("include ok")
+
+
+def test_follow_branch():
+    """The card follows its worktree onto a renamed #<short>- branch, but not onto a fix branch or someone else's."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        subprocess.run(["git", "init", "-q", "-b", "#ab12-x", d], check=True)
+        v = {"worktree": d, "branch": "#ab12-x", "pr": "u"}
+        follow_branch("ab12", v)
+        assert v == {"worktree": d, "branch": "#ab12-x", "pr": "u"}
+        for b, want in (("#ab12-fix-low-1", "#ab12-x"), ("main", "#ab12-x"), ("#ab12-x-preview", "#ab12-x-preview")):
+            subprocess.run(["git", "-C", d, "checkout", "-q", "-b", b], check=True)
+            follow_branch("ab12", v)
+            assert v["branch"] == want, (b, v)
+        assert "pr" not in v and v["preview"]
+        follow_branch("ab12", {"worktree": d + "/gone", "branch": "#ab12-x"})  # a missing worktree is left alone
+    assert PREVIEW_RE.search("| [Ready](https://vercel.com/x/y) | [Preview](https://fe-git-p1-x.vercel.app) |").group(1) == "https://fe-git-p1-x.vercel.app"
+    print("follow_branch ok")
+
+
 def test_review_done():
     g, sent = globals(), []
     saved = {k: g[k] for k in ("load", "notify", "preview_ok", "preview_link", "remote_head")}
@@ -1900,6 +2132,9 @@ def test_start_twice():
             assert len({o["branch"] for o in outs}) == 1, outs
             assert len([b for b in worktrees(repo) if b.startswith("#abcdEFGH")]) == 1, worktrees(repo)
             assert len({str(Path(o["worktree"]).resolve()) for o in outs + [load()["abcdEFGH"]]}) == 1
+            o = start({"start": "abcdEFGH", "repo": str(repo), "ask": "Use the card-task skill. Also use the figma skill."})
+            assert (Path(o["worktree"]) / ".card-flow/ask.md").read_text() == "Use the card-task skill. Also use the figma skill.\n"
+            assert "ask" not in load()["abcdEFGH"]
             sysctl = lambda n: 2 if "pressure" in n else 0
             assert busy_reason(0) is None or "CPU" in busy_reason(0)
             assert busy_reason(1) == "memory is under pressure"
@@ -1959,9 +2194,13 @@ def test():
     test_cna()
     test_start_twice()
     test_asks()
+    test_pr_feedback()
+    test_include()
+    test_follow_branch()
+    test_review_done()
     test_notch_asks()
     test_split_asks()
-    test_review_done()
+    test_term_request()
     assert "error" in fetch_asset("https://evil.example/x.svg", "a.svg") and "error" in fetch_asset(FIGMA_ASSET + "x.svg", "../a.svg")
     assert "error" in fetch_asset(FIGMA_ASSET + "x@evil.example/a.svg", "a.svg")
     assert slug("Kredi kartı başvuru akışı: ÜRÜN listesi!") == "kredi-karti-basvuru-akisi-urun-listesi", slug("Kredi kartı başvuru akışı: ÜRÜN listesi!")
@@ -2075,6 +2314,8 @@ if __name__ == "__main__":
             print(json.dumps({"ok": True, **t}))
         elif "stop" in a:
             print(json.dumps(stop_card(a["stop"])))
+        elif "to-preview" in a:
+            print(json.dumps(to_preview(a["to-preview"])))
         elif "forget" in a:
             mutate(lambda s: s.pop(a["forget"], None))
             print(json.dumps({"ok": True}))

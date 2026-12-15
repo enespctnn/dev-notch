@@ -18,6 +18,11 @@ Slack assistant's and to-do automations' activity. The scripts import it (`impor
 SQLite because macOS's Python has it, it's one file, and WAL takes the jobs' small concurrent writes.
 Under launchd (or with DEV_NOTCH_JOB set), capture() sends a script's stdout and stderr here, line by line, under its job's name, so prints,
 log lines and tracebacks all land in job_log; the launchd .log file only gets what couldn't be written here.
+
+Data classes (Enes's pick, Dec 2026: GitHub identity, no server; design/db-review.md). Give every new table one:
+  local only  never leaves this Mac: claude_usage, notifications, job_log, records, cards, queue (and Keychain, assistant memory)
+  personal    yours, tied to your GitHub login (automerge.py --whoami): settings, rules, layout; still files, not synced
+  team        only ids, states and owners, kept where the team already sees them (Trello members, the 🤖 working label, PR assignees)
 """
 import json
 import os

@@ -600,13 +600,21 @@ button,a,.chip,.qo,.ni,.rc,.crow,.pchip,.ic,.ib,.vswb,.t tr.r>td,.t th[data-sort
 :is(.cbl,.inbox,.vmenu,.toast){background:linear-gradient(var(--card2),var(--card2)),var(--bg)}
 .t tr.dx>td,#qrm .qrc{background:linear-gradient(var(--card),var(--card)),var(--bg)}
 [data-v=music] #music .playb,[data-v=music] #music .go{background:#1ed760;color:#000}[data-v=music] #music :is(.playb,.go):hover{background:#3be477}[data-v=music] #music .chip[aria-pressed=true]{background:#1ed760;color:#000}
-:root:is(.open,.window):is([data-v=claude],[data-v=usage]) #notch{--bg:#000;--ink:#e8e6df;--mute:#8a8780;--dim:#555;--line:#2a2a2a;--card:#000;--card2:#1a1a1a;--acc:#d77757;--r:6px;--sb:#d7775766;--sbh:#d77757}
+:root:is(.open,.window):is([data-v=claude],[data-v=usage]) #notch,#settings [data-theme=claude]{--bg:#000;--ink:#e8e6df;--mute:#8a8780;--dim:#555;--line:#2a2a2a;--card:#000;--card2:#1a1a1a;--acc:#d77757;--r:6px;--sb:#d7775766;--sbh:#d77757}
 /* Settings (Dec 2026, Enes's pick X): a sidebar of sections like macOS System Settings; each feature's section in its tab's look */
 .view#settings{display:grid;grid-template-columns:148px minmax(0,1fr);gap:0 12px;align-content:start}
 #settings>.card{grid-column:2}#settings>.setside{grid-column:1;grid-row:1/span 20;position:sticky;top:0;align-self:start}
 .setside{display:flex;flex-direction:column;gap:1px}.ssep{height:1px;background:var(--line);margin:6px 6px}
 .sst{display:flex;align-items:center;gap:8px;background:none;min-height:30px;padding:0 8px;border-radius:7px;color:var(--ink);font-weight:500;text-align:left}
 .sst span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Settings > Account (Enes's pick A, Dec 2026, design/account-options.html) */
+.sst.sacct{min-height:42px;margin-bottom:4px}.sacct span small{display:block;color:var(--mute);font-size:11px;font-weight:400}
+.acav{border-radius:50%;flex:none;object-fit:cover;background:linear-gradient(135deg,#5e5ce6,#bf5af2);display:inline-grid;place-items:center;color:#fff;font-weight:700;font-style:normal}
+.acav.s{width:26px;height:26px;font-size:10px}.acav.l{width:56px;height:56px;font-size:19px}.acav.xs{width:18px;height:18px;font-size:8px}
+.acprof{display:flex;align-items:center;gap:14px;margin:2px 0 14px}.acprof>div{flex:1;min-width:0}.acprof b{display:block;font-size:16px}.acprof small{display:block;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.acbtns{display:flex;gap:6px;margin-top:8px}
+.acchip{display:inline-flex;align-items:center;gap:5px;background:var(--card2);border-radius:20px;padding:2px 9px 2px 3px;font-size:12px;margin:2px 0 2px 4px}
+.acst{font-size:12px;color:var(--mute);white-space:nowrap}.acst i{width:7px;height:7px;border-radius:50%;background:var(--on);display:inline-block;margin-right:5px}.acst i.w{background:var(--warn)}
+.acico{width:16px;height:16px;border-radius:4px;flex:none;display:grid;place-items:center;font-size:9px;font-weight:800;color:#fff}
 /* the window (Dec 2026): the panel is drawn for 680, so the notch never meets these widths. Wide windows keep forms and
    Settings at a reading width (System Settings, GitHub's settings) while tables and lists use the room; narrow ones fold
    Settings' sidebar to its icons (names as tooltips) */
@@ -649,7 +657,8 @@ button,a,.chip,.qo,.ni,.rc,.crow,.pchip,.ic,.ib,.vswb,.t tr.r>td,.t th[data-sort
 [data-v=todo] #todo .cltabs{background:var(--card);border:1px solid var(--line);border-radius:6px}[data-v=todo] #todo .cltabs .chip{border-radius:4px}
 [data-v=todo] #vtitle{font-weight:900}[data-v=todo] #vtitle::before{content:"";display:inline-block;width:17px;height:17px;margin-right:8px;vertical-align:-2px;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='none'><g fill='%2336c5f0' transform='rotate(0 12 12)'><rect x='8.5' y='2' width='4' height='10' rx='2'/><rect x='3' y='8' width='4.6' height='4' rx='2'/></g><g fill='%232eb67d' transform='rotate(90 12 12)'><rect x='8.5' y='2' width='4' height='10' rx='2'/><rect x='3' y='8' width='4.6' height='4' rx='2'/></g><g fill='%23ecb22e' transform='rotate(180 12 12)'><rect x='8.5' y='2' width='4' height='10' rx='2'/><rect x='3' y='8' width='4.6' height='4' rx='2'/></g><g fill='%23e01e5a' transform='rotate(270 12 12)'><rect x='8.5' y='2' width='4' height='10' rx='2'/><rect x='3' y='8' width='4.6' height='4' rx='2'/></g></svg>") center/contain no-repeat}
 [data-v=seo] #vtitle::before{content:"";display:inline-block;width:17px;height:17px;margin-right:8px;vertical-align:-2px;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='%23e9edf1' d='M12 1.8l4.6 5.4h-2.3l4.4 5.2h-2.4l4.3 5.1H13.3V22h-2.6v-4.5H3.4l4.3-5.1H5.3l4.4-5.2H7.4z'/></svg>") center/contain no-repeat}
-[data-v=claude] #claude,[data-v=usage] #usage{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12px}:is([data-v=claude],[data-v=usage]) #vtitle::before{content:"✻ ";color:var(--acc)}
+#set-slots .og{flex:none;flex-wrap:nowrap}#set-slots .ob{white-space:nowrap}#settings [data-theme=claude] button.go{background:transparent;border:1px solid var(--acc);color:var(--acc)}
+[data-v=claude] #claude,[data-v=usage] #usage,#settings [data-theme=claude]{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12px}:is([data-v=claude],[data-v=usage]) #vtitle::before{content:"✻ ";color:var(--acc)}
 :is(#claude,#usage) .t{font-size:11.5px}:is(#claude,#usage) :has(> table.t){border:1px solid #d7775766}:is(#claude,#usage) .t td{border-top-style:dashed}:is(#claude,#usage) .t tr.gh th{color:var(--acc)}
 :is(#claude,#usage) .cltabs{background:transparent;border:1px solid #333;border-radius:4px}:is(#claude,#usage) .cltabs .chip{border-radius:3px}:is(#claude,#usage) .cltabs .chip[aria-selected=true]{background:var(--acc);color:#000}
 /* Usage (Enes's pick A, Dec 2026, design/usage-options.html): tiles, cost per day by source, sources; Calls is one row per call */
@@ -771,7 +780,8 @@ button,a,.chip,.qo,.ni,.rc,.crow,.pchip,.ic,.ib,.vswb,.t tr.r>td,.t th[data-sort
       <div class="clp" data-cpp="skills" hidden id="skills"><div class="strip" id="sk-sum"></div><div class="fbar" id="sk-bar"></div><div id="sk-list"></div></div>
     </section>
     <section class="view" data-view="settings" id="settings">
-      <nav class="settabs setside" role="tablist" aria-orientation="vertical" aria-label="Settings sections"><button class="sst" role="tab" data-st="general"><i class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></i><span>General</span></button><button class="sst" role="tab" data-st="projects"><i class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></i><span>Projects</span></button><button class="sst" role="tab" data-st="notify"><i class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21a2 2 0 004 0"/></svg></i><span>Notifications</span></button><div class="ssep"></div><button class="sst" role="tab" data-st="trello"><i class="si"><svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="4" fill="#0c66e4"/><rect x="5.5" y="5.5" width="5" height="12" rx="1.2" fill="#fff"/><rect x="13.5" y="5.5" width="5" height="7.5" rx="1.2" fill="#fff"/></svg></i><span>Trello</span></button><button class="sst" role="tab" data-st="sentry" data-ico="sentry"><i class="si"></i><span>Sentry</span></button><button class="sst" role="tab" data-st="seo" data-ico="seo"><i class="si"></i><span>OpenSEO</span></button><button class="sst" role="tab" data-st="slack" data-ico="todo"><i class="si"></i><span>Slack</span></button><button class="sst" role="tab" data-st="vercel" data-ico="vercel"><i class="si"></i><span>Deployments</span></button><button class="sst" role="tab" data-st="merge" data-ico="merge"><i class="si"></i><span>GitHub</span></button><button class="sst" role="tab" data-st="dev" data-ico="dev"><i class="si"></i><span>Servers</span></button><button class="sst" role="tab" data-st="music" data-ico="music"><i class="si"></i><span>Spotify</span></button></nav>
+      <nav class="settabs setside" role="tablist" aria-orientation="vertical" aria-label="Settings sections"><button class="sst sacct" role="tab" data-st="account" id="acct-side" title="Account"><i class="acav s"></i><span>Account<small>GitHub account</small></span></button><button class="sst" role="tab" data-st="general"><i class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></i><span>General</span></button><button class="sst" role="tab" data-st="projects"><i class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></i><span>Projects</span></button><button class="sst" role="tab" data-st="notify"><i class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21a2 2 0 004 0"/></svg></i><span>Notifications</span></button><button class="sst" role="tab" data-st="claude" data-ico="claude"><i class="si"></i><span>Claude</span></button><div class="ssep"></div><button class="sst" role="tab" data-st="trello"><i class="si"><svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="4" fill="#0c66e4"/><rect x="5.5" y="5.5" width="5" height="12" rx="1.2" fill="#fff"/><rect x="13.5" y="5.5" width="5" height="7.5" rx="1.2" fill="#fff"/></svg></i><span>Trello</span></button><button class="sst" role="tab" data-st="sentry" data-ico="sentry"><i class="si"></i><span>Sentry</span></button><button class="sst" role="tab" data-st="seo" data-ico="seo"><i class="si"></i><span>OpenSEO</span></button><button class="sst" role="tab" data-st="slack" data-ico="todo"><i class="si"></i><span>Slack</span></button><button class="sst" role="tab" data-st="vercel" data-ico="vercel"><i class="si"></i><span>Deployments</span></button><button class="sst" role="tab" data-st="merge" data-ico="merge"><i class="si"></i><span>GitHub</span></button><button class="sst" role="tab" data-st="dev" data-ico="dev"><i class="si"></i><span>Servers</span></button><button class="sst" role="tab" data-st="music" data-ico="music"><i class="si"></i><span>Spotify</span></button></nav>
+      <div class="card set" data-sp="account" hidden><div id="acct-body"><div data-skel="form:4"></div></div></div>
       <div class="card set" data-sp="general">
         <div class="srow"><div><div class="name">Open at login</div><div class="meta">Start Dev Notch when you log in to this Mac.</div></div><button class="sw" role="switch" aria-checked="false" id="set-login" aria-label="Open at login"></button></div>
         <div class="srow"><div><div class="name">Layout</div><div class="meta">Over the notch, or as an ordinary window.</div></div><span class="og" role="radiogroup" aria-label="Layout"><button type="button" class="ob r" role="radio" data-mode="notch"><span class="tx">Notch</span></button><button type="button" class="ob r" role="radio" data-mode="window"><span class="tx">Window</span></button></span></div>
@@ -782,6 +792,10 @@ button,a,.chip,.qo,.ni,.rc,.crow,.pchip,.ic,.ib,.vswb,.t tr.r>td,.t th[data-sort
         <div class="srow"><div><div class="name">Projects folder</div><div class="meta">Where Servers, Cleanup, Tasks and Claude look for your repos.</div></div><span class="sline"><input id="set-proj" class="sin" spellcheck="false" autocomplete="off" aria-label="Projects folder"><button class="sm" id="set-save">Save</button></span></div>
       </div>
       <div class="card set" data-sp="notify" hidden><div id="set-notify"><div data-skel="form:5"></div></div></div>
+      <div class="card set" data-sp="claude" data-theme="claude" hidden>
+        <div class="srow"><div><div class="name">Claude</div><div class="meta">The background sessions Dev Notch starts for card tasks, fix rounds, reviews and Sentry fixes wait in one queue.</div></div></div>
+        <div class="srow" id="set-slots"><div data-skel="opts:5"></div></div>
+      </div>
       <div class="card set" data-sp="trello" data-theme="trello" hidden>
         <div class="srow"><div><div class="name">Trello</div><div class="meta">Tasks links your Trello cards to branches and watches their Status.</div></div></div>
         <div id="tr-body" class="set"><div data-skel="form:3"></div></div>
@@ -1152,7 +1166,7 @@ const SHOW = {
   jobs: () => renderJobs(), inbox: () => renderNotes(), usage: () => showUsPane(usPane), dev: () => renderSvcs(), sentry: () => renderSentry(), seo: () => renderSeo(), todo: () => showTdPane(tdPane),
   music: () => { renderSpotify(); renderLib(); }, merge: () => { renderAmJob(); showAmPane(amPane); },
   claude: () => { renderClList(); renderSkills(); renderCards(); renderTeam(); showClPane(clPane); },
-  vercel: () => renderVercel(), settings: () => { renderTabsSet(); renderNotifySet(); return desktop?.fs && loadSettings(); }, // park() empties the Install/Uninstall rows too
+  vercel: () => renderVercel(), settings: () => { renderTabsSet(); renderNotifySet(); renderAccount(); if (desktop?.fs) loadAccount(); return desktop?.fs && loadSettings(); }, // park() empties the Install/Uninstall rows too
 };
 // load what a tab shows, only when it's opened or hovered; each loader skips while its data is fresh
 const WARM = {
@@ -4831,6 +4845,7 @@ function cfTask(c) {
   const again = `<button class="sm" data-cf="task" title="A new card-task session in this worktree: it picks up what's there and opens the PR">Start the task again</button>`;
   return `<dt>Task</dt><dd>${!c.task ? "Claude starts it at the next check unless the branch already has a PR" : c.task.state === "removed" ? `Removed from the queue ${again}`
     : c.task.state === "no-pr" ? `Ended ${c.task.tries || 1} times without opening a PR, so nothing moves the card ${again}`
+    : c.task.state === "no-pr-needed" ? `Claude finished it without a PR, as none was needed (its note: .card-flow/no-pr.md) ${again}`
     : qd ? `Queued ${ago(c.task.at * 1000)}: starts when a slot is free` : c.pr ? `Claude opened the PR <button class="sm" data-cf="pr" data-url="${esc(c.pr)}">Open PR</button>`
     : `Claude started it in ${CF_RUN[c.task.runner] || c.task.runner}${c.task.tries > 1 ? ` (try ${c.task.tries}: the first ended without a PR)` : ""}; it opens the PR when done`}</dd>`;
 }
@@ -5420,6 +5435,42 @@ $("settings").addEventListener("click", (e) => {
 });
 renderTabsSet();
 for (const b of document.querySelectorAll(".sst[data-ico]")) { const sv = document.querySelector(`.tab[data-v="${b.dataset.ico}"] svg`); if (sv) b.querySelector(".si").innerHTML = sv.outerHTML; }
+/* Settings > Account (Enes's pick A, Dec 2026, design/account-options.html): GitHub identity, no server. Your gh login is the account and its
+   orgs the team (automerge.py --whoami, cached a day); nothing syncs. Signing in or out is gh's own, in Terminal, so Dev Notch never sees the token.
+   The other sign-ins are only shown here; each Open goes to its own section. */
+let acct = null, acctBusy = false;
+const acAv = (a, c) => a?.avatar ? `<img class="acav ${c}" src="${esc(a.avatar)}" alt="">` : `<i class="acav ${c}">${esc(((a?.name || a?.login || "").match(/\b\w/g) || ["?"]).slice(0, 2).join("").toUpperCase())}</i>`;
+async function loadAccount(fresh) {
+  if (acctBusy) return; acctBusy = true;
+  const js = (r) => { try { return JSON.parse(r.out); } catch { return { error: (r.err || r.out).trim().slice(0, 160) || "no answer" }; } };
+  try {
+    const [w, tr, sl, sn, se] = await Promise.all([sh(`${q(BIN + "/automerge.py")} --whoami${fresh ? " --fresh" : ""}`, 30000), sh(`${q(CF())} --whoami`, 30000), slKc("token"),
+      sh("security find-generic-password -s dev-notch-sentry -a token >/dev/null 2>&1 && echo y"), sh("security find-generic-password -s dev-notch-openseo -a key >/dev/null 2>&1 && echo y")]);
+    acct = { gh: js(w), tr: js(tr), sl, sn: sn.out.trim() === "y", se: se.out.trim() === "y" };
+  } finally { acctBusy = false; }
+  renderAccount();
+}
+function renderAccount() {
+  const g = acct?.gh && !acct.gh.error ? acct.gh : null;
+  $("acct-side").html = `${acAv(g, "s")}<span>${esc(g ? g.name || g.login : "Account")}<small>${g ? "GitHub account" : "Not signed in"}</small></span>`;
+  if (!acct) return;
+  const row = (ico, bg, name, ok, who, btn) => `<div class="frow" style="flex-wrap:nowrap"><span class="acico" style="background:${bg}">${ico}</span><div class="fl"><b>${name}</b></div><span class="acst"><i class="${ok ? "" : "w"}"></i>${esc(ok ? who : "Not signed in")}</span>${btn}</div>`;
+  const open = (k, ok) => `<button class="sm${ok ? "" : " go"}" data-acct-open="${k}">${ok ? "Open" : "Sign in…"}</button>`;
+  const prof = g ? `<div class="acprof">${acAv(g, "l")}<div><b>${esc(g.name || g.login)}</b><small>@${esc(g.login)} · signed in with gh</small><span class="acbtns"><button class="sm" data-acct="switch">Switch account…</button><button class="sm" data-acct="check" ${acctBusy ? "disabled" : ""}>Check again</button></span></div></div>`
+    : `<div class="acprof">${acAv(null, "l")}<div><b>Not signed in</b><small>${esc(acct.gh?.error || "")}</small><span class="acbtns"><button class="sm go" data-acct="login">Sign in with GitHub…</button><button class="sm" data-acct="check">Check again</button></span></div></div>`;
+  $("acct-body").html = prof + (g ? `<div class="fsec"><h4>Team</h4><div class="fgrp"><div class="frow"><div class="fl"><b>GitHub organisations</b><small>Your team in Dev Notch. Orgs that need SSO show once you authorise them.</small></div><span>${g.orgs.length ? g.orgs.map((o) => `<span class="acchip"><img class="acav xs" src="https://github.com/${esc(o)}.png?size=36" alt="">${esc(o)}</span>`).join("") : `<span class="acst">None</span>`}</span></div></div></div>` : "")
+    + `<div class="fsec"><h4>Signed in to</h4><div class="fgrp">${row("G", "#238636", "GitHub", !!g, g ? "@" + g.login : "", "")}${row("T", "#0c66e4", "Trello", !acct.tr.error, acct.tr.name || "", open("trello", !acct.tr.error))}`
+    + `${tabOn("todo") ? row("#", "#4a154b", "Slack", acct.sl, "Signed in", open("slack", acct.sl)) : ""}${tabOn("sentry") ? row("S", "#6c5fc7", "Sentry", acct.sn, "Signed in", open("sentry", acct.sn)) : ""}${tabOn("seo") ? row("O", "#2f6ee5", "OpenSEO", acct.se, "API key saved", open("seo", acct.se)) : ""}</div></div>`
+    + `<div class="fsec"><h4>Your data</h4><div class="fgrp"><div class="frow"><div class="fl"><b>On this Mac only</b><small>Logs, Claude usage, notifications, cards and the queue, assistant memory, and every sign-in (Keychain)</small></div></div>`
+    + `<div class="frow"><div class="fl"><b>Shared with your team</b><small>Only through Trello and GitHub: card members, the 🤖 working label, PR assignees. Dev Notch has no server.</small></div></div></div></div>`;
+}
+$("acct-body").addEventListener("click", (e) => {
+  const o = e.target.closest("[data-acct-open]"); if (o) { showSetTab(o.dataset.acctOpen); return requestAnimationFrame(fitH); }
+  const a = e.target.closest("[data-acct]")?.dataset.acct;
+  if (a === "check") loadAccount(true);
+  else if (a === "login") terminal(home, "gh auth login", "Sign in in Terminal, then press Check again");
+  else if (a === "switch") terminal(home, "gh auth switch || gh auth login", "Pick the account in Terminal, then press Check again");
+});
 function showSetTab(k) {
   document.documentElement.dataset.sv = document.querySelector(`[data-sp="${k}"]`)?.dataset.theme || "";
   setTab = k; store.set("pc-set-tab", k); subTab();
@@ -5557,8 +5608,23 @@ async function loadSettings() {
   $("set-login").disabled = r.code !== 0;
   for (const c of document.querySelectorAll("#settings [data-mode]")) { c.setAttribute("aria-pressed", c.dataset.mode === mode); c.setAttribute("aria-checked", c.dataset.mode === mode); }
   if (document.activeElement !== $("set-proj")) $("set-proj").value = (CFG.projects || "").replace(home, "~"); // don't overwrite what is being typed
-  loadTrello(); loadSentrySettings(); loadSeoSettings(); loadSlackSettings();
+  loadTrello(); loadSentrySettings(); loadSeoSettings(); loadSlackSettings(); renderSlotsSet();
 }
+// Settings > Claude: card-flow's queue.slots (slots(): 1 per 8 GB of memory unless set). A card task or Sentry fix takes 2 slots, a fix round or review 1.
+let memGB = 0;
+async function renderSlotsSet() {
+  memGB ||= Math.round(Number((await sh("sysctl -n hw.memsize")).out.trim()) / 2 ** 30) || 0;
+  const sug = Math.max(1, Math.min(6, Math.floor(memGB / 8))), cur = CFG?.queue?.slots, per = (n) => `${Math.floor(n / 2) || "no"} card task${Math.floor(n / 2) === 1 ? "" : "s"} or ${n} fix session${n === 1 ? "" : "s"}`;
+  const vals = [...new Set([2, 4, 6, 8, sug, ...(cur ? [cur] : [])])].sort((a, b) => a - b); // picking the suggested one clears the setting, so it follows the memory
+  $("set-slots").html = `<div><div class="name">Sessions at once</div><div class="meta">Slots for the queue. Suggested for ${memGB} GB of memory: ${sug} (${per(sug)} at a time). More run in parallel but share the CPU and memory; a busy CPU or memory pressure still holds a second one.</div></div>
+    <span class="og" role="radiogroup" aria-label="Sessions at once">${vals.map((n) => ob("r", `data-slots="${n === sug ? "" : n}" title="${per(n)}"`, (cur || sug) === n, n === sug ? `${n} · suggested` : String(n))).join("")}</span>`;
+}
+$("set-slots").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-slots]"); if (!b || !CFG) return;
+  const n = Number(b.dataset.slots) || 0, was = CFG.queue?.slots;
+  const set = (v) => { const { slots, ...rest } = CFG.queue || {}; CFG.queue = v ? { ...rest, slots: v } : rest; if (!Object.keys(CFG.queue).length) delete CFG.queue; };
+  if ((was || 0) !== n) optimistic("slots", () => set(n), async () => !(await saveConfig()).code, () => set(was), renderSlotsSet);
+});
 // Trello: sign-in, board and lists for the Cards screen. The token goes browser > 127.0.0.1 > Keychain (card-flow.py --login).
 let trBoards = null, trLists = null;
 async function loadTrello() {

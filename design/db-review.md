@@ -69,4 +69,4 @@ Rules for every table, now enforced in `notchdb.py`:
 1. ~~Cards and queue into the database~~ (done, Dec 15).
 2. ~~Optimistic helper and the switches above~~ (done, Dec 15).
 3. ~~Card ownership rule for several developers~~ (done, Dec 15: Trello members decide; Sentry Auto-fix looks for an existing card first).
-4. Accounts and settings sync, if you want them (needs your yes on a hosted service).
+4. Accounts and settings sync, if you want them (needs your yes on a hosted service). **Enes's pick, Dec 15, 2026: GitHub identity, no server.** Your `gh` login is the account and your GitHub orgs are the team; no Supabase, no hosted service, nothing leaves the Mac beyond the calls Dev Notch already makes. The team state stays in Trello and GitHub (card members, the `🤖 working` label, PR assignees). Settings don't sync between Macs. Every piece of data has a class: local only (logs, usage, assistant memory, Keychain), personal (settings, rules, layout) or team (only ids, states and owners, kept in Trello or GitHub).

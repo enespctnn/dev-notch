@@ -5,13 +5,14 @@ Claude. It talks to OpenSEO's MCP server (https://app.openseo.so/mcp) over HTTP 
   --audit [ID]        the project's audits (newest first) and one audit (the newest when ID is left out): its status and,
                       once it completed, its issues grouped by type with how to fix them and the pages they're on, as JSON
   --run [URL]         starts an audit of URL (else config "url") with config "max_pages" and "exclude"; prints {id}
-  --card ID           reads {types: [issueType]} on stdin and makes one Trello card for that audit (card-flow.py --new-card):
-                      a checklist per issue type with a line per page, so card-flow's fix rounds can work through it.
-                      Prints {short, url}; the card is remembered under the audit (dev-notch.db records, kind "openseo")
-  --card ID --fix     the same card, then hands it to card-flow with Automate on: a branch and worktree in config "repo"
-                      (card-flow.py --start); card-flow's next poll starts its card-task session (the page kicks the job), unattended,
-                      which fixes the issues and opens the PR into the repo's base branch. card-flow then answers the PR's review comments
-                      and runs fix rounds when the card turns Not Approved, as for any automated card. Costs Claude tokens
+  --fix TYPE [--runner R] [--audit ID] [--again]
+                      fixes one issue type of the project, once (as the Sentry tab's --fix): first asks Trello for an open card
+                      naming it (another developer's Mac may have made it), else makes its card (card-flow.py --new-card: how to fix
+                      it and a line per page) and hands it to card-flow with Automate on in config "repo" (card-flow.py --start
+                      --automate --runner R: background, the default, is unattended; app or terminal open a chat). card-flow's next poll
+                      starts the card-task session (the page kicks the job), which fixes it and opens the PR into the base branch; review
+                      comments and Not Approved rounds follow as for any automated card. Costs Claude tokens. Recorded in dev-notch.db
+                      records (kind "openseo"), so an issue type already handled is refused unless --again
   --projects          your OpenSEO projects, for Settings
   --key               reads an API key on stdin, checks it, and keeps it in Keychain
   --logout            forgets the key
@@ -21,6 +22,7 @@ config.json "openseo": {"project": "<project id>", "url": "https://example.com/"
 "list": "Sprint", "labels": ["SEO"], "repo": "~/Developer/site"}. The key: OpenSEO > Settings > API keys; it lives in Keychain (service dev-notch-openseo,
 account key) and reaches `security` on stdin.
 """
+import fcntl
 import json
 import os
 import ssl
@@ -37,10 +39,11 @@ import notchdb  # noqa: E402  the cards made per audit, in dev-notch.db
 
 HOME = Path.home()
 STATE = HOME / "Library/Application Support/dev-notch"
-REC = "openseo"  # dev-notch.db records: {audit, short, url, at, types, fix, branch}, one per card made
+REC = "openseo"  # dev-notch.db records: {project, type, audit, at, by: hand|card, runner, short, url, branch}, one per fix
 MCP = "https://app.openseo.so/mcp"
 SEVERITY = ("critical", "warning", "info")
 CARD_URLS = 40  # pages listed per issue type on a card; the rest are counted, and the audit link has them all
+RUNNERS = ("background", "app", "terminal")  # as card-flow.py's
 ISSUE_PAGES = 5  # get_audit_issues pages of 1000 rows read at most
 
 
@@ -159,12 +162,14 @@ def project():
     return p
 
 
-def load_cards():
-    """audit id -> the cards made from it."""
-    out = {}
-    for r in notchdb.get_records(REC, 500):
-        out.setdefault(r.get("audit"), []).append({k: v for k, v in r.items() if k not in ("_k", "audit")})
-    return out
+def load_fixes(p):
+    """issue type -> its newest fix record in project p: each issue type is fixed once (as the Sentry tab's sentry-autofix.json)."""
+    return {r.get("type"): {k: v for k, v in r.items() if k != "_k"} for r in notchdb.get_records(REC, 1000) if r.get("project") == p}
+
+
+def marker(p, itype):
+    """On the card, so card-flow.py --find-card on another developer's Mac finds it before making a second one."""
+    return f"OpenSEO {p} {itype}"
 
 
 def group(rows):
@@ -189,7 +194,7 @@ def audit(aid=None):
     m, p = client(), project()
     audits = m.tool("list_site_audits", projectId=p).get("audits") or []
     aid = aid or next((a["id"] for a in audits), None)
-    out = {"project": p, "audits": audits, "cards": load_cards(), "audit": None, "groups": []}
+    out = {"project": p, "audits": audits, "fixes": load_fixes(p), "audit": None, "groups": []}
     if not aid:
         return out
     s = m.tool("get_audit_status", projectId=p, auditId=aid)
@@ -216,19 +221,15 @@ def run(url=None):
     return {"id": aid, "note": r.get("note") or r.get("message") or ""}
 
 
-def card_spec(a, groups, link, c):
-    """The Trello card for an audit's picked issue types: one checklist per type, a line per page."""
+def card_spec(a, g, link, c, mark):
+    """The Trello card for one issue type: how to fix it, and a checklist with a line per page."""
     start = a.get("startUrl") or c.get("url") or "the site"
-    n = sum(len(g["pages"]) for g in groups)
-    desc = [f"OpenSEO site audit of {start}, {a.get('pagesCrawled', '?')} pages crawled {(a.get('completedAt') or '')[:10]}.", f"Audit: {link}" if link else "", ""]
-    for g in groups:
-        more = len(g["pages"]) - CARD_URLS
-        desc += [f"**{g['title']}** ({g['severity']}, {len(g['pages'])} page{'s' * (len(g['pages']) != 1)}{f'; {more} more in the audit' if more > 0 else ''})", g["how"], ""]
-    checklists = [{"name": f"{g['title']} ({g['severity']})",
-                   "items": [p["url"] + (f" · {detail_text(p['details'])}" if detail_text(p["details"]) else "") for p in g["pages"][:CARD_URLS]]} for g in groups]
-    path = start.split("://", 1)[-1]
-    return {"name": f"SEO: {n} issue{'s' * (n != 1)} on {path}", "desc": "\n".join(desc).strip(), "list": c.get("list") or "Sprint",
-            "labels": c.get("labels") or ["SEO"], "url": link, "url_name": "OpenSEO audit", "checklists": checklists}
+    n, more = len(g["pages"]), len(g["pages"]) - CARD_URLS
+    desc = [f"OpenSEO site audit of {start}, {a.get('pagesCrawled', '?')} pages crawled {(a.get('completedAt') or '')[:10]}.", f"Audit: {link}" if link else "", "",
+            f"**{g['title']}** ({g['severity']}, {n} page{'s' * (n != 1)}{f'; {more} more in the audit' if more > 0 else ''})", g["how"], "", mark]
+    items = [p["url"] + (f" · {detail_text(p['details'])}" if detail_text(p["details"]) else "") for p in g["pages"][:CARD_URLS]]
+    return {"name": f"SEO: {g['title']} on {start.split('://', 1)[-1]}", "desc": "\n".join(desc).strip(), "list": c.get("list") or "Sprint",
+            "labels": c.get("labels") or ["SEO"], "url": link, "url_name": "OpenSEO audit", "checklists": [{"name": f"{g['title']} ({g['severity']})", "items": items}]}
 
 
 def card_flow(*args, stdin=None, timeout=180):
@@ -246,29 +247,46 @@ def fix_repo():
     return repo
 
 
-def card(aid, types, fix=False):
-    if not types:
-        fail("pick at least one issue")
-    repo = fix_repo() if fix else None  # before the card, so a missing repo doesn't leave a card nobody works on
-    o = audit(aid)
-    a = o["audit"] or fail("no such audit")
-    if a.get("status") != "completed":
-        fail("the audit hasn't finished")
-    groups = [g for g in o["groups"] if g["type"] in types]
-    if not groups:
-        fail("those issues aren't in this audit")
-    spec = card_spec(a, groups, o.get("link"), cfg())
-    made = card_flow("--new-card", stdin=json.dumps(spec))
-    if made.get("error"):
-        fail(made["error"])
-    rec = {"audit": aid, "short": made["short"], "url": made["url"], "at": int(time.time()), "types": [g["type"] for g in groups]}
-    if repo:  # the card is made either way; a failed hand-off is reported with it, and Claude > Tasks can start it by hand
+def find_card(text):
+    """An open card naming text, or None; raises when Trello can't be asked (then nothing is made: better later than twice)."""
+    r = card_flow("--find-card", text, timeout=60)
+    if r.get("cards") is None:
+        raise RuntimeError(r.get("error") or "no answer")
+    return r["cards"][0] if r["cards"] else None
+
+
+def fix(itype, runner="background", aid=None, again=False):
+    if runner not in RUNNERS:
+        fail(f"unknown runner {runner}")
+    p, repo = project(), fix_repo()  # the repo first, so a missing one doesn't leave a card nobody works on
+    STATE.mkdir(parents=True, exist_ok=True)
+    with open(STATE / "openseo-fix.lock", "w") as lk:  # one fix at a time, so two presses can't both pass the check below
+        fcntl.flock(lk, fcntl.LOCK_EX)
+        if itype in load_fixes(p) and not again:
+            fail("already-fixed")
+        o = audit(aid)
+        a = o["audit"] or fail("no audit yet")
+        if a.get("status") != "completed":
+            fail("the audit hasn't finished")
+        g = next((x for x in o["groups"] if x["type"] == itype), None) or fail("that issue isn't in this audit")
+        rec = {"project": p, "type": itype, "audit": a.get("id"), "at": int(time.time()), "by": "hand", "runner": runner}
+        try:  # again: our own card is open, and asking would find it; Sentry's "Auto-fix again" doesn't ask either
+            found = None if again else find_card(marker(p, itype))
+        except Exception as e:
+            fail(f"couldn't check Trello for a card: {e}")
+        if found:  # someone made it already: theirs to fix
+            rec.update(by="card", short=found)
+            notchdb.put_records(REC, [rec], set())
+            return {"card": found}
+        spec = card_spec(a, g, o.get("link"), cfg(), marker(p, itype))
+        made = card_flow("--new-card", stdin=json.dumps(spec))
+        if made.get("error"):
+            fail(made["error"])
         # card-flow's poll starts the task session of an automated card with none (not --task here: a poll running meanwhile would start a second)
-        st = card_flow("--start", made["short"], "--repo", str(repo), "--title", spec["name"], "--automate", "--runner", "background", timeout=300)
-        rec.update(fix=True, branch=st.get("branch"))
-        made.update(branch=st.get("branch"), fix_error=st.get("error"))
-    notchdb.put_records(REC, [rec], set())
-    return made
+        st = card_flow("--start", made["short"], "--repo", str(repo), "--title", spec["name"], "--automate", "--runner", runner, timeout=300)
+        rec.update(short=made["short"], url=made["url"], branch=st.get("branch"))
+        notchdb.put_records(REC, [rec], set())  # the card exists either way: a failed hand-off is started from Claude > Tasks
+        return {**made, "branch": st.get("branch"), "fix_error": st.get("error")}
 
 
 def test():
@@ -278,12 +296,12 @@ def test():
     g = group(rows)
     assert [x["type"] for x in g] == ["broken-page", "title-too-long"] and len(g[1]["pages"]) == 2, g
     assert detail_text({"length": 61, "max": 60, "title": "T", "x": None}) == 'length 61, max 60, title "T"' and detail_text(None) == ""
-    s = card_spec({"startUrl": "https://x/", "pagesCrawled": 9, "completedAt": "2026-12-11T08:55:08Z"}, g, "https://app/a", {})
-    assert s["name"] == "SEO: 3 issues on x/" and s["list"] == "Sprint" and s["labels"] == ["SEO"] and s["url_name"] == "OpenSEO audit", s
-    assert s["checklists"][1] == {"name": "Title too long (info)", "items": ['https://x/a · length 61, max 60, title "T"', "https://x/c"]}, s["checklists"]
-    assert "**Broken page** (critical, 1 page)" in s["desc"] and "Audit: https://app/a" in s["desc"], s["desc"]
+    s = card_spec({"startUrl": "https://x/", "pagesCrawled": 9, "completedAt": "2026-12-11T08:55:08Z"}, g[1], "https://app/a", {}, "OpenSEO p1 title-too-long")
+    assert s["name"] == "SEO: Title too long on x/" and s["list"] == "Sprint" and s["labels"] == ["SEO"] and s["url_name"] == "OpenSEO audit", s
+    assert s["checklists"] == [{"name": "Title too long (info)", "items": ['https://x/a · length 61, max 60, title "T"', "https://x/c"]}], s["checklists"]
+    assert "**Title too long** (info, 2 pages)" in s["desc"] and "Audit: https://app/a" in s["desc"] and s["desc"].endswith("OpenSEO p1 title-too-long"), s["desc"]
     big = group([{**rows[1], "url": f"https://x/{i}"} for i in range(CARD_URLS + 3)])
-    sb = card_spec({}, big, None, {"list": "Backlog", "labels": ["Web"]})
+    sb = card_spec({}, big[0], None, {"list": "Backlog", "labels": ["Web"]}, "m")
     assert len(sb["checklists"][0]["items"]) == CARD_URLS and "3 more in the audit" in sb["desc"] and sb["list"] == "Backlog" and sb["labels"] == ["Web"], sb
     assert sse_message('event: message\ndata: {"jsonrpc":"2.0","id":2,"result":{"a":1}}\n\n', 2) == {"jsonrpc": "2.0", "id": 2, "result": {"a": 1}}
     assert sse_message("data: {}\n", 2) is None
@@ -292,36 +310,52 @@ def test():
 
 
 def test_fix():
-    """--card --fix: the card, then card-flow --start with Automate on in config "repo"; recorded with fix."""
+    """--fix: Trello asked first; then the card and card-flow --start with Automate on; once per issue type unless --again."""
     import contextlib
     import io
     import tempfile
     g = globals()
-    keep_g = {k: g[k] for k in ("audit", "card_flow", "cfg")}
+    keep_g = {k: g[k] for k in ("audit", "card_flow", "cfg", "STATE")}
+
+    def refused(*a, **k):
+        try:
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                fix(*a, **k)
+        except SystemExit:
+            return json.loads(out.getvalue())["error"]
+        raise AssertionError("should have failed")
+
     with tempfile.TemporaryDirectory() as d:
         (Path(d) / "site/.git").mkdir(parents=True)
-        calls = []
-        g["cfg"] = lambda: {"repo": f"{d}/site"}
-        g["audit"] = lambda aid: {"audit": {"status": "completed", "startUrl": "https://x/"}, "link": None,
-                                  "groups": group([{"severity": "critical", "issueType": "broken-page", "title": "Broken page", "url": "https://x/b"}])}
-        g["card_flow"] = lambda *a, **k: calls.append(a) or ({"short": "AbCd1234", "url": "u"} if a[0] == "--new-card" else {"ok": True, "branch": "#AbCd1234-fix-seo"})
+        calls, theirs = [], []
+        g["STATE"] = Path(d)
+        g["cfg"] = lambda: {"repo": f"{d}/site", "project": "p1"}
+        g["audit"] = lambda aid: {"audit": {"id": "a1", "status": "completed", "startUrl": "https://x/"}, "link": None,
+                                  "groups": group([{"severity": "critical", "issueType": "broken-page", "title": "Broken page", "url": "https://x/b"},
+                                                   {"severity": "warning", "issueType": "slow", "title": "Slow page", "url": "https://x/s"},
+                                                   {"severity": "info", "issueType": "thin", "title": "Thin content", "url": "https://x/t"}])}
+        g["card_flow"] = lambda *a, **k: calls.append(a) or ({"cards": theirs} if a[0] == "--find-card" else {"short": "AbCd1234", "url": "u"} if a[0] == "--new-card"
+                                                              else {"ok": True, "branch": "#AbCd1234-fix-seo"})
         try:
-            r = card("a1", ["broken-page"], fix=True)
-            assert [c[0] for c in calls] == ["--new-card", "--start"], calls
-            assert calls[1] == ("--start", "AbCd1234", "--repo", f"{d}/site", "--title", "SEO: 1 issue on x/", "--automate", "--runner", "background"), calls[1]
+            r = fix("broken-page", "app")
+            assert [c[0] for c in calls] == ["--find-card", "--new-card", "--start"] and calls[0][1] == "OpenSEO p1 broken-page", calls
+            assert calls[2] == ("--start", "AbCd1234", "--repo", f"{d}/site", "--title", "SEO: Broken page on x/", "--automate", "--runner", "app"), calls[2]
             assert r["branch"] == "#AbCd1234-fix-seo" and not r["fix_error"], r
-            assert load_cards()["a1"][0]["fix"] is True
+            f = load_fixes("p1")["broken-page"]
+            assert f["short"] == "AbCd1234" and f["by"] == "hand" and f["runner"] == "app", f
             calls.clear()
-            card("a1", ["broken-page"])
-            assert [c[0] for c in calls] == ["--new-card"], calls
-            g["cfg"] = lambda: {}
-            try:
-                with contextlib.redirect_stdout(io.StringIO()):
-                    card("a1", ["broken-page"], fix=True)
-                raise AssertionError("no repo should fail")
-            except SystemExit:
-                pass
-            assert len(calls) == 1 and len(load_cards()["a1"]) == 2, calls  # no card without a repo
+            assert refused("broken-page") == "already-fixed" and not calls  # a second press: no card, no session
+            fix("broken-page", again=True)
+            assert [c[0] for c in calls] == ["--new-card", "--start"], calls  # again: no Trello check, it's ours
+            calls.clear()
+            theirs.append("Th31rCrd")
+            assert fix("slow") == {"card": "Th31rCrd"} and [c[0] for c in calls] == ["--find-card"], calls
+            assert load_fixes("p1")["slow"]["by"] == "card" and not load_fixes("p2")
+            g["card_flow"] = lambda *a, **k: {"error": "Trello is down"}
+            assert refused("thin").startswith("couldn't check Trello") and "thin" not in load_fixes("p1")
+            assert refused("x", "nope") == "unknown runner nope" and refused("gone") == "that issue isn't in this audit"
+            g["cfg"] = lambda: {"project": "p1"}
+            assert refused("other") == "no-repo"
         finally:
             g.update(keep_g)
 
@@ -346,8 +380,9 @@ if __name__ == "__main__":
         elif "--run" in a:
             i = a.index("--run")
             print(json.dumps(run(a[i + 1] if len(a) > i + 1 and not a[i + 1].startswith("--") else None)))
-        elif "--card" in a:
-            print(json.dumps(card(a[a.index("--card") + 1], json.loads(sys.stdin.read() or "{}").get("types") or [], "--fix" in a)))
+        elif "--fix" in a:
+            opt = lambda k: a[a.index(k) + 1] if k in a and len(a) > a.index(k) + 1 else None
+            print(json.dumps(fix(a[a.index("--fix") + 1], opt("--runner") or "background", opt("--audit"), "--again" in a)))
         elif "--audit" in a:
             i = a.index("--audit")
             print(json.dumps(audit(a[i + 1] if len(a) > i + 1 else None), ensure_ascii=False))

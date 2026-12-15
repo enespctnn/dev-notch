@@ -973,6 +973,7 @@ def node_path(wt):
 # (the aliases follow the newest release). The Claude app runner opens a chat by URL, which can't pick a model.
 SESSION_MODEL = ("--model", "opus", "--effort", "medium")
 ONE_SHOT = ("--model", "sonnet", "--effort", "medium")
+NO_AGENTS = ("Agent(web-fetch)", "Agent(claude-code-guide)")  # Claude Code's built-in agents that run on Haiku whatever --model says
 
 
 def term_request(cwd, title, src, cmd, d=None):
@@ -1008,13 +1009,13 @@ def launch(v, wt, runner, ask="Read .card-flow/prompt.md in this folder and do w
                           "--allowedTools", "Skill", "Read", "Edit", "Write", "Glob", "Grep", "WebFetch", "Bash(yarn:*)", "Bash(npm run:*)", "Bash(npx:*)", "Bash(pnpm:*)",
                           "Bash(git diff:*)", "Bash(git status:*)", "Bash(git log:*)", "Bash(git show:*)", "Bash(git ls-tree:*)", "Bash(git ls-files:*)",
                           "Bash(git rev-parse:*)", "Bash(git branch:*)", "Bash(git check-ignore:*)", "Bash(node:*)", "Bash(ls:*)", "Bash(mkdir:*)", *FIGMA_TOOLS, *git_ok, *tools,
-                          "--disallowedTools", "Bash(git checkout:*)", "Bash(git switch:*)", "Bash(git branch -d:*)", "Bash(git branch -D:*)", "Bash(git branch -m:*)", "Bash(git branch -M:*)", "Bash(git branch --delete:*)", "Bash(gh pr merge:*)", "Bash(gh pr review:*)", "Bash(gh pr close:*)", *([] if ship else ["Bash(git commit:*)", "Bash(git push:*)", "Bash(gh:*)"])],
+                          "--disallowedTools", *NO_AGENTS, "Bash(git checkout:*)", "Bash(git switch:*)", "Bash(git branch -d:*)", "Bash(git branch -D:*)", "Bash(git branch -m:*)", "Bash(git branch -M:*)", "Bash(git branch --delete:*)", "Bash(gh pr merge:*)", "Bash(gh pr review:*)", "Bash(gh pr close:*)", *([] if ship else ["Bash(git commit:*)", "Bash(git push:*)", "Bash(gh:*)"])],
                          cwd=wt, stdout=logf, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True, env={**os.environ, "PATH": node_path(wt)}).pid
     elif runner in ("terminal", "devnotch"):
         f = STATE_DIR / "prompts" / f"{int(time.time() * 1000)}.md"
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(ask)
-        cmd = f"{shlex.quote(CLAUDE)} {' '.join(SESSION_MODEL)} {'--resume ' + shlex.quote(sid) + ' ' if resume and sid else ''}\"$(cat {shlex.quote(str(f))})\""
+        cmd = f"{shlex.quote(CLAUDE)} --disallowedTools {' '.join(map(shlex.quote, NO_AGENTS))} {' '.join(SESSION_MODEL)} {'--resume ' + shlex.quote(sid) + ' ' if resume and sid else ''}\"$(cat {shlex.quote(str(f))})\""
         if runner == "devnotch" and term_request(wt, f"claude · {Path(wt).name}", "claude", cmd):
             return None
         script = f'tell application "Terminal"\nactivate\ndo script "cd " & quoted form of {json.dumps(str(wt))} & " && " & {json.dumps(cmd)}\nend tell'

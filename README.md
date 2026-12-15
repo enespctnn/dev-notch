@@ -29,7 +29,7 @@ Works on macOS 13 or later. On a Mac without a notch it sits at the top centre o
 1. Download `Dev-Notch-<version>.zip` from [Releases](../../releases) and unzip it.
 2. Move **Dev Notch.app** to your Applications folder.
 3. The first time, **right-click the app > Open**, then **Open** again. The app isn't notarized by Apple, so a plain double-click is blocked once. (Or allow it in System Settings > Privacy & Security.)
-4. Open Settings (the gear at the bottom of the rail), set your projects folder.
+4. Open Settings (the gear at the bottom of the rail), set your projects folder. Settings > Account shows who you are: your GitHub account from `gh` (sign in with `gh auth login`) and its organisations as your team, the services you're signed in to, and what stays on your Mac. Dev Notch has no account or server of its own; nothing is synced.
 
 Dev Notch opens at login from then on; switch that off in Settings. macOS asks once for permission when Dev Notch first controls Spotify or Terminal.
 

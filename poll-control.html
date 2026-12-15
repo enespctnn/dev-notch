@@ -1163,17 +1163,27 @@ let toastT = 0;
 const say = (t, bad = false) => { const el = $("toast"); el.textContent = t; el.title = t; el.className = `toast show${bad ? " bad" : ""}`; clearTimeout(toastT); toastT = setTimeout(() => (el.className = "toast"), 4000); };
 let usAt = 0, usSum = null, usList = null, usPane = "overview", usOpen = null, usDays = +store.get("pc-us-days") || 7; // the Usage tab
 let expanded = null, removeArmed = null, removeT = 0, jxAnim = false;
-// a long run's progress (Dec 2026): Claude and release scripts don't report steps, so the bar follows the time against how long it usually takes, held at 90% until done
+// a long run's progress (Dec 2026): Claude and release scripts don't report steps, so the bar follows the time against how long it usually takes, held at 90% until done.
+// "Usually" comes from the changed lines (Enes's ask, Dec 15, 2026): [start ms, ms per line, most lines that count] per kind, fitted to the
+// first logged runs, then corrected by the middle of your last 9 runs' real time against that (pc-runs). A review reads at most 150k characters of diff, about 4,000 lines.
+const RUN_FIT = { review: [15000, 9, 4000], claude: [25000, 4.5, Infinity], open: [8000, 0, 0], merge: [8000, 0, 0] };
+const runFit = (kind, lines) => { const [ms, per, most] = RUN_FIT[kind]; return ms + (per && per * Math.min(lines, most)); };
+let runLog = {}; try { runLog = JSON.parse(store.get("pc-runs")) || {}; } catch {}
+const runUsual = (kind, lines) => { const r = [...(runLog[kind] || [])].sort((a, b) => a - b); return runFit(kind, lines) * (r.length ? r[r.length >> 1] : 1); };
 const runs = {}; let runTick = 0;
-function runStart(key, label, usual, redraw) {
-  runs[key] = { at: Date.now(), label, usual, redraw }; redraw();
+function runStart(key, kind, lines, label, redraw) {
+  runs[key] = { at: Date.now(), kind, lines, label, usual: runUsual(kind, lines), redraw }; redraw();
   runTick ||= setInterval(() => { const live = Object.values(runs); if (!live.length) { clearInterval(runTick); runTick = 0; return; } new Set(live.map((r) => r.redraw)).forEach((f) => f()); }, 1000);
 }
-function runEnd(key) { const r = runs[key]; delete runs[key]; r?.redraw(); }
+function runEnd(key, ok) { // only a run that worked teaches the estimate
+  const r = runs[key]; delete runs[key]; if (!r) return;
+  if (ok) { runLog[r.kind] = [...(runLog[r.kind] || []), (Date.now() - r.at) / runFit(r.kind, r.lines)].slice(-9); store.set("pc-runs", JSON.stringify(runLog)); }
+  r.redraw();
+}
 function runProg(key) {
   const r = runs[key]; if (!r) return "";
   const s = Math.floor((Date.now() - r.at) / 1000), pct = Math.min(90, Math.round((s * 1000 / r.usual) * 90));
-  return `<div class="runprog" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(r.label)}"><span class="ht"><i style="width:${pct}%"></i></span><span class="rpt">${esc(r.label)}</span><b class="tm">${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}</b><small class="dim">usually ${r.usual >= 60000 ? `about ${Math.round(r.usual / 60000)} min` : `${Math.round(r.usual / 1000)} s`}</small></div>`;
+  return `<div class="runprog" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(r.label)}"><span class="ht"><i style="width:${pct}%"></i></span><span class="rpt">${esc(r.label)}</span><b class="tm">${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}</b><small class="dim">usually about ${r.usual >= 120000 ? `${Math.round(r.usual / 60000)} min` : `${Math.round(r.usual / 1000)} s`}${RUN_FIT[r.kind][1] ? ` for ${r.lines.toLocaleString("en")} line${r.lines === 1 ? "" : "s"}` : ""}</small></div>`;
 }
 const busyBtn = async (b, fn) => { if (b) b.disabled = true; try { return await fn(); } finally { if (b && b.isConnected) b.disabled = false; } };
 // Optimistic switches (Enes's ask, Dec 2026): show the change at once, run the command, and undo it if the command fails (run says
@@ -1231,7 +1241,7 @@ const WARM = {
   seo: () => SEO && Date.now() - seAt > 60000 && loadSeo(),
   cal: () => Date.now() - calAt > 30000 && loadCal(),
   vercel: () => { if (Date.now() - vcAt > 30000) return loadVercel(); const p = vcData?.list?.find((x) => x.id === vcTab); if (p && (!vcDeps[p.id] || Date.now() - vcDeps[p.id].at > 30000)) loadVcDeps(p); },
-  merge: () => { if (Date.now() - amAt > 60000) loadAM(); if (amPane === "prs" && !prLoading && Date.now() - prAt > 60000) loadPulls(); loadPorta().catch((e) => ($("porta").innerHTML = `<p class="err">${esc(e.message)}</p>`)); },
+  merge: () => { if (Date.now() - amAt > 60000) loadAM(); if (amPane === "prs" && !prLoading && Date.now() - prAt > 60000) loadPulls(); if (amPane === "rel" && !relLoading && Date.now() - relAt > 120000) loadRel(); loadPorta().catch((e) => ($("porta").innerHTML = `<p class="err">${esc(e.message)}</p>`)); },
   claude: () => { if (Date.now() - clAt > 30000) loadClaude(); if (Date.now() - cfAt > 60000) loadCards(); if (Date.now() - skAt > 300000) loadSkills(); },
 };
 let warmT = 0;
@@ -2674,7 +2684,7 @@ async function loadGh() {
     : r.out.trim().split("\n").filter(Boolean).map((l) => { const [repo, at, priv] = l.split("\t"); return { repo, at, priv: priv === "true" }; }));
 }
 let amGh = null; // repos your GitHub account can reach (gh), newest push first: [{repo, at, priv}] or {error}
-let amRel = [], relData = null, relAt = 0, relLoading = false, relArm = "", relArmT = 0;
+let amRel = [], relData = null, relAt = 0, relLoading = false, relErr = "", relArm = "", relArmT = 0;
 let amLoaded = false;
 let amRules = [], amCheck = {}, amAt = 0, amDel = null, amDelT = 0, amOpen = null, amPane = store.get("pc-am-pane") || "rules", amQ = null, amStatuses = null;
 async function loadAM() {
@@ -2693,8 +2703,9 @@ function showAmPane(k) {
   for (const p of document.querySelectorAll("[data-app]")) p.hidden = p.dataset.app !== k;
   if (k === "new" && !amQ) amQ = { step: "repo" };
   if (k === "log") loadAmLog();
-  if (k === "rel" && Date.now() - relAt > 120000) loadRel();
-  if (k === "prs" && Date.now() - prAt > 120000) loadPulls();
+  // leaving the tab empties its panes, so one that's still fresh (or still loading) is drawn again here: Releases stayed blank (Dec 15, 2026)
+  if (k === "rel") Date.now() - relAt > 120000 ? loadRel() : renderRel();
+  if (k === "prs") Date.now() - prAt > 120000 ? loadPulls() : renderPulls();
   renderAM(); requestAnimationFrame(fitH);
 }
 const amCond = (r) => [r.card && `card ${r.card}`, r.checks && "checks pass", r.reviewed && "reviewed", r.head && `branch ${r.head}`, r.authors?.length && `by ${r.authors.join(", ")}`, r.label && `label ${r.label}`].filter(Boolean).join(" · ") || "any PR";
@@ -2805,7 +2816,7 @@ function renderAM() {
       if (r.done) return "";
       return `<tr class="r${open ? " on" : ""}" data-i="${i}" aria-expanded="${open}"><td><button class="sw" role="switch" aria-checked="${!!r.on}" data-am="on" aria-label="${r.on ? "Switch off" : "Switch on"} ${esc(r.repo)} into ${esc(r.base)}"></button></td>
         <td class="x amn">${esc(r.repo.split("/").pop())}<small>into ${esc(r.base)}${r.pr ? ` · #${r.pr} only` : ""}</small></td><td class="x amc">${esc(amActs(r))}<small>${r.merge !== false ? `when ${esc(amCond(r))}${r.approve ? " · approves" : ""} · ` : ""}checks ${esc(amSchedText(r))}</small></td>
-        <td class="dim">${c ? (n ? `${n}${ok ? `, ${ok} ready` : ""}` : "none") : `<span class="skw"><i style="width:28px"></i></span>`}</td><td>${amWord(r, c)}</td></tr>
+        <td class="dim">${c ? (n ? `${n}${ok ? `, ${ok} ready` : ""}` : "none") : amCheck.error ? "—" : `<span class="skw"><i style="width:28px"></i></span>`}</td><td>${amWord(r, c)}</td></tr>
         ${open ? `<tr class="dx" data-i="${i}"><td colspan="5">${amDetail(r, c)}</td></tr>` : ""}`;
     }).join("")}</tbody></table>`}`;
   if ($("am")._h !== markup) { // Porta's production line sits in its rule's row; park it before the table is redrawn
@@ -2817,16 +2828,19 @@ function renderAM() {
   if (amPane === "new" && amQ) $("am-quiz").html = amQuiz();
 }
 async function loadAmLog() {
+  if (!$("am-log").firstChild) $("am-log").html = skel("When:tm|What happened");
   const r = await sh(`${q(`${BIN}/notchdb.py`)} --log automerge 400 | grep -E 'merged|approved|deploy|failed|not merged' | tail -n 60`);
   const rows = r.out.trim().split("\n").filter(Boolean).reverse().map((l) => { const m = l.match(/^(\S+ \S+) (.*)$/) || [, "", l]; return { t: m[1], s: m[2] }; });
   $("am-log").html = !rows.length ? `<p class="msg">Nothing merged yet. Each merge, approval and deploy shows here.</p>`
     : `<table class="t"><thead><tr><th>When</th><th>What happened</th></tr></thead><tbody>${rows.map((x) => `<tr><td class="tm">${esc(x.t.slice(5, 16))}</td><td style="white-space:normal">${/fail|not merged/.test(x.s) ? st("Failed", "bad") : /merged/.test(x.s) ? st("Merged", "ok") : /deploy/.test(x.s) ? st("Deploy", "run") : st("Approved")} ${esc(x.s)}</td></tr>`).join("")}</tbody></table>`;
 }
 // ---- Releases (Enes's pick C, Dec 2026): one card per repo; scripts do the work, Claude only reviews when asked ----
+const amAge = (at, err) => (err ? `<span class="err" title="${esc(err)}">Couldn't refresh</span>` : `<span class="dim">${ago(at)}</span>`);
 async function loadRel() {
   relAt = Date.now(); relLoading = true; renderRel();
   const r = await sh(`${q(BIN + "/automerge.py")} --releases`, 180000);
-  try { relData = JSON.parse(r.out); } catch { relData = { error: (r.err || r.out).trim().slice(0, 200) || "Couldn't read the releases" }; }
+  let o; try { o = JSON.parse(r.out); } catch { o = { error: (r.err || r.out).trim().slice(0, 200) || "Couldn't read the releases" }; }
+  relErr = o.error || ""; if (!relErr || !Array.isArray(relData)) relData = o; // a failed refresh keeps the list it had
   // the first load fills automerge.json from your repos' release PRs: keep the page's copy in step, or the next save drops them
   if (Array.isArray(relData)) amRel = relData.map(({ repo, base, head, prefix }) => ({ repo, base, head, prefix }));
   relLoading = false; renderRel();
@@ -2836,7 +2850,7 @@ function renderRel() {
   const list = Array.isArray(relData) ? relData : [];
   $("n-amrel").textContent = list.filter((x) => x.open).length || "";
   $("am-rel-sum").html = `${relData ? `<span>${list.length} repo${list.length === 1 ? "" : "s"} · ${list.filter((x) => x.open).length} release PR${list.filter((x) => x.open).length === 1 ? "" : "s"} open</span>` : skel("strip:28")}<span class="sp"></span>
-    ${relData && !relLoading ? `<span class="dim">${ago(relAt)}</span>` : ""}<button class="sm go" data-rel="add">Add repo</button><button class="sm" data-rel="re"${relLoading ? " disabled" : ""}>${relLoading ? "Refreshing…" : "Refresh"}</button>`;
+    ${relData && !relLoading ? amAge(relAt, relErr) : ""}<button class="sm go" data-rel="add">Add repo</button><button class="sm" data-rel="re"${relLoading ? " disabled" : ""}>${relLoading ? "Refreshing…" : "Refresh"}</button>`;
   if (!relData) return void ($("am-rel").html = relFormHtml() + (amRel.length ? "" : `<p class="meta">Finding the release branches in your recent repos…</p>`) + skel("cards:2"));
   if (relData.error) return void ($("am-rel").html = `<p class="err">${esc(relData.error)}</p>`);
   const form = relFormHtml();
@@ -2893,11 +2907,12 @@ $("amv").addEventListener("change", (e) => {
 });
 $("amv").addEventListener("input", (e) => { const f = e.target.closest("input[data-relf]"); if (f && relForm) { relForm.prefix = f.value; $("am-rel").querySelector("[data-rel=fsave]")?.toggleAttribute("disabled", !(relForm.repo && relForm.base && relForm.head && relForm.base !== relForm.head && f.value.trim())); } });
 // ---- Pull requests: every open PR in your account's and organisations' repos, filtered like GitHub's Pulls (Dec 2026) ----
-let prData = null, prAt = 0, prOpen = "", prLoading = false;
+let prData = null, prAt = 0, prOpen = "", prLoading = false, prErr = "";
 async function loadPulls() {
   prAt = Date.now(); if (!prData?.prs) prData = null; prLoading = true; renderPulls();
   const r = await sh(`${q(BIN + "/automerge.py")} --pulls`, 120000);
-  try { prData = JSON.parse(r.out); } catch { prData = { error: (r.err || r.out).trim().slice(0, 200) || "Couldn't read your pull requests" }; }
+  let o; try { o = JSON.parse(r.out); } catch { o = { error: (r.err || r.out).trim().slice(0, 200) || "Couldn't read your pull requests" }; }
+  prErr = o.error || ""; if (!prErr || !prData?.prs) prData = o;
   prLoading = false; renderAM();
 }
 const PR_REV = { APPROVED: ["Approved", "ok"], CHANGES_REQUESTED: ["Changes requested", "warn"], REVIEW_REQUIRED: ["Review required", ""], "": ["No review", ""] };
@@ -2905,7 +2920,8 @@ const prKey = (x) => `${x.repo}#${x.n}`;
 const prRule = (x) => amRules.find((r) => r.pr === x.n && r.repo === x.repo && !r.done);
 function renderPulls() {
   if (!prData) { $("am-prsum").html = skel("strip:34"); return void ($("am-prs").html = skel("Pull request|Author|Review|Checks|Updated:tm")); }
-  if (prData.error) { $("am-prsum").html = ""; return void ($("am-prs").html = `<p class="err">${esc(prData.error)}</p>`); }
+  const again = `<button class="sm" data-pr="re"${prLoading ? " disabled" : ""}>${prLoading ? "Refreshing…" : "Refresh"}</button>`;
+  if (prData.error) { $("am-prsum").html = `<span>Not loaded</span><span class="sp"></span>${again}`; return void ($("am-prs").html = `<p class="err">${esc(prData.error)}</p>`); }
   const { me, prs } = prData, f = flt("pulls");
   $("n-amp").textContent = prs.length || "";
   const mine = { created: (x) => x.author === me, review: (x) => x.requested.includes(me), assigned: (x) => x.assignees.includes(me), auto: (x) => !!prRule(x) };
@@ -2917,7 +2933,7 @@ function renderPulls() {
     + fsel("pulls", "repo", "Repo", opts(prs.map((x) => x.repo))) + fsel("pulls", "author", "Author", opts(prs.map((x) => x.author))) + fsel("pulls", "label", "Label", opts(prs.flatMap((x) => x.labels)))
     + fsel("pulls", "review", "Review", [["APPROVED", "Approved"], ["CHANGES_REQUESTED", "Changes requested"], ["REVIEW_REQUIRED", "Review required"], ["none", "No review"]])
     + fsel("pulls", "checks", "Checks", [["ok", "Passing"], ["failed", "Failing"], ["pending", "Running"]]) + fsel("pulls", "draft", "Draft", [["ready", "Ready"], ["draft", "Draft"]]));
-  $("am-prsum").html = `<span>${prs.length} open · ${prs.filter((x) => x.requested.includes(me)).length} waiting for your review · ${prs.filter((x) => x.author === me).length} yours</span><span class="sp"></span>${prLoading ? "" : `<span class="dim">${ago(prAt)}</span>`}<button class="sm" data-pr="re"${prLoading ? " disabled" : ""}>${prLoading ? "Refreshing…" : "Refresh"}</button>`;
+  $("am-prsum").html = `<span>${prs.length} open · ${prs.filter((x) => x.requested.includes(me)).length} waiting for your review · ${prs.filter((x) => x.author === me).length} yours</span><span class="sp"></span>${prLoading ? "" : amAge(prAt, prErr)}${again}`;
   const row = (x) => { const k = prKey(x), on = prOpen === k, rl = prRule(x), [rt, rc] = PR_REV[x.review] || PR_REV[""];
     return `<tr data-key="${esc(k)}" data-pr-row="${esc(k)}"><td class="x">${x.draft ? '<span class="dim">Draft · </span>' : ""}${esc(x.title)}<small>${esc(x.repo.split("/").pop())} #${x.n} · <span class="bch">${esc(x.base)}</span> ← <span class="bch">${esc(x.head)}</span>${x.labels.map((l) => ` <span class="chip">${esc(l)}</span>`).join("")}${rl ? ' · <span class="ok">auto-merge</span>' : ""}${x.conflict ? ' · <span class="err">conflicts</span>' : ""}</small></td>
       <td>${esc(x.author)}</td><td>${st(rt, rc)}</td><td>${x.checks ? `<span class="${TM_PR[x.checks]?.[1] || ""}" title="Checks ${x.checks}">${TM_PR[x.checks]?.[0] || ""}</span>` : '<span class="dim">—</span>'}</td><td class="tm">${ago(Date.parse(x.updated))}</td></tr>`
@@ -2968,9 +2984,9 @@ $("amv").addEventListener("click", async (e) => {
   if (a === "copilot") return gh(`pr edit ${x.n} -R ${q(x.repo)} --add-reviewer @copilot`, "Asked Copilot to review");
   if (a === "update") return gh(`pr update-branch ${x.n} -R ${q(x.repo)}`, "Branch updated from its base");
   if (a === "review") {
-    const k = `pr:review:${prKey(x)}`; runStart(k, "Claude is reviewing the diff", 90000, renderPulls);
+    const k = `pr:review:${prKey(x)}`; runStart(k, "review", x.add + x.del, "Claude is reviewing the diff", renderPulls);
     const r = await sh(`DEV_NOTCH_JOB=automerge ${q(BIN + "/automerge.py")} --pr-review ${q(x.repo)} ${x.n}`, 960000); let o; try { o = JSON.parse(r.out); } catch { o = { error: (r.err || r.out).trim().slice(-200) }; }
-    runEnd(k); say(o.error || `Claude's review: ${o.verdict === "ok" ? "nothing to raise" : `${o.notes.length} notes`}${o.post_error ? `, not posted: ${o.post_error}` : " · posted on the PR"}`, !!(o.error || o.post_error)); return loadPulls();
+    runEnd(k, !o.error); say(o.error || `Claude's review: ${o.verdict === "ok" ? "nothing to raise" : `${o.notes.length} notes`}${o.post_error ? `, not posted: ${o.post_error}` : " · posted on the PR"}`, !!(o.error || o.post_error)); return loadPulls();
   }
   if (a === "post") return busyBtn(b, async () => {
     const r = await sh(`${q(BIN + "/automerge.py")} --pr-post ${q(x.repo)} ${x.n}`, 60000); let o; try { o = JSON.parse(r.out); } catch { o = { error: (r.err || r.out).trim().slice(-200) }; }
@@ -2987,10 +3003,10 @@ $("amv").addEventListener("click", async (e) => {
   if (u) return sh(`open ${q(u.dataset.relurl)}`);
   if (!b || b.type === "checkbox") return;
   const a = b.dataset.rel, repo = b.closest("[data-relrepo]")?.dataset.relrepo, x = (relData || []).find?.((r) => r.repo === repo);
-  const run = async (what, cmd, ok, ms, label, usual) => {
-    const k = `rel:${what}:${repo}`; runStart(k, label, usual, renderRel);
+  const run = async (what, cmd, ok, ms, label) => {
+    const k = `rel:${what}:${repo}`; runStart(k, what, x.lines || 0, label, renderRel);
     const r = await sh(`DEV_NOTCH_JOB=automerge ${q(BIN + "/automerge.py")} ${cmd}`, ms); let o; try { o = JSON.parse(r.out); } catch { o = { error: (r.err || r.out).trim().slice(-200) }; }
-    runEnd(k); say(o.error ? o.error : ok(o), !!o.error); loadRel(); return o;
+    runEnd(k, !o.error); say(o.error ? o.error : ok(o), !!o.error); loadRel(); return o;
   };
   if (a === "re") return loadRel();
   if (a === "add") { relForm = {}; renderRel(); await loadGh(); return renderRel(); }
@@ -3006,13 +3022,13 @@ $("amv").addEventListener("click", async (e) => {
     relForm = null; return busyBtn(b, async () => { if (await saveAM(true)) { say(`Saved ${f.repo}: ${f.base} ← ${f.head}`); loadRel(); } });
   }
   const bump = relBump[repo] || "patch";
-  if (a === "open") return run("open", `--release-open ${q(repo)}${bump !== "patch" ? ` ${bump}` : ""}`, (o) => (o.updated ? `Updated ${o.title}` : `Opened ${o.title}`), 180000, x.open ? "Updating the summary from the PR titles" : "Opening the release PR", 15000);
-  if (a === "claude") return run("claude", `--release-claude ${q(repo)} ${bump}`, (o) => (o.url ? `Claude's release PR is ready: ${o.url.split("/").pop()}` : "Claude finished: nothing to change"), 1260000, "Claude is reading the diffs and writing the release PR", 180000);
-  if (a === "review") return run("review", `--release-review ${q(repo)} ${x.open.n}`, (o) => `Claude's review: ${o.verdict === "ok" ? "nothing to raise" : `${o.notes.length} notes`}`, 960000, "Claude is reviewing the diff", 90000);
+  if (a === "open") return run("open", `--release-open ${q(repo)}${bump !== "patch" ? ` ${bump}` : ""}`, (o) => (o.updated ? `Updated ${o.title}` : `Opened ${o.title}`), 180000, x.open ? "Updating the summary from the PR titles" : "Opening the release PR");
+  if (a === "claude") return run("claude", `--release-claude ${q(repo)} ${bump}`, (o) => (o.url ? `Claude's release PR is ready: ${o.url.split("/").pop()}` : "Claude finished: nothing to change"), 1260000, "Claude is reading the diffs and writing the release PR");
+  if (a === "review") return run("review", `--release-review ${q(repo)} ${x.open.n}`, (o) => `Claude's review: ${o.verdict === "ok" ? "nothing to raise" : `${o.notes.length} notes`}`, 960000, "Claude is reviewing the diff");
   if (a === "merge") {
     const key = `${repo}:${x.open.n}`;
     if (relArm !== key) { relArm = key; clearTimeout(relArmT); relArmT = setTimeout(() => { relArm = ""; renderRel(); }, 6000); return renderRel(); }
-    relArm = ""; return run("merge", `--release-merge ${q(repo)} ${x.open.n}`, (o) => `Merged ${o.title}`, 180000, `Merging into ${x.base}`, 15000);
+    relArm = ""; return run("merge", `--release-merge ${q(repo)} ${x.open.n}`, (o) => `Merged ${o.title}`, 180000, `Merging into ${x.base}`);
   }
 });
 async function saveAM(removedLast = false) {
@@ -4165,7 +4181,7 @@ function revalidate() {
 const REFRESH_GAP = 30000;
 $("refresh").onclick = () => {
   const b = $("refresh"); if (!desktop?.fs || b.disabled) return;
-  libAt = svcAt = tdAt = snAt = seAt = vcAt = amAt = prAt = clAt = cfAt = skAt = usAt = fullAt = slowAt = 0;
+  libAt = svcAt = tdAt = snAt = seAt = vcAt = amAt = prAt = relAt = clAt = cfAt = skAt = usAt = fullAt = slowAt = 0;
   b.disabled = true; b.title = "Refreshed: you can refresh again in 30 seconds";
   setTimeout(() => { b.disabled = false; b.title = "Refresh"; }, REFRESH_GAP);
   Promise.all([fast(), slow()]).catch(console.error);

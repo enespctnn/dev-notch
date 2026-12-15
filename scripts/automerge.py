@@ -78,7 +78,10 @@ def notify(msg, go="merge:prs", link=None):
 
 
 def gh(*args):
-    r = subprocess.run([GH, *args], capture_output=True, text=True, timeout=120)
+    try:
+        r = subprocess.run([GH, *args], capture_output=True, text=True, timeout=120)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError("GitHub didn't answer within 2 minutes")
     if r.returncode != 0:
         raise RuntimeError((r.stderr or r.stdout).strip()[-300:])
     return r.stdout
@@ -515,11 +518,13 @@ def release_state(rel, bump="patch"):
     last = next((x for x in merged if x["headRefName"] == rel["head"] and VERSION.match(x["title"])), None)
     ver = tuple(int(x) for x in VERSION.match(last["title"]).groups()[1:]) if last else None
     since = f"merged:>{last['mergedAt']}" if last else ""
-    prs = json.loads(gh("pr", "list", "--repo", repo, "--state", "merged", "--base", rel["head"], "--limit", "100", "--search", since, "--json", "number,title"))
+    prs = json.loads(gh("pr", "list", "--repo", repo, "--state", "merged", "--base", rel["head"], "--limit", "100", "--search", since, "--json", "number,title,additions,deletions"))
+    lines = sum(x.pop("additions") + x.pop("deletions") for x in prs)  # how much the release changes: the page's time estimates
     opened = json.loads(gh("pr", "list", "--repo", repo, "--state", "open", "--base", rel["base"], "--head", rel["head"], "--json",
-                           "number,title,url,isDraft,reviewDecision,mergeable,statusCheckRollup,headRefOid"))
+                           "number,title,url,isDraft,reviewDecision,mergeable,statusCheckRollup,headRefOid,additions,deletions"))
     o = opened[0] if opened else None
     return {**rel, "last": last and {"n": last["number"], "title": last["title"], "at": last["mergedAt"]}, "next": next_version(ver, bump), "prs": prs,
+            "lines": o["additions"] + o["deletions"] if o else lines,
             "open": o and {"n": o["number"], "title": o["title"], "url": o["url"], "draft": o["isDraft"], "review": o.get("reviewDecision") or "",
                            "mergeable": o.get("mergeable"), "checks": checks_state(o.get("statusCheckRollup")), "sha": o.get("headRefOid")},
             "claude": review_of(repo, o["number"], o.get("headRefOid")) if o else None}
@@ -738,6 +743,17 @@ def test():
                          {"number": 3, "title": "feat: #ab12CD34 Add the grid"}], "1.2.4")
     assert body == "## Summary\n\n### feat:\n- **#ab12CD34** Add the grid (#3, #6)\n\n### fix:\n- Tidy (#4)\n\n### dependencies:\n- Bump next from 1 to 2 (#5)", body
     assert next_version((8, 26, 15)) == "8.26.16" and next_version((8, 26, 15), "minor") == "8.27.0" and next_version((8, 26, 15), "major") == "9.0.0" and VERSION.match("Acme v8.26.15").group(1) == "Acme v"
+    def fake(*a):
+        one = {"number": 7, "title": "fix: x", "headRefName": "test", "mergedAt": "2026-01-01T00:00:00Z", "additions": 30, "deletions": 12}
+        return json.dumps([] if "open" in a and not fake.opened else [{**one, "url": "u", "isDraft": False, "headRefOid": "s", "additions": 100, "deletions": 5}] if "open" in a else [one])
+    real, gh, fake.opened = gh, fake, False
+    try:
+        st = release_state({"repo": "o/r", "base": "main", "head": "test", "prefix": "R v"})
+        assert st["lines"] == 42 and st["prs"] == [{"number": 7, "title": "fix: x", "headRefName": "test", "mergedAt": "2026-01-01T00:00:00Z"}]
+        fake.opened = True
+        assert release_state({"repo": "o/r", "base": "main", "head": "test", "prefix": "R v"})["lines"] == 105  # the open release PR's own count
+    finally:
+        gh = real
     global release_learn
     real_l, real_g = release_learn, gh
     gh = lambda *a: "o/rel\t2999-01-01T00:00:00Z\no/none\t2999-01-01T00:00:00Z\no/old\t2000-01-01T00:00:00Z\n"
@@ -778,7 +794,9 @@ if __name__ == "__main__":
         a = sys.argv
         try:
             if "--releases" in a:
-                out = [release_state(r) for r in releases()]
+                from concurrent.futures import ThreadPoolExecutor
+                with ThreadPoolExecutor(8) as ex:  # three gh calls a repo; one repo after another took 10 s for 4
+                    out = list(ex.map(release_state, releases()))
             elif "--release-learn" in a:
                 out = release_learn(a[a.index("--release-learn") + 1])
             elif "--release-open" in a:

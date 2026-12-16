@@ -204,6 +204,9 @@ label.frow{cursor:pointer}label.frow input[type=checkbox]{width:15px;height:15px
 /* schedule editor (Dec 2026 redesign) */
 .sched{display:flex;flex-direction:column;gap:10px;align-items:flex-start}.sched>.snext{align-self:stretch}
 #claude tr.clr{cursor:pointer}
+/* Sessions (Enes's pick A, Dec 2026, design/sessions-options.html): the Mac's load, one-click states, filters */
+.strip.clmac{border:1px solid #d7775744;border-radius:6px;padding:7px 10px;gap:6px 14px}.clmac:empty{display:none}.clmac>span{white-space:nowrap}.clmac .ush{margin:0 6px}.clmac .warn{color:var(--warn)}.clmac .ush.warn i{background:var(--warn)}.clmac .ush.bad i{background:var(--bad)}
+#cl-st .segc{flex-wrap:wrap}#cl-list td small{display:block}
 .segc{display:inline-flex;gap:2px;padding:2px;border-radius:8px;background:var(--card2)}
 .segc button{background:none;min-height:26px;padding:0 12px;border-radius:6px;color:var(--mute);font-size:12.5px;font-weight:500}.segc button:hover{color:var(--ink)}
 .segc button[aria-checked=true]{background:var(--bg);color:var(--ink);box-shadow:0 0 0 1px var(--line),0 1px 2px #0005}
@@ -329,6 +332,7 @@ tr[data-nid] .ndot{width:7px;height:7px;border-radius:50%;margin-top:5px;backgro
 .wopts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}.wopts .qo b{white-space:normal;width:100%;display:flex;gap:7px}.wopts .qo i{font-style:normal;color:var(--mute)}.wopts .qo em{font-style:normal;font-weight:400;font-size:11px;color:var(--acc);margin-left:auto}.wopts .qo[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px var(--acc);background:color-mix(in srgb,var(--acc) 16%,var(--card))}
 .wsft{display:flex;align-items:center;gap:8px;flex-wrap:wrap;position:sticky;bottom:-18px;margin-bottom:-18px;background:var(--card);padding:10px 0 18px;border-top:1px solid var(--line)}.wsft .sp{flex:1}.wsft .meta{margin:0}
 .vmenu{position:absolute;right:0;top:30px;z-index:5;display:flex;flex-direction:column;min-width:210px;padding:4px;border-radius:10px;background:var(--card2);box-shadow:0 0 0 1px var(--line),0 8px 24px #0008}
+.vmenu[popover]{position:fixed;inset:auto;margin:0;border:0;color:inherit}
 .vmenu button{background:transparent;text-align:left;justify-content:flex-start;padding:6px 10px;min-height:28px;border-radius:7px;font-size:12.5px;white-space:nowrap}.vmenu button:hover,.vmenu button:focus-visible{background:var(--card)}
 .vct td.vcd{font-weight:400}.vcl{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden}.bch{display:inline-block;max-width:220px;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom;padding:0 7px;border-radius:6px;background:var(--card2);font:500 11.5px/18px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink)}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px}.vcfacts{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px}.vcwarn{flex-basis:100%;display:flex;align-items:center;gap:8px;color:var(--warn)}.vcname{font-size:13.5px}#vc-teams:empty{display:none}.vct td.vcp{width:32%}.vct td.vcd{width:68%}.cltabs .chip{white-space:nowrap}.vcl .bch{flex:0 1 auto;min-width:0}.vcl .mono{flex:none}#vc-teams .cltabs{max-width:100%;overflow-x:auto}
 .vdot{width:7px;height:7px;border-radius:50%;background:var(--dim);flex:none}.vdot.ok{background:var(--on)}.vdot.bad{background:var(--bad)}.vdot.run{background:var(--acc)}.vdot.warn{background:var(--warn)}
@@ -557,8 +561,10 @@ button,a,.chip,.qo,.ni,.rc,.crow,.pchip,.ic,.ib,.vswb,.t tr.r>td,.t th[data-sort
 /* an opened row: its details as a sheet over the panel (the row stays in the DOM, so every table's handlers still work);
    #notch is the containing block (it has a transform), so the sheet covers the open panel and nothing else */
 .t tr.dx{position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:28px;background:#000b;animation:shbg .18s ease;cursor:default}
-.t tr.dx>td{display:flex;flex-direction:column;gap:10px;width:100%;max-width:560px;max-height:100%;overflow:auto;background:var(--card);border-radius:16px;padding:0 18px 18px;box-shadow:0 0 0 1px var(--line),0 20px 60px #000;animation:shin .22s cubic-bezier(.2,.9,.3,1)}
+.t tr.dx>td{display:flex;flex-direction:column;gap:10px;width:100%;max-width:560px;max-height:100%;overflow:auto scroll;background:var(--card);border-radius:16px;padding:0 8px 18px 18px;box-shadow:0 0 0 1px var(--line),0 20px 60px #000;animation:shin .22s cubic-bezier(.2,.9,.3,1)}
 .t tr.dx>td>*{margin:0}
+/* the sheet always keeps the scrollbar's 10px (8 + 10 = the left 18): a bar that came and went rewrapped the text, so every refit moved the sheet. Not scrollbar-gutter: WebKit reserves 17px for it */
+.t tr.dx>td>:is(.shh,.savebar){margin-right:-8px!important;padding-right:8px}
 .shh{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:10px;margin:0 -18px!important;padding:14px 18px 10px;background:var(--card)}
 .shh b{flex:1;min-width:0;font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @keyframes shbg{from{background:#0000}}@keyframes shbgout{to{background:#0000}}@keyframes shout{to{opacity:0;transform:translateY(10px) scale(.98)}}
@@ -824,7 +830,7 @@ th .jlx span{top:8px;transform:translateX(-50%);font-size:10.5px}th .jlx .jnow{t
         <button class="chip" role="tab" data-cp="usage">Usage</button>
       </span>
       <div class="clp" data-cpp="usage" hidden><div class="ug" id="cl-use"></div></div>
-      <div class="clp" data-cpp="sessions"><div class="fbar" id="cl-bar"></div><div id="cl-list"><div data-skel="Session|Kind|Status|Started:tm|a"></div></div></div>
+      <div class="clp" data-cpp="sessions"><div class="strip clmac" id="cl-mac"></div><div class="fbar" id="cl-st"></div><div class="fbar" id="cl-bar"></div><div id="cl-list"><div data-skel="Session|Status|CPU:num|Memory:num|Since:tm|a"></div></div></div>
       <div id="cards" style="display:contents">
         <div class="clp" data-cpp="tasks" hidden><div class="strip" id="cf-job"></div><div class="strip qbar" data-qbar></div><div class="fbar" id="cf-bar"></div><div id="cf-list"><div data-skel="Card|Status|Repo|Fix round|Automate"></div></div></div>
         <div class="clp" data-cpp="new" hidden><div class="card" id="cf-quiz"></div></div>
@@ -1462,7 +1468,7 @@ function renderPill() {
 }
 // busy Claude Code sessions: ~/.claude/sessions/<pid>.json says "status":"busy" while Claude works; dead pids don't count
 async function loadClBusy() {
-  const r = await sh(`cd ${q(home)}/.claude/sessions 2>/dev/null && for f in $(grep -l '"status":"busy"' *.json 2>/dev/null); do kill -0 "\${f%.json}" 2>/dev/null && echo x; done`);
+  const r = await sh(`cd ${q(home)}/.claude/sessions 2>/dev/null && for f in $(grep -l '"status":"busy"' *.json 2>/dev/null); do case "$(ps -o stat= -p "\${f%.json}")" in ""|T*) ;; *) echo x;; esac; done`); // T: frozen by card-flow
   clBusy = r.out.split("\n").filter(Boolean).length;
   document.querySelector('.tab[data-v="claude"]').classList.toggle("busy", clBusy > 0);
 }
@@ -1585,7 +1591,7 @@ function collapse(now = false) {
 }
 // Closing the notch closes what floats over it (QR window, toast, menus, a row's sheet) and empties the open tab, so a
 // closed notch holds no drawn lists; expand() draws it again from what's loaded. A tab with unsaved changes is kept.
-const keepTab = () => !LAZY.has(view) || !!document.querySelector(`section[data-view="${view}"] .savebar`);
+const keepTab = () => !LAZY.has(view) || !!document.querySelector(`section[data-view="${view}"] .savebar`) || (view === "merge" && relDirty(relForm));
 function unfloat() {
   let fading = hideQr(); clearTimeout(toastT); $("toast").className = "toast"; spMenu(false); vcMenu = ""; snMenu = false; jlMenus(); jlTip(null);
   waitInbox(false); for (const m of document.querySelectorAll("#notch .vmenu:not(.jm .vmenu)")) m.remove(); // Jobs' two menus are markup, jlMenus hides them
@@ -3143,7 +3149,7 @@ async function loadAmLog() {
   $("am-log").html = !rows.length ? `<p class="msg">Nothing merged yet. Each merge, approval and deploy shows here.</p>`
     : `<table class="t"><thead><tr><th>When</th><th>What happened</th></tr></thead><tbody>${rows.map((x) => `<tr><td class="tm">${esc(x.t.slice(5, 16))}</td><td style="white-space:normal">${/fail|not merged/.test(x.s) ? st("Failed", "bad") : /merged/.test(x.s) ? st("Merged", "ok") : /deploy/.test(x.s) ? st("Deploy", "run") : st("Approved")} ${esc(x.s)}</td></tr>`).join("")}</tbody></table>`;
 }
-// ---- Releases (Enes's pick C, Dec 2026): one card per repo; scripts do the work, Claude only reviews when asked ----
+// ---- Releases (Enes's pick C, Dec 2026): one card per repo. One main button, Claude's (his ask, Dec 16, 2026); Open manually is the same PR written by hand ----
 const amAge = (at, err) => (err ? `<span class="err" title="${esc(err)}">Couldn't refresh</span>` : `<span class="dim">${ago(at)}</span>`);
 async function loadRel() {
   relAt = Date.now(); relLoading = true; renderRel();
@@ -3165,38 +3171,49 @@ function renderRel() {
   const form = relFormHtml();
   if (!list.length) return void ($("am-rel").html = form + (form ? "" : `<p class="msg">None of your recent repos has a release PR into main yet. Add one: pick the repo and it suggests the branches and title from its last release PR.</p>`));
   $("am-rel").html = form + list.map((x) => {
-    const o = x.open, key = `${x.repo}:${o?.n}`, any = Object.keys(runs).some((k) => k.startsWith("rel:") && k.endsWith(`:${x.repo}`)), cl = x.claude, name = x.repo.split("/").pop();
+    const o = x.open, key = `${x.repo}:${o?.n}`, any = relBusy(x.repo), size = `${x.commits} commit${x.commits === 1 ? "" : "s"}, ${x.lines.toLocaleString("en")} changed line${x.lines === 1 ? "" : "s"}; estimated from your past runs`, cl = x.claude, name = x.repo.split("/").pop();
     const notes = cl ? `<div class="relnotes"><b class="${cl.verdict === "block" ? "err" : cl.verdict === "ok" ? "ok" : "warn"}">Claude: ${cl.verdict === "ok" ? "nothing to raise" : cl.verdict === "block" ? "shouldn't ship as is" : `${cl.notes.length} note${cl.notes.length === 1 ? "" : "s"}`}</b> · ${ago(cl.at * 1000)}${cl.cut ? " · diff was cut short" : ""}
       ${cl.notes.map((n) => `<div class="ln"><span class="dot ${n.severity === "block" ? "bad" : n.severity === "warn" ? "warn" : ""}"></span><span class="t">${n.file ? `<span class="mono">${esc(n.file)}${n.line ? `:${n.line}` : ""}</span> ` : ""}${esc(n.note)}</span></div>`).join("")}</div>` : "";
     return `<div class="relc" data-relrepo="${esc(x.repo)}"><div class="relh"><div><b>${esc(name)} · ${esc(x.base)} ← ${esc(x.head)}</b>${o ? ` <a class="chip" data-relurl="${esc(o.url)}">#${o.n} open</a>` : ""}
       <small>${o ? `${esc(o.title)} · ${x.prs.length} PRs · checks ${relCheck[o.checks] || "—"}${o.review === "APPROVED" ? " · approved" : ""}${o.mergeable === "CONFLICTING" ? ' · <span class="err">conflicts</span>' : ""}`
-        : x.prs.length ? `${x.prs.length} PR${x.prs.length === 1 ? "" : "s"} waiting · next ${esc(x.prefix)}${esc(x.next)}` : "Up to date: nothing to release"}</small>
+        : x.prs.length ? `${x.prs.length} PR${x.prs.length === 1 ? "" : "s"} waiting · next ${esc(x.prefix)}${esc(x.next[relBump[x.repo] || "patch"])}` : "Up to date: nothing to release"}</small>
       <small>${x.last ? `Last release ${esc(x.last.title)} · ${ago(Date.parse(x.last.at))}` : "No release yet"}</small></div>
       <button class="sm" data-rel="edit">Edit</button></div>
       ${notes}
       ${x.prs.length || o ? `<div class="jbtns relact"><select class="fsel" data-relbump aria-label="Version bump">${["patch", "minor", "major"].map((v) => `<option ${relBump[x.repo] === v ? "selected" : ""}>${v}</option>`).join("")}</select>
-        <button class="sm${o ? "" : " go"}" data-rel="open"${any ? " disabled" : ""} title="A script, free: the summary comes from the PRs' own titles">${o ? "Update summary" : "Open release PR"}</button>
-        <button class="sm" data-rel="claude"${any ? " disabled" : ""} title="Claude with the release-pr skill reads the diffs and writes one line per task. Capped at $1.">Write with Claude <span class="dim">~$0.50</span></button>
-        <span style="flex:1"></span>${o ? `<button class="sm" data-rel="review"${any ? " disabled" : ""} title="One Claude call over the diff, capped at $0.60. Nothing is posted to GitHub.">Review <span class="dim">~$0.40</span></button>
+        <button class="sm${o ? "" : " go"}" data-rel="claude"${any ? " disabled" : ""} title="Claude reads the diffs and writes one line per task. ${size}. Capped at $1.">${o ? "Update release PR" : "Open release PR"} <span class="dim">~${usd(x.est.claude)}</span></button>
+        ${o ? "" : `<button class="sm" data-rel="manual"${any ? " disabled" : ""} title="Free: the title and description start from the PRs' own titles, and you edit them before it opens">Open manually</button>`}
+        <span style="flex:1"></span>${o ? `<button class="sm" data-rel="review"${any ? " disabled" : ""} title="One Claude call over the diff. ${size}. Capped at $0.60. Nothing is posted to GitHub.">Review <span class="dim">~${usd(x.est.review)}</span></button>
         <button class="sm${relArm === key ? " armed" : ""}" data-rel="merge"${o.checks !== "ok" || any ? " disabled" : ""} title="${o.checks !== "ok" ? "Waits for the checks to pass" : `Merges into ${esc(x.base)}: this deploys production`}">${relArm === key ? "Press again to merge" : "Merge…"}</button>` : ""}</div>` : ""}
       ${["open", "claude", "review", "merge"].map((a) => runProg(`rel:${a}:${x.repo}`)).join("")}</div>`;
   }).join("");
 }
 // Add repo / Edit: pick a repo your account reaches, then its release branches; the title prefix is suggested from its last release
+// Edit on a repo with an open release PR, and Open manually, also carry the PR itself: pr {n (0: not open yet), title, body, was (as loaded), error}
 let relForm = null, relDel = "", relBump = {};
+const relBusy = (repo) => Object.keys(runs).some((k) => k.startsWith("rel:") && k.endsWith(`:${repo}`));
+const relText = (p) => `${p.title}\n${p.body}`;
+const relDirty = (f) => f?.pr?.was != null && relText(f.pr) !== f.pr.was;
+const relVer = (t) => /\d+\.\d+\.\d+\s*$/.test(t);
+const relOk = (f) => !!(f.repo && f.base && f.head && f.base !== f.head && f.prefix?.trim() && !relBusy(f.repo) && (!f.pr || f.pr.error || (f.pr.was != null && relVer(f.pr.title))));
 function relFormHtml() {
   const f = relForm; if (!f) return "";
   const m = f.repo && amMeta[f.repo], br = m?.branches || [], gh = Array.isArray(amGh) ? amGh : [];
   const sel = (k, label, list, cur) => `<select class="fsel" data-relf="${k}" aria-label="${label}"><option value="">${label}</option>${list.map((b) => `<option value="${esc(b)}" ${b === cur ? "selected" : ""}>${esc(b)}</option>`).join("")}${cur && !list.includes(cur) ? `<option selected>${esc(cur)}</option>` : ""}</select>`;
   const row = (label, hint, ctl) => `<div class="frow"><div class="fl"><b>${label}</b><small>${hint}</small></div><div class="fc">${ctl}</div></div>`;
-  const ok = f.repo && f.base && f.head && f.base !== f.head && f.prefix?.trim();
-  return `<div class="relf">${amGh?.error ? `<p class="err">${esc(amGh.error)}</p>` : ""}${fsec(f.edit ? `Edit ${esc(f.repo.split("/").pop())}` : "Add a repo's releases",
+  const p = f.pr, wait = `<span class="skw"><b class="skp" style="width:100%"></b></span>`;
+  const pr = !p ? "" : fsec(p.n ? `Release PR #${p.n}` : `New release PR · ${esc(f.repo.split("/").pop())}`, p.error ? `<p class="fmsg err">${esc(p.error)}</p>` : frow("Title", "Ends in the version",
+      p.was == null ? wait : `<input class="sin" data-relf="title" value="${esc(p.title)}" aria-label="Release PR title" spellcheck="false" autocomplete="off">`, p.was != null && !relVer(p.title) ? ["err", "End the title with a version, like 1.2.3."] : null)
+    + frow("Description", p.n ? "As it is on GitHub, in Markdown" : "Written from the PRs' titles, in Markdown", p.was == null ? wait
+      : `<textarea class="sin" data-relf="body" rows="10" aria-label="Release PR description">${esc(p.body)}</textarea>${p.n ? `<button class="sm" data-rel="ffill" title="Free: replaces the description with one line per task from the PRs' own titles">Fill from PR titles</button>` : ""}`, null, "wide"));
+  if (f.only) return `<div class="relf" data-key="${esc(f.repo)}:new">${pr}<div class="jbtns"><span style="flex:1"></span><button class="sm" data-rel="fcancel">Cancel</button><button class="sm go" data-rel="fsave" ${relOk(f) ? "" : "disabled"}>Open release PR</button></div></div>`;
+  return `<div class="relf" data-key="${f.edit ? esc(f.repo) : "add"}">${pr}${amGh?.error ? `<p class="err">${esc(amGh.error)}</p>` : ""}${fsec(f.edit ? `${esc(f.repo.split("/").pop())} release settings` : "Add a repo's releases",
     row("Repo", "Repos your GitHub account reaches, newest push first", f.edit ? `<span class="mono">${esc(f.repo)}</span>` : !amGh ? `<span class="skw"><b class="skp" style="width:100%"></b></span>` : sel("repo", "Pick a repo", gh.map((r) => r.repo), f.repo))
     + (f.repo ? row("Release into", "The production branch", m?.branches ? sel("base", "Branch", br, f.base) : `<span class="skw"><b class="skp" style="width:100%"></b></span>`)
       + row("From", "The branch that collects the work", m?.branches ? sel("head", "Branch", br, f.head) : `<span class="skw"><b class="skp" style="width:100%"></b></span>`)
-      + row("Title", f.learning ? "Reading its last release…" : `Before the version: ${esc(f.prefix || "Web v")}1.2.3`, `<input class="sin" data-relf="prefix" value="${esc(f.prefix || "")}" placeholder="Name v" spellcheck="false" autocomplete="off">`)
+      + row("Title prefix", f.learning ? "Reading its last release…" : `Before the version: ${esc(f.prefix || "Web v")}1.2.3`, `<input class="sin" data-relf="prefix" value="${esc(f.prefix || "")}" placeholder="Name v" spellcheck="false" autocomplete="off">`)
       + (f.base && f.base === f.head ? `<p class="fmsg err">Pick two different branches.</p>` : "") : ""))}
-    <div class="jbtns">${f.edit ? `<button class="sm rm${relDel === f.repo ? " armed" : ""}" data-rel="fdel">${I.x}${relDel === f.repo ? "Press again to remove" : "Remove"}</button>` : ""}<span style="flex:1"></span><button class="sm" data-rel="fcancel">Cancel</button><button class="sm go" data-rel="fsave" ${ok ? "" : "disabled"}>Save</button></div></div>`;
+    <div class="jbtns">${f.edit ? `<button class="sm rm${relDel === f.repo ? " armed" : ""}" data-rel="fdel">${I.x}${relDel === f.repo ? "Press again to remove" : "Remove"}</button>` : ""}<span style="flex:1"></span><button class="sm" data-rel="fcancel">Cancel</button><button class="sm go" data-rel="fsave" ${relOk(f) ? "" : "disabled"}>Save</button></div></div>`;
 }
 async function relPick(repo) {
   relForm = { repo, learning: true }; renderRel();
@@ -3209,12 +3226,13 @@ async function relPick(repo) {
 }
 $("amv").addEventListener("change", (e) => {
   if (e.target.matches?.("[data-prf=method]")) { prOpt.method = e.target.value; return; }
-  const bs = e.target.closest("[data-relbump]"); if (bs) { relBump[bs.closest("[data-relrepo]").dataset.relrepo] = bs.value; return; }
+  const bs = e.target.closest("[data-relbump]"); if (bs) { relBump[bs.closest("[data-relrepo]").dataset.relrepo] = bs.value; return renderRel(); }
   const f = e.target.closest("[data-relf]"); if (!f || !relForm) return;
   if (f.dataset.relf === "repo") return f.value && relPick(f.value);
+  if (f.matches("input,textarea")) return; // kept as you type, below
   relForm[f.dataset.relf] = f.value; renderRel();
 });
-$("amv").addEventListener("input", (e) => { const f = e.target.closest("input[data-relf]"); if (f && relForm) { relForm.prefix = f.value; $("am-rel").querySelector("[data-rel=fsave]")?.toggleAttribute("disabled", !(relForm.repo && relForm.base && relForm.head && relForm.base !== relForm.head && f.value.trim())); } });
+$("amv").addEventListener("input", (e) => { const f = e.target.closest("input[data-relf],textarea[data-relf]"); if (!f || !relForm) return; (f.dataset.relf === "prefix" ? relForm : relForm.pr)[f.dataset.relf] = f.value; renderRel(); });
 // ---- Pull requests: every open PR in your account's and organisations' repos, filtered like GitHub's Pulls (Dec 2026) ----
 let prData = null, prAt = 0, prOpen = "", prLoading = false, prErr = "";
 async function loadPulls() {
@@ -3269,7 +3287,7 @@ function prSheet(x, rl) {
       + `<div class="frow"><div class="fl"><b>Ask for review</b><small>GitHub logins, comma-separated</small></div><div class="fc prc"><input class="sin" data-prf="who" placeholder="deniz, ali" spellcheck="false" autocomplete="off"><button class="sm" data-pr="ask">Request</button></div></div>
       <div class="frow"><div class="fl"><b>Copilot</b><small>GitHub's Copilot review</small></div><div class="fc prc"><button class="sm" data-pr="copilot">Ask Copilot</button></div></div>
       <div class="frow"><div class="fl"><b>Branch</b><small>Merge ${esc(x.base)} into it when it's behind</small></div><div class="fc prc"><button class="sm" data-pr="update"${busy("update") ? " disabled" : ""}>Update branch</button></div></div>
-      <div class="frow"><div class="fl"><b>Claude</b><small>Reads the diff and posts its notes on the PR as a comment (never an approval). Capped at $0.60</small></div><div class="fc prc"><button class="sm" data-pr="review"${busy("review") ? " disabled" : ""}>Review <span class="dim">~$0.40</span></button></div></div>`)}
+      <div class="frow"><div class="fl"><b>Claude</b><small>Reads the diff and posts its notes on the PR as a comment (never an approval). Capped at $0.60</small></div><div class="fc prc"><button class="sm" data-pr="review"${busy("review") ? " disabled" : ""}>Review <span class="dim">~${usd(x.est)}</span></button></div></div>`)}
     ${runProg(`pr:review:${prKey(x)}`)}
     <div class="jbtns"><span style="flex:1"></span><button class="sm" data-pr="open">Open PR</button>${qrBtn(x.url, `#${x.n} ${x.title}`)}</div>`;
 }
@@ -3311,27 +3329,42 @@ $("amv").addEventListener("click", async (e) => {
   const b = e.target.closest("[data-rel]"), u = e.target.closest("[data-relurl]");
   if (u) return sh(`open ${q(u.dataset.relurl)}`);
   if (!b || b.type === "checkbox") return;
-  const a = b.dataset.rel, repo = b.closest("[data-relrepo]")?.dataset.relrepo, x = (relData || []).find?.((r) => r.repo === repo);
+  const a = b.dataset.rel, repo = b.closest("[data-relrepo]")?.dataset.relrepo || relForm?.repo, x = (relData || []).find?.((r) => r.repo === repo);
   const run = async (what, cmd, ok, ms, label) => {
     const k = `rel:${what}:${repo}`; runStart(k, what, x.lines || 0, label, renderRel);
     const r = await sh(`DEV_NOTCH_JOB=automerge ${q(BIN + "/automerge.py")} ${cmd}`, ms); let o; try { o = JSON.parse(r.out); } catch { o = { error: (r.err || r.out).trim().slice(-200) }; }
     runEnd(k, !o.error); say(o.error ? o.error : ok(o), !!o.error); loadRel(); return o;
   };
   if (a === "re") return loadRel();
+  if (["add", "edit", "manual"].includes(a) && relDirty(relForm)) return say(`Save or cancel ${relForm.repo.split("/").pop()}'s release PR first`, true);
   if (a === "add") { relForm = {}; renderRel(); await loadGh(); return renderRel(); }
-  if (a === "edit") { const c = amRel.find((r) => r.repo === repo); relForm = { ...c, edit: true }; amMetaLoad(repo).then(renderRel); return renderRel(); }
+  if (a === "edit") {
+    const f = relForm = { ...amRel.find((r) => r.repo === repo), edit: true, ...(x?.open ? { pr: { n: x.open.n } } : {}) }; amMetaLoad(repo).then(renderRel); renderRel();
+    if (!f.pr) return;
+    const r = await sh(`gh pr view ${f.pr.n} -R ${q(repo)} --json title,body`, 30000); // read now, so a save never puts back an older text
+    try { const o = JSON.parse(r.out); f.pr.title = o.title; f.pr.body = o.body.replace(/\r\n/g, "\n"); f.pr.was = relText(f.pr); } catch { f.pr.error = (r.err || "Couldn't read the release PR").trim().slice(0, 200); }
+    return renderRel();
+  }
+  if (a === "manual") { const pr = { n: 0, title: `${x.prefix}${x.next[relBump[repo] || "patch"]}`, body: x.draft }; relForm = { ...amRel.find((r) => r.repo === repo), only: true, pr: { ...pr, was: relText(pr) } }; return renderRel(); }
+  if (a === "ffill") { relForm.pr.body = x.draft; renderRel(); $("am-rel").querySelector("[data-relf=body]").value = x.draft; return; } // a typed-in textarea ignores new markup
   if (a === "fcancel") { relForm = null; return renderRel(); }
   if (a === "fdel") {
     if (relDel !== relForm.repo) { relDel = relForm.repo; setTimeout(() => { relDel = ""; renderRel(); }, 4000); return renderRel(); }
     amRel = amRel.filter((r) => r.repo !== relForm.repo); relForm = null; relDel = ""; await saveAM(true); return loadRel();
   }
   if (a === "fsave") {
-    const f = relForm;
-    amRel = [...amRel.filter((r) => r.repo !== f.repo), { repo: f.repo, base: f.base, head: f.head, prefix: f.prefix.trim() }];
-    relForm = null; return busyBtn(b, async () => { if (await saveAM(true)) { say(`Saved ${f.repo}: ${f.base} ← ${f.head}`); loadRel(); } });
+    const f = relForm, was = amRel.find((r) => r.repo === f.repo), set = { repo: f.repo, base: f.base, head: f.head, prefix: f.prefix.trim() };
+    if (f.pr && !f.pr.error && (f.only || relDirty(f))) {
+      const sent = relText(f.pr), o = await run("open", `--release-write ${q(repo)} ${f.pr.n} ${q(f.pr.title)} ${q(f.pr.body)}`, (o) => `${o.updated ? "Saved" : "Opened"} ${o.title}`, 60000, f.only ? "Opening the release PR" : "Saving the release PR");
+      if (o.error) return; // the form stays, with your text
+      f.pr.was = sent;
+    }
+    if (relForm === f) relForm = null;
+    if (was && ["base", "head", "prefix"].every((k) => (was[k] || "").trim() === set[k])) return renderRel();
+    amRel = [...amRel.filter((r) => r.repo !== f.repo), set];
+    return busyBtn(b, async () => { if (await saveAM(true)) { say(`Saved ${f.repo}: ${f.base} ← ${f.head}`); loadRel(); } });
   }
   const bump = relBump[repo] || "patch";
-  if (a === "open") return run("open", `--release-open ${q(repo)}${bump !== "patch" ? ` ${bump}` : ""}`, (o) => (o.updated ? `Updated ${o.title}` : `Opened ${o.title}`), 180000, x.open ? "Updating the summary from the PR titles" : "Opening the release PR");
   if (a === "claude") return run("claude", `--release-claude ${q(repo)} ${bump}`, (o) => (o.url ? `Claude's release PR is ready: ${o.url.split("/").pop()}` : "Claude finished: nothing to change"), 1260000, "Claude is reading the diffs and writing the release PR");
   if (a === "review") return run("review", `--release-review ${q(repo)} ${x.open.n}`, (o) => `Claude's review: ${o.verdict === "ok" ? "nothing to raise" : `${o.notes.length} notes`}`, 960000, "Claude is reviewing the diff");
   if (a === "merge") {
@@ -3823,7 +3856,19 @@ async function loadVcDeps(p) {
 const VC_DST = { READY: ["Ready", "ok"], ERROR: ["Failed", "bad"], BUILDING: ["Building", "run"], INITIALIZING: ["Starting", "run"], QUEUED: ["Queued", "run"], CANCELED: ["Canceled", ""], BLOCKED: ["Blocked", "warn"] };
 const vcDst = (d) => VC_DST[d.state] || [d.state.toLowerCase() || "?", ""];
 const vcTime = (s) => (s < 90 ? `${s} s` : `${Math.round(s / 60)} min`);
-const vcDots = (id, label, acts, before = "") => `<td class="vcm">${before}<button class="ib dots" data-vc="menu" data-menu="${esc(id)}" aria-haspopup="menu" aria-expanded="${vcMenu === id}" aria-label="Actions for ${esc(label)}">⋯</button>${vcMenu === id ? `<div class="vmenu" role="menu">${acts.map(([k, t]) => `<button role="menuitem" data-vc="${k}">${t}</button>`).join("")}</div>` : ""}</td>`;
+const vcDots = (id, label, acts, before = "") => `<td class="vcm">${before}<button class="ib dots" data-vc="menu" data-menu="${esc(id)}" aria-haspopup="menu" aria-expanded="${vcMenu === id}" aria-label="Actions for ${esc(label)}">⋯</button>${vcMenu === id ? `<div class="vmenu" role="menu" popover="manual">${acts.map(([k, t]) => `<button role="menuitem" data-vc="${k}">${t}</button>`).join("")}</div>` : ""}</td>`;
+// the open ⋯ menu is in the top layer: its table's box scrolls, so it cut the menu off. It opens under its button, or above it when
+// there's no room, and stays inside #notch (clicks outside the notch's shape pass through)
+function vcPlace() {
+  const m = $("vcv").querySelector(".vmenu"); if (!m) return;
+  if (!m.matches(":popover-open")) m.showPopover();
+  const b = m.parentElement.querySelector(".dots").getBoundingClientRect(), n = $("notch").getBoundingClientRect(), h = m.offsetHeight;
+  const top = b.bottom + 4 + h > n.bottom - 8 ? b.top - 4 - h : b.bottom + 4;
+  m.style.top = `${Math.max(n.top + 8, top)}px`; m.style.left = `${Math.max(n.left + 8, b.right - m.offsetWidth)}px`;
+  m.querySelector("button")?.focus({ preventScroll: true });
+}
+const vcMenuOff = () => { if (vcMenu) { vcMenu = ""; renderVercel(); } };
+$("vcv").addEventListener("scroll", vcMenuOff, true); window.addEventListener("resize", vcMenuOff); // it wouldn't follow its row
 // a project's page: its last production build, then its own deployments, filtered only by what belongs to it
 const vcBranch = (d) => d.branch ? `<span class="bch">${esc(d.branch)}</span>` : "";
 const vcSha = (d) => d.sha ? `<span class="mono dim">${esc(d.sha)}</span>` : "";
@@ -3884,7 +3929,7 @@ function renderVercel() {
       <span class="vdot ${vcState(cur)[1]}"></span><b class="vcname">${esc(cur.name)}</b><span class="dim">${esc(cur.teamName)}${cur.domain ? ` · ${esc(cur.domain)}` : ""}</span>
       <span class="sp"></span><span class="dim">${vcDeps[cur.id] ? `checked ${ago(vcDeps[cur.id].at)}` : ""}</span><button class="sm" data-vc="refresh">Refresh</button>${warn}`;
     $("vc-proj").html = renderVcProject(cur);
-    return $("vcv").querySelector(".vmenu button")?.focus();
+    return vcPlace();
   }
   const all = vcData.list, f = flt("vercel");
   if (f.team && !vcTeams.some((t) => t.slug === f.team)) f.team = "";
@@ -3903,7 +3948,7 @@ function renderVercel() {
         <td>${st(w, tone)}</td><td class="tm">${d ? ago(d.at) : ""}</td>
         ${vcDots(p.id, p.name, [["open", "Show its deployments"], ...VC_ACTS.filter(([k]) => d || k === "project" || k === "deps")])}</tr>`;
     })}</table>`;
-  $("vc-list").querySelector(".vmenu button")?.focus();
+  vcPlace();
 }
 RERENDER.vercel = RERENDER.vcdeps = () => renderVercel();
 function vcShowTab(id) {
@@ -4737,32 +4782,57 @@ let clLast = null;
 // Sessions: what Dev Notch started (queued, running, finished) and any other session running now; older sessions you ran yourself aren't listed
 const CL_KIND = { task: "Card task", fix: "Fix round", review: "PR review fixes", sentry: "Sentry fix", manual: "From Dev Notch", other: "Not from Dev Notch" };
 const CL_ST = { working: ["Working", "run"], idle: ["Idle", ""], waiting: ["Waiting for you", "warn"], queued: ["Queued", ""], ready: ["Press Return to start", "warn"], finished: ["Finished", "ok"], "not started": ["Not started", ""], failed: ["Failed", "bad"] };
-// one Sessions pane (Dec 2026, was Sessions + Other sessions): Dev Notch's own, or All with the ones you started yourself
-let clWho = store.get("pc-cl-who") || "mine";
+// Filters (Enes's pick A, Dec 2026, design/sessions-options.html): a state in one click, then whose, kind and repo. It opens on Active.
+let clState = "active";
+const CL_VIEWS = [["active", "Active"], ["run", "Running"], ["paused", "Paused"], ["queue", "Queued"], ["past", "Earlier"]];
+const clGroup = (s) => (["working", "waiting", "ready"].includes(s.status) ? "run" : s.status === "paused" ? "paused" : s.status === "queued" ? "queue" : s.status === "idle" ? "idle" : "past");
+const clRepo = (s) => s.cwd.match(/\/([^/]+)-cards\/[^/]+\/?$/)?.[1] || s.cwd.match(/\/([^/]+)\/\.claude\/worktrees\//)?.[1] || s.cwd.split("/").pop();
+function renderClMac(d) {
+  const m = d.mac, n = d.sessions.filter((s) => s.status === "paused" && s.why !== "you").length; if (!m) return;
+  const bar = (p, tone) => `<span class="ush ${tone}" aria-hidden="true"><i style="width:${Math.min(100, Math.round(p))}%"></i></span>`, l = m.load / m.cores;
+  $("cl-mac").html = `<span title="Load: how many cores' worth of work is running or waiting. Over ${Math.round(m.cores * 0.9)} for 2 minutes, the newest busy session pauses; under ${Math.round(m.cores * 0.6)}, it goes on.">CPU${bar(l * 100, l > 0.9 ? "bad" : l >= 0.6 ? "warn" : "")}load ${Math.round(m.load)} of ${m.cores}</span>
+    <span title="macOS's memory pressure. High pauses the newest session; critical stops it, and it goes on later where it left off.">Memory${bar(m.mem, m.level >= 4 ? "bad" : m.level >= 2 ? "warn" : "")}${m.level >= 4 ? "critical" : m.level >= 2 ? "high" : "normal"}</span>
+    ${qState ? `<span title="A card task or Sentry fix takes 2 slots, a fix round 1. Change it in Settings > Claude.">Slots <b>${qState.used}</b> of ${qState.slots}</span>` : ""}
+    ${n ? `<span class="sp"></span><span class="warn" title="They go on when the Mac calms down">${n} paused</span>` : ""}`;
+}
 function renderClList() {
   const d = clLast; if (!d) return;
   $("cl-use").html = usageCharts(d.usage); // redrawn here too: leaving the tab empties it, and loadClaude skips for 30 s
-  const live = (s) => s.status === "working" || s.status === "idle" || s.status === "waiting", all = d.sessions.map((s, i) => ({ s, i }));
-  const rows = all.filter(({ s }) => (clWho === "all" || s.kind !== "other") && found("claude", s.title, s.sub, s.cwd, CL_KIND[s.kind] || s.kind)), others = all.length - all.filter(({ s }) => s.kind !== "other").length;
-  fbar("cl-bar", "claude", `<span class="segc" role="radiogroup" aria-label="Show">${[["mine", "Dev Notch", all.length - others], ["all", "All", all.length]].map(([k, t, c]) => `<button role="radio" aria-checked="${clWho === k}" data-who="${k}">${t} <span class="dim">${c}</span></button>`).join("")}</span>${fq("claude")}`);
-  $("cl-list").html = (rows.length ? `<table class="t"><thead><tr><th>Session</th><th>Kind</th><th>Status</th><th class="tm">Started</th><th><span class="sr">Open</span></th></tr></thead>${grouped("claude", rows,
-    ({ s }) => (s.status === "working" || s.status === "waiting" || s.status === "ready" ? "run" : s.status === "queued" ? "queue" : s.status === "idle" ? "idle" : "past"), [["run", "Running now"], ["queue", "Queued"], ["idle", "Idle, still open"], ["past", "Earlier"]], 5, ({ s, i }) => `<tr class="clr" data-i="${i}" title="${SID.test(s.id || "") ? (s.runner === "terminal" ? "Open in Terminal" : "Open in Claude") : ""}">
-    <td class="x">${esc(s.title)}<small class="dim" title="${esc(s.cwd)}">${s.sub ? `${esc(s.sub)} · ` : ""}${esc(s.cwd.split("/").pop())}</small></td><td class="dim">${CL_KIND[s.kind] || esc(s.kind)}</td>
-    <td>${st(...(CL_ST[s.status] || [s.status, ""]))}</td><td class="tm">${s.at ? ago(s.at) : ""}</td>
-    <td><span class="acts">${s.status === "queued" ? `<button class="sm rm" data-i="${i}" data-do="dequeue">Remove</button>` : SID.test(s.id || "") && s.runner !== "terminal" && (s.runner !== "app" || !live(s)) ? `<button class="ib" data-i="${i}" data-do="terminal" title="${live(s) ? "Show Terminal" : "Open in Terminal"}" aria-label="${live(s) ? "Show Terminal" : "Open in Terminal"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7l5 5-5 5M12 17h7"/></svg></button>` : ""}</span></td></tr>`)}</table>`
-    : flt("claude").q ? `<p class="msg">No session matches “${esc(flt("claude").q)}”.</p>` : `<p class="msg">${clWho === "all" ? "No Claude Code session yet." : "Nothing yet. Sessions Dev Notch starts (card tasks, fix rounds, Sentry fixes) show here."}</p>`);
+  renderClMac(d);
+  const f = flt("claude"), live = (s) => ["working", "idle", "waiting"].includes(s.status), all = d.sessions.map((s, i) => ({ s, i }));
+  const whose = ({ s }) => f.who === "all" || (f.who === "own") === (s.kind === "other");
+  const hit = all.filter((x) => whose(x) && (!f.kind || x.s.kind === f.kind) && (!f.repo || clRepo(x.s) === f.repo) && found("claude", x.s.title, x.s.sub, x.s.cwd, CL_KIND[x.s.kind] || x.s.kind));
+  const inView = (k) => hit.filter(({ s }) => (k === "active" ? clGroup(s) !== "past" : clGroup(s) === k)), rows = inView(clState), past = clState === "past";
+  $("cl-st").html = `<span class="segc" role="radiogroup" aria-label="State">${CL_VIEWS.map(([k, t]) => `<button role="radio" aria-checked="${clState === k}" data-cst="${k}">${t} <span class="dim">${inView(k).length}</span></button>`).join("")}</span>`;
+  fbar("cl-bar", "claude", fsel("claude", "who", "Dev Notch's", [["own", "Mine"], ["all", "Everyone's"]]) + fsel("claude", "kind", "Any kind", Object.entries(CL_KIND).filter(([k]) => k !== "other")) + fsel("claude", "repo", "Any repo", opts(all.map(({ s }) => clRepo(s)))) + fq("claude"));
+  const acts = (s, i) => {
+    const b = (act, t, hint) => `<button class="sm" data-i="${i}" data-do="${act}" title="${hint}">${t}</button>`;
+    if (s.status === "queued" || s.parked) return `<button class="sm rm" data-i="${i}" data-do="dequeue">Remove</button>`;
+    if (s.status === "paused") return b("resume", "Resume", s.why === "you" ? "Goes on where it stopped" : "Goes on now, and load won't pause it again");
+    const term = SID.test(s.id || "") && s.runner !== "terminal" && (s.runner !== "app" || !live(s)), name = live(s) ? "Show Terminal" : "Open in Terminal";
+    return (s.status === "working" && s.kind !== "other" && s.kind !== "manual" && ["app", "background"].includes(s.runner) ? b("pause", "Pause", "Freezes it and what it runs until you press Resume. It keeps its slot and its memory.") : "")
+      + (term ? `<button class="ib" data-i="${i}" data-do="terminal" title="${name}" aria-label="${name}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7l5 5-5 5M12 17h7"/></svg></button>` : "");
+  };
+  $("cl-list").html = rows.length ? `<table class="t"><thead><tr><th>Session</th><th>Status</th>${past ? "" : `<th class="num">CPU</th><th class="num">Memory</th>`}<th class="tm">${past ? "Started" : "Since"}</th><th><span class="sr">Actions</span></th></tr></thead>${grouped("claude", rows,
+    ({ s }) => clGroup(s), [["run", "Running now"], ["paused", "Paused"], ["queue", "Queued"], ["idle", "Idle, still open"], ["past", "Earlier"]], past ? 4 : 6, ({ s, i }) => `<tr class="clr" data-i="${i}" title="${SID.test(s.id || "") && s.status !== "paused" ? (s.runner === "terminal" ? "Open in Terminal" : "Open in Claude") : ""}">
+    <td class="x">${esc(s.title)}<small class="dim" title="${esc(s.cwd)}">${CL_KIND[s.kind] || esc(s.kind)} · ${s.sub ? `${esc(s.sub)} · ` : ""}${esc(clRepo(s))}</small></td>
+    <td>${s.status === "paused" ? `${st("Paused", "warn")}<small class="dim">${s.why === "you" ? "by you" : esc(s.why)}</small>` : st(...(CL_ST[s.status] || [s.status, ""]))}</td>${past ? "" : `<td class="num">${s.mem ? `${s.cpu}%` : ""}</td><td class="num">${s.mem ? mb(s.mem / 1024) : ""}</td>`}<td class="tm">${s.at ? ago(s.at) : ""}</td>
+    <td><span class="acts">${acts(s, i)}</span></td></tr>`)}</table>`
+    : `<p class="msg">${f.q ? `No session matches “${esc(f.q)}”.` : f.kind || f.repo ? "No session matches these filters." : { active: "Nothing is running or queued. Sessions Dev Notch starts (card tasks, fix rounds, Sentry fixes) show here.", run: "Nothing is running.", paused: "Nothing is paused.", queue: "The queue is empty.", past: "No earlier session." }[clState]}</p>`;
 }
 const clClick = (e) => {
-  const w = e.target.closest("[data-who]"); if (w) { clWho = w.dataset.who; store.set("pc-cl-who", clWho); return renderClList(); }
+  const v = e.target.closest("[data-cst]"); if (v) { clState = v.dataset.cst; renderClList(); return subTab(); }
   const b = e.target.closest("[data-do]") || e.target.closest("tr.clr"), s = b && clSessions[+b.dataset.i]; if (!s) return;
   const act = b.dataset.do || (s.runner === "terminal" ? "terminal" : "app");
   if (act === "dequeue") return busyBtn(b, async () => { await sh(`${q(CF())} --dequeue ${q(s.qid)}`); say("Removed from the queue"); loadClaude(); });
+  if (act === "pause" || act === "resume") return busyBtn(b, async () => { const o = snJson(await sh(`${q(CF())} --${act} ${q(s.qid)}`, 60000)); say(o.ok ? (act === "pause" ? "Paused. It waits until you press Resume" : "It goes on where it stopped") : `Couldn't ${act} it: ${o.error || "no answer"}`, !o.ok); await loadClaude(); });
+  if (s.status === "paused") return say("It's paused: press Resume first");
   if (!SID.test(s.id || "") || s.status === "queued") return;
   if (act === "app") return sh(`open ${q(`claude://resume?session=${s.id}`)}`);
   if (["working", "idle", "waiting"].includes(s.status)) return sh("open -a Terminal");
   busyBtn(b.matches("button") ? b : null, () => terminal(s.cwd, `${q(CLAUDE_BIN())} --resume ${s.id}`, "Claude Code is resuming in Terminal"));
 };
-$("cl-list").addEventListener("click", clClick); $("cl-bar").addEventListener("click", clClick);
+$("cl-list").addEventListener("click", clClick); $("cl-st").addEventListener("click", clClick);
 
 /* to-dos (Dec 2026, replaced Notes): your Slack to-dos and saved-for-later messages (slack-todos.py: Slack's to-dos
    API with your own user token, free), with one-click actions and automations: rules the todo-rules job checks every
@@ -5238,9 +5308,10 @@ function renderQueue() {
   const d = qState; if (!d) return;
   const run = d.items.filter((i) => i.started && i.kind !== "manual").length, wait = d.items.filter((i) => !i.started).length, set = (CFG.queue || {}).slots || 0;
   const html = `<span>Claude jobs: <b>${run}</b> running, <b>${wait}</b> queued · ${d.used} of ${d.slots} slots in use${d.note && wait ? ` · ${esc(d.note)}` : ""}</span><span class="sp"></span>
-    <label class="meta" title="A card task or Sentry fix takes 2 slots, a fix round 1. New jobs also wait while memory is under pressure or the CPU is busy.">Slots <select class="sin cfrun" data-qslots aria-label="Slots for Claude jobs"><option value="0">Auto</option>${[1, 2, 3, 4, 5, 6].map((n) => `<option value="${n}" ${set === n ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+    <label class="meta" title="A card task or Sentry fix takes 2 slots, a fix round 1. While memory is under pressure or the CPU is busy, new jobs wait and the newest running one pauses.">Slots <select class="sin cfrun" data-qslots aria-label="Slots for Claude jobs"><option value="0">Auto</option>${[1, 2, 3, 4, 5, 6].map((n) => `<option value="${n}" ${set === n ? "selected" : ""}>${n}</option>`).join("")}</select></label>
     ${wait ? `<button class="sm" data-qsee>See queue</button>` : ""}`;
   for (const el of document.querySelectorAll("[data-qbar]")) el.html = html;
+  if (clLast && view === "claude") renderClMac(clLast); // its slots
 }
 document.addEventListener("change", async (e) => {
   if (!e.target.matches("[data-qslots]")) return;
@@ -6413,7 +6484,7 @@ async function renderSlotsSet() {
   memGB ||= Math.round(Number((await sh("sysctl -n hw.memsize")).out.trim()) / 2 ** 30) || 0;
   const sug = Math.max(1, Math.min(6, Math.floor(memGB / 8))), cur = CFG?.queue?.slots, per = (n) => `${Math.floor(n / 2) || "no"} card task${Math.floor(n / 2) === 1 ? "" : "s"} or ${n} fix session${n === 1 ? "" : "s"}`;
   const vals = [...new Set([2, 4, 6, 8, sug, ...(cur ? [cur] : [])])].sort((a, b) => a - b); // picking the suggested one clears the setting, so it follows the memory
-  $("set-slots").html = `<div><div class="name">Sessions at once</div><div class="meta">Slots for the queue. Suggested for ${memGB} GB of memory: ${sug} (${per(sug)} at a time). More run in parallel but share the CPU and memory; a busy CPU or memory pressure still holds a second one.</div></div>
+  $("set-slots").html = `<div><div class="name">Sessions at once</div><div class="meta">Slots for the queue. Suggested for ${memGB} GB of memory: ${sug} (${per(sug)} at a time). More run in parallel but share the CPU and memory; while the CPU is busy or memory is high, the newest session pauses and no second one starts.</div></div>
     <span class="og" role="radiogroup" aria-label="Sessions at once">${vals.map((n) => ob("r", `data-slots="${n === sug ? "" : n}" title="${per(n)}"`, (cur || sug) === n, n === sug ? `${n} · suggested` : String(n))).join("")}</span>`;
 }
 $("set-slots").addEventListener("click", (e) => {

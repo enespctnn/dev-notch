@@ -59,6 +59,7 @@ import json
 import os
 import shlex
 import shutil
+import signal
 import re
 import ssl
 import subprocess
@@ -665,6 +666,9 @@ def stop_card(short):
         if not it.get("started"):
             stopped += dequeue(it["id"])["ok"]
         elif it.get("pid"):
+            if it.get("paused"):  # a frozen process gets the signal only once it runs again
+                stopped += end_session(it)
+                continue
             try:
                 os.kill(it["pid"], 15)
                 stopped += 1
@@ -891,12 +895,12 @@ def needs_work(item):
     return any(m in name.rsplit(DONE_MARK, 1)[1] for m in REDO_MARKS)
 
 
-def ask_claude(prompt, schema, timeout=600, what="one-shot", src="card-flow", budget=None, ref=""):
+def ask_claude(prompt, schema, timeout=600, what="one-shot", src="card-flow", budget=None, ref="", size=None):
     cmd = [CLAUDE, "-p", *ONE_SHOT, "--tools", "", "--strict-mcp-config", "--no-session-persistence",
            "--settings", json.dumps({"disableAllHooks": True}), "--output-format", "json", "--json-schema", json.dumps(schema),
            *(("--max-budget-usd", str(budget)) if budget else ())]
     raw = run(HOME, *cmd, timeout=timeout, input=prompt)
-    notchdb.usage(src, what, raw, ref)
+    notchdb.usage(src, what, raw, ref, size=size)
     out = json.loads(raw)
     return out.get("structured_output") or json.loads(out.get("result") or "{}")
 
@@ -1489,8 +1493,122 @@ def holding(it, live, now):
     return now - it["started"] < UNSTARTED_MIN * 60
 
 
+# Pausing under load (Enes's pick, Dec 2026, design/sessions-options.html): a busy CPU or a memory warning freezes the newest
+# session (SIGSTOP to it and everything it started); critical memory ends it and queues it again with claude --resume.
+PRESS_HOLD = 100  # s a busy or calm Mac must last before anything is paused or resumed (two polls)
+PRESS_GAP = 300   # s without a look (the Mac slept) starts the count again
+STOP_GAP = 30     # s between two sessions ended at critical memory, so macOS can take the memory back first
+PARK_MIN = 300    # s a session ended for memory waits before it may start again
+CPU_MIN = 25      # % CPU (of one core) below which freezing a session wouldn't help the CPU
+PARK_ASK = "Dev Notch stopped this session because the Mac was nearly out of memory. A command that was running then was cut off. Check the state of your work and go on from where you were."
+
+
+def own_tree(it, ps):
+    """The job's processes, or [] when its pid is gone or now belongs to something else."""
+    return notchdb.tree(it["pid"], ps) if it.get("pid") in ps and it.get("sid") and it["sid"] in ps[it["pid"]][3] else []
+
+
+def send(pids, sig):
+    for p in pids:
+        try:
+            os.kill(p, sig)
+        except OSError:
+            pass
+
+
+def freeze(it, why):
+    for _ in range(2):  # again for what it started meanwhile
+        t = own_tree(it, notchdb.procs())
+        send(t, signal.SIGSTOP)
+    if t:
+        it["paused"] = {"at": int(time.time()), "why": why}
+        log(f"{it['label']}: paused ({why})")
+    return bool(t)
+
+
+def thaw(it):
+    send(reversed(own_tree(it, notchdb.procs())), signal.SIGCONT)
+    p = it.pop("paused", None)
+    if p:
+        it["held"] = it.get("held", 0) + int(time.time()) - p["at"]  # queued_at() leaves it out of a fix round's age
+        log(f"{it['label']}: resumed after {(int(time.time()) - p['at']) // 60} min")
+
+
+def end_session(it):
+    """End a session and what it started, frozen or not. True when nothing of it is left."""
+    t = own_tree(it, notchdb.procs())
+    send(t, signal.SIGTERM)
+    send(reversed(t), signal.SIGCONT)
+    for i in range(25):
+        left = [p for p in t if p in notchdb.procs()]
+        if not left:
+            return bool(t)
+        if i == 20:
+            send(left, signal.SIGKILL)
+        time.sleep(0.25)
+    return False
+
+
+def park(q, it):
+    """Critical memory: end the session and put it first in the queue, to go on with its own conversation."""
+    if not end_session(it):
+        return False
+    it.pop("paused", None)
+    for k in ("started", "pid", "held"):
+        it.pop(k, None)
+    if any((HOME / ".claude/projects").glob(f"*/{it['sid']}.jsonl")):  # else it ended before its first message: it starts over
+        it.update(resume=it["sid"], ask=PARK_ASK)
+    it["parked"] = int(time.time())
+    q["items"].remove(it)
+    q["items"].insert(0, it)
+    log(f"{it['label']}: stopped, memory was critical; it goes on when there's room")
+    return True
+
+
+def relieve(q, now, level, load, cpus):
+    """One look at the Mac: pause, stop or resume at most one background session. Only Dev Notch's own (they have a pid)."""
+    state = "critical" if level >= 4 else "busy" if level >= 2 or load > cpus * 0.9 else "calm" if load < cpus * 0.6 else "between"
+    p = q.get("press") or {}
+    if p.get("state") != state or now - p.get("seen", 0) > PRESS_GAP:
+        p = {"state": state, "at": now, "ended": p.get("ended", 0)}
+    p["seen"] = now
+    q["press"] = p
+    run = sorted((i for i in q["items"] if i.get("started") and i.get("pid")), key=lambda i: i["started"])
+    active, frozen = [i for i in run if not i.get("paused")], [i for i in run if (i.get("paused") or {}).get("why") not in (None, "you")]
+    held = now - p["at"] >= PRESS_HOLD
+    if state == "critical":
+        if now - p["ended"] >= STOP_GAP and any(park(q, i) for i in frozen[::-1] + active[::-1]):  # any() stops at the first
+            p["ended"] = int(time.time())
+    elif frozen and (not active or (state == "calm" and held)):  # with nothing else running, one goes on however busy the Mac is
+        thaw(frozen[0])
+        p["at"] = now
+    elif state == "busy" and held and len(active) > 1:
+        ps = notchdb.procs() if level < 2 else {}
+        for i in active[::-1]:
+            if i.get("keep") or (level < 2 and sum(ps[x][1] for x in own_tree(i, ps)) < CPU_MIN):
+                continue
+            if freeze(i, "memory is high" if level >= 2 else "the CPU is busy"):
+                p["at"] = now
+                break
+
+
+def hand_pause(qid, on):
+    """The Pause and Resume buttons. A session you paused waits for you; one you resumed isn't frozen again by load."""
+    def step(q):
+        it = next((i for i in q["items"] if i["id"] == qid and i.get("started") and i.get("pid")), None)
+        if not it:
+            return {"error": "that session isn't running"}
+        if on and not it.get("paused"):
+            return {"ok": True} if freeze(it, "you") else {"error": "that session isn't running"}
+        if not on and it.get("paused"):
+            it["keep"] = True
+            thaw(it)
+        return {"ok": True}
+    return qmut(step)
+
+
 def drain():
-    """Free the slots of finished jobs, then start queued ones in order while they fit."""
+    """Free the slots of finished jobs, pause or resume for the Mac's load, then start queued ones in order while they fit."""
     now, live, started = int(time.time()), live_sessions(), []
 
     ended = []
@@ -1502,9 +1620,16 @@ def drain():
                 ended.append(dict(it))
                 q["done"].append({**it, "ended": now, "state": "finished" if it.get("sid") or it.get("pid") else "not started"})
         del q["done"][:-100]
+        relieve(q, now, sysctl("kern.memorystatus_vm_pressure_level"), os.getloadavg()[0], os.cpu_count() or 4)
         used, cap, q["note"] = sum(WEIGHT.get(i["kind"], 1) for i in q["items"] if i.get("started")), slots(), None
         for it in [i for i in q["items"] if not i.get("started")]:
             w = WEIGHT.get(it["kind"], 1)
+            if any((i.get("paused") or {}).get("why") not in (None, "you") for i in q["items"]):
+                q["note"] = "waiting: a paused session goes on first"
+                break
+            if it.get("parked") and now - it["parked"] < PARK_MIN:
+                q["note"] = "waiting: memory was full"
+                break
             if used and used + w > cap:  # first in, first out: a small job doesn't jump a big one
                 q["note"] = "waiting for a free slot"
                 break
@@ -1524,6 +1649,7 @@ def drain():
                 continue
             it["started"], used = now, used + w
             started.append(dict(it))
+            it.pop("parked", None)
         q["slots"], q["used"] = cap, used
 
     qmut(step)
@@ -1537,6 +1663,8 @@ def drain():
             except Exception as e:
                 log(f"#{it['short']} couldn't send the review-done notification: {e}")
     for it in started:
+        if it.get("parked"):  # it goes on: the card lists this session already
+            continue
         if it.get("short"):
             add_session(it["short"], it["session"], it["wt"], it["runner"], it.get("sid"), it["id"])
         notify(f"{it['label']}: Claude {'started' if it['runner'] == 'background' else 'is ready to start'}")
@@ -1579,7 +1707,8 @@ def queued_at(wt):
     """When the job for wt started (0 if still queued, None if it isn't in the queue): fix rounds count staleness from the start."""
     for it in qmut(lambda q: list(q["items"])):
         if it["wt"] == str(wt):
-            return it.get("started", 0)
+            p = it.get("paused")
+            return it["started"] + it.get("held", 0) + (int(time.time()) - p["at"] if p else 0) if it.get("started") else 0
     return None
 
 
@@ -2163,6 +2292,51 @@ def test_start_twice():
             STATE_DIR, english_title, sysctl = old
 
 
+def test_relieve():
+    """Load freezes the newest session and what it started, one at a time, never the last; calm resumes it; critical memory ends it and queues it first."""
+    global log
+    old, log = log, lambda m: None
+    ids = [str(uuid.uuid4()) for _ in range(2)]
+    ps = [subprocess.Popen(["/bin/sh", "-c", "sleep 60 & wait", s], start_new_session=True) for s in ids]
+    stat = lambda p: subprocess.run(["ps", "-o", "stat=", "-p", str(p)], capture_output=True, text=True).stdout.strip()[:1]
+    stopped = lambda k: [stat(p) == "T" for p in notchdb.tree(ps[k].pid, notchdb.procs())]
+    a, b = ({"id": str(k), "kind": "task", "label": "x", "wt": "/w", "runner": "background", "ask": "do", "pid": ps[k].pid, "sid": ids[k], "started": 10 + k} for k in range(2))
+    q, t = {"items": [a, b], "done": []}, 1_000_000
+    try:
+        time.sleep(0.5)
+        relieve(q, t, 2, 0, 10)
+        assert "paused" not in b  # one look isn't enough
+        relieve(q, t + 400, 2, 0, 10)
+        assert "paused" not in b  # nor is one after the Mac slept
+        relieve(q, t + 520, 1, 99, 10)
+        assert "paused" not in b  # a busy CPU these two don't cause
+        relieve(q, t + 520, 2, 0, 10)
+        assert b["paused"]["why"] == "memory is high" and "paused" not in a and stopped(1) == [True, True] and stopped(0) == [False, False]
+        relieve(q, t + 700, 2, 0, 10)
+        assert "paused" not in a  # the last one keeps running
+        relieve(q, t + 710, 1, 7, 10)
+        relieve(q, t + 830, 1, 7, 10)
+        assert "paused" in b  # not busy, not calm: nothing changes
+        relieve(q, t + 840, 1, 1, 10)
+        relieve(q, t + 960, 1, 1, 10)
+        assert "paused" not in b and stopped(1) == [False, False]
+        assert freeze(b, "you")
+        relieve(q, t + 1200, 1, 1, 10)
+        assert "paused" in b  # paused by hand: waits for you
+        b["paused"]["why"] = "memory is high"
+        relieve(q, t + 1210, 4, 0, 10)
+        assert q["items"][0] is b and b["parked"] and "started" not in b and "pid" not in b and b["ask"] == "do" and not stopped(1)
+        relieve(q, t + 1211, 4, 0, 10)
+        assert a.get("started")  # one at a time
+        assert not own_tree({"pid": ps[0].pid, "sid": "another"}, notchdb.procs())  # a reused pid is never signalled
+        assert end_session(a) and not stopped(0)
+    finally:
+        log = old
+        for p in ps:
+            send(notchdb.tree(p.pid, notchdb.procs()), signal.SIGKILL)
+            p.wait()
+
+
 def test_team():
     assert checks_of([]) == "ok" and checks_of([{"status": "IN_PROGRESS"}]) == "pending" and checks_of([{"status": "COMPLETED", "conclusion": "FAILURE"}]) == "failed"
     assert checks_of([{"state": "SUCCESS"}]) == "ok" and ts("2026-12-15T10:00:00.000Z") == 1797328800 and ts(None) == 0
@@ -2209,6 +2383,7 @@ def test():
     test_taken()
     test_no_pr_needed()
     test_team()
+    test_relieve()
     test_purge()
     test_cna()
     test_start_twice()
@@ -2360,6 +2535,8 @@ if __name__ == "__main__":
         elif "--queue" in sys.argv:
             drain()
             print(json.dumps(qmut(lambda q: q), ensure_ascii=False))  # all of done (it keeps 100): the Sentry tab links older fixes
+        elif "pause" in a or "resume" in a:
+            print(json.dumps(hand_pause(a.get("pause") or a["resume"], "pause" in a)))
         elif "dequeue" in a:
             print(json.dumps(dequeue(a["dequeue"])))
         elif "--poll" in sys.argv:

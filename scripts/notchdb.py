@@ -35,7 +35,7 @@ import uuid
 from pathlib import Path
 
 STATE = Path.home() / "Library/Application Support/dev-notch"
-USAGE_COLS = ("at", "src", "what", "ref", "model", "sid", "input", "output", "cache_read", "cache_write", "cost", "ms", "turns", "ok")
+USAGE_COLS = ("at", "src", "what", "ref", "model", "sid", "input", "output", "cache_read", "cache_write", "cost", "ms", "turns", "ok", "lines", "commits")
 STAMP = "notes.stamp"  # touched on each notification: the panel stats it instead of opening the database every 5 s
 STAMP_RE = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d(?::\d\d)?) ")
 # What the database keeps (Enes's ask, Dec 2026: ids and references, never whole conversations or secrets)
@@ -60,7 +60,7 @@ def db(at=None):
     c.execute("PRAGMA journal_mode=WAL")
     c.executescript("""
       CREATE TABLE IF NOT EXISTS claude_usage (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, src TEXT NOT NULL, what TEXT, ref TEXT, model TEXT,
-        sid TEXT, input INTEGER, output INTEGER, cache_read INTEGER, cache_write INTEGER, cost REAL, ms INTEGER, turns INTEGER, ok INTEGER);
+        sid TEXT, input INTEGER, output INTEGER, cache_read INTEGER, cache_write INTEGER, cost REAL, ms INTEGER, turns INTEGER, ok INTEGER, lines INTEGER, commits INTEGER);
       CREATE INDEX IF NOT EXISTS claude_usage_at ON claude_usage(at);
       CREATE TABLE IF NOT EXISTS notifications (id TEXT PRIMARY KEY, at INTEGER NOT NULL, src TEXT, text TEXT, go TEXT, link TEXT);
       CREATE INDEX IF NOT EXISTS notifications_at ON notifications(at);
@@ -74,13 +74,20 @@ def db(at=None):
       CREATE TABLE IF NOT EXISTS cards (short TEXT PRIMARY KEY, data TEXT NOT NULL, at INTEGER);
       CREATE TABLE IF NOT EXISTS queue (id TEXT PRIMARY KEY, done INTEGER NOT NULL, pos INTEGER NOT NULL, data TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT);""")
+    have = {x[1] for x in c.execute("PRAGMA table_info(claude_usage)")}
+    for col in {"lines", "commits"} - have:  # databases from before Dec 16, 2026
+        try:
+            c.execute(f"ALTER TABLE claude_usage ADD COLUMN {col} INTEGER")
+        except sqlite3.OperationalError as e:
+            if "duplicate column" not in str(e):  # another job added it first
+                raise
     return c
 
 
 # --- Claude usage ---------------------------------------------------------------------------------------------------------------
 
-def usage_row(src, what, out, ref=""):
-    """One claude -p JSON result -> a row. Text output (no JSON) still counts as a call, with no tokens."""
+def usage_row(src, what, out, ref="", size=None):
+    """One claude -p JSON result -> a row. Text output (no JSON) still counts as a call, with no tokens. size: (lines, commits) it was about."""
     try:
         d = json.loads(out) if isinstance(out, str) else out
         d = d if isinstance(d, dict) else {}
@@ -92,23 +99,23 @@ def usage_row(src, what, out, ref=""):
             "input": u.get("input_tokens", 0), "output": u.get("output_tokens", 0),
             "cache_read": u.get("cache_read_input_tokens", 0), "cache_write": u.get("cache_creation_input_tokens", 0),
             "cost": d.get("total_cost_usd", 0), "ms": d.get("duration_ms"), "turns": d.get("num_turns"),
-            "ok": 0 if d.get("is_error") or not d else 1}
+            "ok": 0 if d.get("is_error") or not d else 1, **dict(zip(("lines", "commits"), size or (None, None)))}
 
 
-def add(src, what, out, ref=""):
-    r = usage_row(src, what, out, ref)
+def add(src, what, out, ref="", size=None):
+    r = usage_row(src, what, out, ref, size)
     with db() as c:
         c.execute(f"INSERT INTO claude_usage ({','.join(USAGE_COLS)}) VALUES ({','.join('?' * len(USAGE_COLS))})", [r[k] for k in USAGE_COLS])
     return r
 
 
-def usage(src, what, out="", ref="", log_file=None):
+def usage(src, what, out="", ref="", log_file=None, size=None):
     """What the scripts call after each Claude call; never fails the caller. log_file: a session log whose last JSON line is the result."""
     try:
         if log_file:
             p = Path(log_file)
             out = next((x for x in reversed(p.read_text(errors="replace").splitlines()) if x.startswith("{")), "") if p.is_file() else ""
-        add(src, what, out or "", ref)
+        add(src, what, out or "", ref, size)
     except Exception as e:  # the log is never worth a failed job
         print(f"usage log failed: {e}", file=sys.__stderr__)
 
@@ -387,6 +394,28 @@ def save_state(st, kind):
     return {k: v for k, v in st.items() if k not in ("log", "_logk")}
 
 
+# --- processes: what a Claude session and everything it started use (card-flow's pausing, claude-sessions' CPU and Memory) -------
+
+def procs():
+    """pid -> (ppid, CPU %, memory in KB, command) of every process; zombies are left out."""
+    out = {}
+    for line in subprocess.run(["ps", "-axo", "pid=,ppid=,%cpu=,rss=,stat=,command="], capture_output=True, text=True, errors="replace", env={**os.environ, "LC_ALL": "C"}).stdout.splitlines():
+        p = line.split(None, 5)
+        if len(p) == 6 and not p[4].startswith("Z"):
+            out[int(p[0])] = (int(p[1]), float(p[2]), int(p[3]), p[5])
+    return out
+
+
+def tree(pid, ps):
+    """pid and everything under it, parents first. Claude gives each command its own process group, so groups don't find them."""
+    kids, out = {}, [pid] if pid in ps else []
+    for p, x in ps.items():
+        kids.setdefault(x[0], []).append(p)
+    for p in out:
+        out += kids.get(p, [])
+    return out
+
+
 # --- card-flow's cards and launch queue (were cards.json and queue.json until Dec 2026) -------------------------------------------
 # card-flow keeps its shape: load() gives {short: card}, qmut() a {items, done, note, slots, used} dict; saving writes only the rows
 # that changed, in one transaction, so a crash can't leave an empty file behind. card-flow's own file locks still order the writers.
@@ -408,7 +437,7 @@ def cards_save(s, at=None):
                 c.execute("INSERT OR REPLACE INTO cards (short, data, at) VALUES (?, ?, ?)", (k, d, int(time.time())))
 
 
-QUEUE_META = ("note", "slots", "used")
+QUEUE_META = ("note", "slots", "used", "press")
 ASK_KEEP = 400  # a finished job keeps its prompt only when it's the short skill line; resume prompts carry people's Slack answers
 
 
@@ -499,6 +528,9 @@ def test():
     import tempfile
     d = Path(tempfile.mkdtemp())
     os.environ["DEV_NOTCH_DB"] = str(d / "t.db")
+    with sqlite3.connect(os.environ["DEV_NOTCH_DB"]) as c:  # an older database gets the new columns
+        c.execute("CREATE TABLE claude_usage (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, src TEXT NOT NULL, what TEXT, ref TEXT, model TEXT, "
+                  "sid TEXT, input INTEGER, output INTEGER, cache_read INTEGER, cache_write INTEGER, cost REAL, ms INTEGER, turns INTEGER, ok INTEGER)")
     out = {"type": "result", "is_error": False, "duration_ms": 1200, "num_turns": 1, "session_id": "s1", "total_cost_usd": 0.012,
            "usage": {"input_tokens": 10, "output_tokens": 20, "cache_read_input_tokens": 300, "cache_creation_input_tokens": 5},
            "modelUsage": {"claude-sonnet-5-5": {}}}
@@ -510,6 +542,7 @@ def test():
     s = summary()
     assert s["calls"] == 3 and s["cost"] == 0.024 and len(s["today"]) == 3 and summary(1)["calls"] == 3
     assert [x["src"] for x in recent()][-1] == "assistant" and len(recent(src="assistant")) == 1
+    assert add("sized", "x", json.dumps(out), size=(120, 3))["lines"] == 120 and recent(src="sized")[0]["commits"] == 3
     # notifications
     note_add("tasks", "#abc done", "cards:abc")
     n = notes()

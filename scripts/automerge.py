@@ -1,7 +1,7 @@
 #!/usr/bin/env -S python3 -I
 """Your GitHub automations (Enes's pick C, Dec 2026, design/github-options.html): rules that request reviewers, label PRs by type,
 update branches that fell behind and merge PRs that meet their conditions, and release PRs per repo. Everything runs as a script
-(gh and Trello, free); Claude is the last resort, only for --release-review, which you press (or switch on per repo).
+(gh and Trello, free); Claude runs only when you press it: --release-claude, --release-review and --pr-review.
 
   (no flag)      the automerge job: for each rule that is on, merge every PR that meets all of its conditions
   --now          the job run, but every automation that is on checks now, whatever its schedule (Check now)
@@ -12,10 +12,10 @@ update branches that fell behind and merge PRs that meet their conditions, and r
   --pulls                     every open PR in your account's and organisations' repos, with review and check state (the Pull requests pane)
   --pr-review REPO N          the same Claude review as a release's, for any PR (the PR sheet's Review with Claude), posted on the PR as comments on its lines
   --pr-post REPO N            posts that PR's saved Claude notes on it as a comment review
-  --release-open REPO [BUMP]  opens the release PR, or updates the open one's title and summary (script, no Claude); BUMP patch|minor|major
-  --release-claude REPO [BUMP] the same with Claude and the release-pr skill: it reads the diffs and writes one line per task (about $0.50)
+  --release-write REPO N TITLE BODY  opens the release PR with your own title and text (N 0), or saves them on the open one N (no Claude)
+  --release-claude REPO [BUMP] the same with Claude and the release-pr skill: it reads the diffs and writes one line per task (about $0.16)
   --release-merge REPO N      merges release PR N once its checks pass (the panel's two-press Merge; it deploys production)
-  --release-review REPO N     the last resort: one tool-less Claude call reads the release PR's diff (about $0.40, capped)
+  --release-review REPO N     the last resort: one tool-less Claude call reads the release PR's diff (about $0.03 plus $0.15 per 1,000 lines, capped)
   --whoami [--fresh]          your GitHub identity (the account, Enes's pick Dec 2026): login, id, name, avatar, orgs (the team); cached a day
   --test         self-check
 
@@ -263,8 +263,9 @@ def pulls():
         if not d["pageInfo"]["hasNextPage"]:
             break
         cur = d["pageInfo"]["endCursor"]
-    rv = reviews()
+    rv, ratio = reviews(), cost_ratio("release-review")
     for x in out:
+        x["est"] = estimate("release-review", x["add"] + x["del"], ratio=ratio)
         r = rv.get(f"{x['repo']}#{x['n']}")
         x["claude"] = r and {"verdict": r["verdict"], "notes": r["notes"], "at": r["at"], "cut": r.get("cut"), "sha": r.get("sha"),
                              "old": r.get("sha") != x["sha"], "posted": r.get("posted")}
@@ -426,7 +427,7 @@ TEAM_RELEASE_TOOLS = ["Read", "Write", "Bash(mktemp:*)", "Bash(git fetch:*)", "B
 
 
 def release_command():
-    """config.json release_command: a slash command taking "<repo name> <bump>" that Write with Claude runs instead of the bundled skill."""
+    """config.json release_command: a slash command taking "<repo name> <bump>" that --release-claude runs instead of the bundled skill."""
     try:
         c = (json.loads((STATE_DIR / "config.json").read_text()).get("release_command") or "").strip()
     except (OSError, ValueError):
@@ -497,7 +498,7 @@ def next_version(v, bump="patch"):
     return {"major": f"{v[0] + 1}.0.0", "minor": f"{v[0]}.{v[1] + 1}.0"}.get(bump, f"{v[0]}.{v[1]}.{v[2] + 1}")
 
 
-def summary(rel, prs, version):
+def summary(prs):
     """The release PR's body in the release-pr skill's format, from PR titles alone: one line per task, grouped by type."""
     tasks = {}
     for x in reversed(prs):  # oldest first
@@ -515,7 +516,35 @@ def summary(rel, prs, version):
     return "\n\n".join(out)
 
 
-def release_state(rel, bump="patch"):
+# What a call costs, in dollars: start, per changed line, per commit. Fitted to the first logged runs (Dec 2026: a release PR of 366 lines and
+# 12 commits $0.16, one of 2,475 and 83 $0.18; a review of 163 lines $0.05, of 1,114 $0.20), then corrected by your own later runs.
+COST_FIT = {"release-pr": (0.157, 0.000002, 0.0002), "release-review": (0.03, 0.00015, 0)}
+
+
+def cost_fit(src, lines, commits):
+    start, line, commit = COST_FIT[src]
+    return start + line * lines + commit * commits
+
+
+def cost_ratio(src):
+    """The middle of your last 9 runs' real cost against the fit; 1 until a run with its size is logged."""
+    with notchdb.db() as c:
+        r = sorted(cost / cost_fit(src, lines, commits or 0) for cost, lines, commits in c.execute(
+            "SELECT cost, lines, commits FROM claude_usage WHERE src = ? AND ok = 1 AND cost > 0 AND lines IS NOT NULL ORDER BY id DESC LIMIT 9", (src,)))
+    return r[len(r) // 2] if r else 1
+
+
+def estimate(src, lines, commits=0, ratio=None):
+    most = {"release-pr": RELEASE_BUDGET, "release-review": REVIEW_BUDGET}[src]
+    return round(min(most, cost_fit(src, lines, commits) * (cost_ratio(src) if ratio is None else ratio)), 2)
+
+
+def ahead(rel):
+    """How many commits the release carries. Page 2 leaves out the file list, which can be megabytes."""
+    return int(gh("api", f"repos/{rel['repo']}/compare/{rel['base']}...{rel['head']}?per_page=1&page=2", "--jq", ".total_commits"))
+
+
+def release_state(rel):
     """Free: the last release, the PRs merged into the head branch since, the next version and the open release PR."""
     repo = rel["repo"]
     merged = json.loads(gh("pr", "list", "--repo", repo, "--state", "merged", "--base", rel["base"], "--limit", "100", "--json", "number,title,headRefName,mergedAt"))
@@ -527,29 +556,32 @@ def release_state(rel, bump="patch"):
     opened = json.loads(gh("pr", "list", "--repo", repo, "--state", "open", "--base", rel["base"], "--head", rel["head"], "--json",
                            "number,title,url,isDraft,reviewDecision,mergeable,statusCheckRollup,headRefOid,additions,deletions"))
     o = opened[0] if opened else None
-    return {**rel, "last": last and {"n": last["number"], "title": last["title"], "at": last["mergedAt"]}, "next": next_version(ver, bump), "prs": prs,
-            "lines": o["additions"] + o["deletions"] if o else lines,
+    if o:
+        lines = o["additions"] + o["deletions"]
+    commits = ahead(rel)
+    nexts = {b: next_version(ver, b) for b in ("patch", "minor", "major")}
+    return {**rel, "last": last and {"n": last["number"], "title": last["title"], "at": last["mergedAt"]}, "next": nexts, "prs": prs,
+            "draft": summary(prs), "lines": lines, "commits": commits,
+            "est": {"claude": estimate("release-pr", lines, commits), "review": estimate("release-review", lines)},
             "open": o and {"n": o["number"], "title": o["title"], "url": o["url"], "draft": o["isDraft"], "review": o.get("reviewDecision") or "",
                            "mergeable": o.get("mergeable"), "checks": checks_state(o.get("statusCheckRollup")), "sha": o.get("headRefOid")},
             "claude": review_of(repo, o["number"], o.get("headRefOid")) if o else None}
 
 
-def release_open(repo, bump=None):
-    rel = release_of(repo)
-    st = release_state(rel, bump or "patch")
-    om = st["open"] and VERSION.match(st["open"]["title"])
-    version = ".".join(om.groups()[1:]) if om and not bump else st["next"]  # an open PR keeps its version unless a bump is asked
-    if not re.fullmatch(r"\d+\.\d+\.\d+", version):
-        raise RuntimeError(f"bad version {version}")
-    if not st["prs"] and not st["open"]:
-        raise RuntimeError(f"nothing to release: no PRs merged into {rel['head']} since the last release")
-    title, body = f"{rel['prefix']}{version}", summary(rel, st["prs"], version)
-    if st["open"]:
-        gh("pr", "edit", str(st["open"]["n"]), "--repo", repo, "--title", title, "--body", body)
-        log(f"{repo}#{st['open']['n']} release PR updated: {title}, {len(st['prs'])} PRs")
-        return {"ok": True, "n": st["open"]["n"], "url": st["open"]["url"], "title": title, "updated": True}
+def release_write(repo, n, title, body):
+    """Opens the release PR with the title and text you wrote in the panel (n 0), or saves them on the open one."""
+    rel, title = release_of(repo), title.strip()
+    if not VERSION.match(title):  # the next release's version is read from this title
+        raise RuntimeError("the title must end in a version, like 1.2.3")
+    if n:
+        pr = json.loads(gh("pr", "view", str(n), "--repo", repo, "--json", "baseRefName,headRefName,state,url"))
+        if (pr["baseRefName"], pr["headRefName"], pr["state"]) != (rel["base"], rel["head"], "OPEN"):
+            raise RuntimeError(f"#{n} isn't the open release PR {rel['base']} ← {rel['head']}")
+        gh("pr", "edit", str(n), "--repo", repo, "--title", title, "--body", body)
+        log(f"{repo}#{n} release PR edited: {title}")
+        return {"ok": True, "url": pr["url"], "title": title, "updated": True}
     url = gh("pr", "create", "--repo", repo, "--base", rel["base"], "--head", rel["head"], "--title", title, "--body", body, "--assignee", "@me").strip().splitlines()[-1]
-    log(f"{repo} release PR opened: {title}, {len(st['prs'])} PRs ({url})")
+    log(f"{repo} release PR opened: {title} ({url})")
     return {"ok": True, "url": url, "title": title}
 
 
@@ -574,7 +606,7 @@ def release_claude(repo, bump="patch"):
     rel = release_of(repo)
     if bump not in ("patch", "minor", "major"):
         raise RuntimeError("bump is patch, minor or major")
-    cf = card_flow()
+    cf, st = card_flow(), release_state(rel)  # its size goes in the log with the cost, for the next estimate
     tmp = tempfile.mkdtemp(prefix="release-pr-")
     try:
         team = release_command()
@@ -595,7 +627,7 @@ def release_claude(repo, bump="patch"):
         if r.returncode != 0 and not r.stdout.strip().startswith("{"):
             raise RuntimeError(f"claude failed: {(r.stderr or r.stdout).strip()[-300:]}")
         raw = r.stdout
-        notchdb.usage("release-pr", f"release PR {repo}", raw, repo)
+        notchdb.usage("release-pr", f"release PR {repo}", raw, repo, size=(st["lines"], st["commits"]))
         out = json.loads(raw)
         if out.get("is_error"):
             raise RuntimeError((out.get("result") or "Claude stopped")[-300:])
@@ -701,7 +733,7 @@ def release_review(repo, n, post=False):
     the notes go on the PR's lines as a comment review (never an approval); a release's review stays here."""
     if not REPO.match(repo):
         raise RuntimeError("bad repo")
-    pr = json.loads(gh("pr", "view", str(n), "--repo", repo, "--json", "title,headRefOid,body"))
+    pr = json.loads(gh("pr", "view", str(n), "--repo", repo, "--json", "title,headRefOid,body,additions,deletions"))
     diff = gh("pr", "diff", str(n), "--repo", repo)
     if not diff.strip():
         raise RuntimeError(f"#{n} has no changes to review")
@@ -709,7 +741,8 @@ def release_review(repo, n, post=False):
     text, refs = number_diff(diff[:DIFF_MAX])
     prompt = (f"{REVIEW_RUBRIC}\n\nPR: {pr['title']}\n\nDescription:\n{(pr.get('body') or '')[:4000]}\n\n"
               f"Diff{' (cut short: the first ' + str(DIFF_MAX) + ' characters)' if cut else ''}:\n{text}")
-    out = card_flow().ask_claude(prompt, REVIEW_SCHEMA, timeout=900, what=f"review #{n}", src="release-review", budget=REVIEW_BUDGET, ref=f"{repo}#{n}")
+    out = card_flow().ask_claude(prompt, REVIEW_SCHEMA, timeout=900, what=f"review #{n}", src="release-review", budget=REVIEW_BUDGET, ref=f"{repo}#{n}",
+                                 size=(pr["additions"] + pr["deletions"], None))
     rec = {"n": n, "sha": pr["headRefOid"], "at": int(time.time()), "verdict": out.get("verdict", "notes"), "notes": [place(x, refs) for x in (out.get("notes") or [])[:50]], "cut": cut}
     try:
         st = json.loads(LAST.read_text())
@@ -790,22 +823,41 @@ def test():
     assert can_delete(rl, pr, []) and not can_delete({**rl, "delete": False}, pr, []) and not can_delete(rl, {**pr, "isCrossRepository": True}, [])
     assert not can_delete(rl, {**pr, "headRefName": "main"}, []) and not can_delete({**rl, "base": "test"}, {**pr, "headRefName": "test"}, [])
     assert not can_delete(rl, {**pr, "headRefName": "rc"}, [{"repo": "o/r", "base": "main", "head": "rc"}]) and can_delete(rl, {**pr, "headRefName": "rc"}, [{"repo": "x/y", "head": "rc"}])
-    rel = {"prefix": "Web v", "head": "test"}
-    body = summary(rel, [{"number": 6, "title": "fix: #ab12CD34 Guard the grid"}, {"number": 5, "title": "Bump next from 1 to 2"}, {"number": 4, "title": "fix(x): tidy"},
-                         {"number": 3, "title": "feat: #ab12CD34 Add the grid"}], "1.2.4")
+    body = summary([{"number": 6, "title": "fix: #ab12CD34 Guard the grid"}, {"number": 5, "title": "Bump next from 1 to 2"}, {"number": 4, "title": "fix(x): tidy"},
+                         {"number": 3, "title": "feat: #ab12CD34 Add the grid"}])
     assert body == "## Summary\n\n### feat:\n- **#ab12CD34** Add the grid (#3, #6)\n\n### fix:\n- Tidy (#4)\n\n### dependencies:\n- Bump next from 1 to 2 (#5)", body
     assert next_version((8, 26, 15)) == "8.26.16" and next_version((8, 26, 15), "minor") == "8.27.0" and next_version((8, 26, 15), "major") == "9.0.0" and VERSION.match("Acme v8.26.15").group(1) == "Acme v"
     def fake(*a):
+        if a[0] == "api":
+            return "4\n"
+        if a[1] in ("view", "edit", "create"):
+            fake.calls.append(a)
+            return json.dumps({"baseRefName": "main", "headRefName": "test", "state": "OPEN", "url": "u"}) if a[1] == "view" else "https://x/pull/9\n"
         one = {"number": 7, "title": "fix: x", "headRefName": "test", "mergedAt": "2026-01-01T00:00:00Z", "additions": 30, "deletions": 12}
         return json.dumps([] if "open" in a and not fake.opened else [{**one, "url": "u", "isDraft": False, "headRefOid": "s", "additions": 100, "deletions": 5}] if "open" in a else [one])
+    global release_of
+    real_of, release_of, fake.calls = release_of, lambda r: {"repo": r, "base": "main", "head": "test", "prefix": "R v"}, []
     real, gh, fake.opened = gh, fake, False
     try:
         st = release_state({"repo": "o/r", "base": "main", "head": "test", "prefix": "R v"})
+        assert st["commits"] == 4 and st["next"]["minor"] == "1.0.0" and "X (#7)" in st["draft"] and st["est"] == {"claude": 0.16, "review": 0.04}
         assert st["lines"] == 42 and st["prs"] == [{"number": 7, "title": "fix: x", "headRefName": "test", "mergedAt": "2026-01-01T00:00:00Z"}]
         fake.opened = True
         assert release_state({"repo": "o/r", "base": "main", "head": "test", "prefix": "R v"})["lines"] == 105  # the open release PR's own count
+        assert release_write("o/r", 7, " R v1.2.3 ", "b")["updated"] and fake.calls[-1][-4:] == ("--title", "R v1.2.3", "--body", "b")
+        assert release_write("o/r", 0, "R v1.2.3", "b")["url"].endswith("/9") and fake.calls[-1][1] == "create"
+        n = len(fake.calls)
+        try:
+            release_write("o/r", 0, "R v", "b")
+            raise AssertionError("a title without a version was accepted")
+        except RuntimeError:
+            assert len(fake.calls) == n
+        # the estimate follows your runs, skips ones without a size and stops at the budget
+        for cost, size in ((0.09, (200, None)), (0.12, (200, None)), (0.5, None)):
+            notchdb.add("release-review", "t", {"total_cost_usd": cost}, size=size)
+        assert estimate("release-review", 200) == 0.12 and estimate("release-review", 90000) == REVIEW_BUDGET
     finally:
-        gh = real
+        gh, release_of = real, real_of
     global release_learn
     real_l, real_g = release_learn, gh
     gh = lambda *a: "o/rel\t2999-01-01T00:00:00Z\no/none\t2999-01-01T00:00:00Z\no/old\t2000-01-01T00:00:00Z\n"
@@ -862,9 +914,9 @@ if __name__ == "__main__":
                     out = list(ex.map(release_state, releases()))
             elif "--release-learn" in a:
                 out = release_learn(a[a.index("--release-learn") + 1])
-            elif "--release-open" in a:
-                i = a.index("--release-open")
-                out = release_open(a[i + 1], a[i + 2] if len(a) > i + 2 else None)
+            elif "--release-write" in a:
+                i = a.index("--release-write")
+                out = release_write(a[i + 1], int(a[i + 2]), a[i + 3], a[i + 4])
             elif "--release-claude" in a:
                 i = a.index("--release-claude")
                 out = release_claude(a[i + 1], a[i + 2] if len(a) > i + 2 else "patch")

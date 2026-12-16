@@ -7,11 +7,13 @@ are left out) for the last 5 hours and 7 days, and for the usage graphs: per day
 writes), per folder and per model for 7 days, and per hour for today. --test runs a self-check.
 
 The session list holds only what Dev Notch started (card-flow's launch queue in dev-notch.db: queued, started and finished jobs, each
-matched to the first session in its folder after it started) and any other session running now, each with a status.
+matched to the first session in its folder after it started) and any other session running now, each with a status. Open ones carry
+the CPU and memory of the session and everything it started; `mac` is the load card-flow pauses sessions by.
 """
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 from datetime import datetime, timezone
@@ -42,6 +44,7 @@ def live_sessions(root):
         except (ValueError, OSError):
             continue
         if d.get("sessionId"):
+            d["pid"] = int(f.stem)
             out[d["sessionId"]] = d
     return out
 
@@ -112,12 +115,27 @@ def collect(root, now, queue=None):
                 born = mt
             info[p.stem] = {"dir": p.parent.name, "title": (title or "Untitled").strip()[:120], "cwd": cwd, "at": int(mt * 1000), "born": born}
     live = live_sessions(root)
+    ps = notchdb.procs()
     sessions = session_list(queue, info, live)
+    for s in sessions:
+        pid = s.pop("pid")
+        t = [ps[p] for p in notchdb.tree(pid, ps)] if pid and s["status"] not in ("queued", "finished", "failed") else []
+        if t:
+            s["cpu"], s["mem"] = round(sum(x[1] for x in t)), sum(x[2] for x in t) * 1024
     days = [datetime.fromtimestamp(midnight - i * 86400 + 3600).strftime("%Y-%m-%d") for i in range(13, -1, -1)]  # +1h: DST-safe
     use["days"] = [[d, *use["days"].get(d, [0, 0, 0])] for d in days]
     top = lambda m, k: [list(x) for x in sorted(m.items(), key=lambda x: -x[1])[:k]]
     use["projects"], use["models"] = top(use["projects"], 6), top(use["models"], 5)
-    return {"sessions": sessions, "usage": use, "running": sum(s["status"] == "working" for s in sessions)}
+    return {"sessions": sessions, "usage": use, "running": sum(s["status"] == "working" for s in sessions), "mac": mac()}
+
+
+def mac():
+    """The CPU's load, and memory: % in use and macOS's pressure level (1 normal, 2 high, 4 critical)."""
+    try:
+        free, level = map(int, subprocess.run(["sysctl", "-n", "kern.memorystatus_level", "kern.memorystatus_vm_pressure_level"], capture_output=True, text=True).stdout.split())
+    except ValueError:
+        free, level = 100, 1
+    return {"load": round(os.getloadavg()[0], 1), "cores": os.cpu_count() or 4, "mem": 100 - free, "level": level}
 
 
 def live_status(d):
@@ -148,18 +166,20 @@ def session_list(queue, info, live):
             sid = c[0][1] if c else None
         taken.add(sid)
         x, lv = info.get(sid) or {}, live.get(sid)
-        status = ("queued" if not it.get("started") else "working" if (lv and lv.get("status") == "busy") or (not it.get("ended") and alive(it.get("pid"))) else live_status(lv) if lv
+        pause = None if it.get("ended") else it.get("paused") or (it.get("parked") and {"at": it["parked"], "why": "memory was full"})  # parked: ended, first in the queue
+        status = ("paused" if pause else "queued" if not it.get("started") else "working" if (lv and lv.get("status") == "busy") or (not it.get("ended") and alive(it.get("pid"))) else live_status(lv) if lv
                   else "finished" if sid else it.get("state") or "ready")
         out.append({"id": sid, "qid": it["id"], "kind": it["kind"], "runner": it["runner"], "cwd": it["wt"], "title": it["label"],
                     "sub": x.get("title") if x.get("title") not in (it["label"], None) and not it.get("ask", "").startswith(x["title"][:40]) else None, "status": status, "at": int((it.get("started") or it["at"]) * 1000),
-                    "changed": x.get("at")})
+                    "changed": x.get("at"), "pid": (lv or {}).get("pid") or (not it.get("ended") and it.get("pid")) or None,
+                    **({"why": pause["why"], "at": pause["at"] * 1000, "parked": not it.get("started")} if pause else {})})
     out.reverse()
     for sid, d in live.items():
         if sid not in taken:
             x = info.get(sid) or {}
             out.insert(0, {"id": sid, "qid": None, "kind": "other", "runner": "app" if d.get("entrypoint") == "claude-desktop" else "terminal", "cwd": d.get("cwd") or x.get("cwd") or "",
                            "title": d.get("name") or x.get("title") or "Untitled", "sub": None, "status": "working" if d.get("status") == "busy" else live_status(d),
-                           "at": d.get("startedAt") or x.get("at"), "changed": x.get("at")})
+                           "at": d.get("startedAt") or x.get("at"), "changed": x.get("at"), "pid": d.get("pid")})
     return out
 
 
@@ -179,12 +199,16 @@ def test():
         (root / "sessions" / f"{os.getpid()}.json").write_text(json.dumps({"sessionId": "s2", "status": "busy", "cwd": "/y", "name": "Mine"}))
         (proj / "old.jsonl").write_text(json.dumps({"type": "custom-title", "customTitle": "Not ours"}) + "\n")  # not started by Dev Notch, not running
         q = root / "queue.json"
-        q.write_text(json.dumps({"items": [{"id": "q2", "kind": "sentry", "label": "Later", "wt": "/w", "runner": "app", "at": now}],
+        q.write_text(json.dumps({"items": [{"id": "q2", "kind": "sentry", "label": "Later", "wt": "/w", "runner": "app", "at": now},
+                                           {"id": "q3", "kind": "fix", "label": "Frozen", "wt": "/v", "runner": "app", "at": now - 50, "started": now - 50, "pid": os.getpid(), "paused": {"at": now - 9, "why": "you"}},
+                                           {"id": "q4", "kind": "fix", "label": "Ended", "wt": "/v", "runner": "app", "at": now - 40, "parked": now - 5}],
                                  "done": [{"id": "q1", "kind": "task", "label": "#abc task", "wt": "/w", "runner": "app", "at": now - 300, "started": now - 120},
                                           {"id": "q0", "kind": "review", "label": "#abc review", "wt": "/z", "runner": "app", "at": now - 900, "started": now - 900, "ended": now - 600, "pid": os.getpid(), "state": "finished"}]}))
         out = collect(root, now, q)
         got = [(s["id"], s["status"], s["kind"]) for s in out["sessions"]]
-        assert got[0] == ("s2", "working", "other") and ("s1", "finished", "task") in got and (None, "queued", "sentry") in got and (None, "finished", "review") in got and len(got) == 4, got  # q0: its pid was reused
+        assert got[0] == ("s2", "working", "other") and ("s1", "finished", "task") in got and (None, "queued", "sentry") in got and (None, "finished", "review") in got and len(got) == 6, got  # q0: its pid was reused
+        fz = {s["qid"]: s for s in out["sessions"] if s["status"] == "paused"}
+        assert fz["q3"]["why"] == "you" and fz["q3"]["mem"] > 0 and not fz["q3"]["parked"] and fz["q4"]["parked"] and "mem" not in fz["q4"], fz
         u = out["usage"]
         assert (u["h5"], u["d7"], u["m5"]) == (10 + 6, 10 + 5 + 6, 2), u  # "a" once, cache reads and >7 days left out
         assert len(u["days"]) == 14 and u["days"][-1][0] == datetime.fromtimestamp(now).strftime("%Y-%m-%d"), u["days"]

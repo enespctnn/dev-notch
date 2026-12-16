@@ -602,6 +602,18 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
 
 let supportDir = NSHomeDirectory() + "/Library/Application Support/dev-notch"
 try? FileManager.default.createDirectory(atPath: supportDir, withIntermediateDirectories: true)
+// Opened where it was downloaded, macOS runs a quarantined app from a random read-only path that is gone after it quits (App
+// Translocation), so the login item and every job would point at nothing. Moving it in Finder ends that.
+if Bundle.main.bundlePath.contains("/AppTranslocation/") {
+    _ = NSApplication.shared
+    NSApp.activate(ignoringOtherApps: true)
+    let a = NSAlert()
+    a.messageText = "Move Dev Notch to your Applications folder"
+    a.informativeText = "Drag Dev Notch there in Finder, then open it again. From where it is now, macOS would run it from a temporary place and its jobs would stop working."
+    a.addButton(withTitle: "Quit")
+    a.runModal()
+    exit(0)
+}
 // The download opens at login through its own LaunchAgent, written once on first launch (DevNotchLabel in Info.plist;
 // the dev build has none, since build.sh writes its plist). Settings' Open at login flips RunAtLoad in it.
 if let label = Bundle.main.object(forInfoDictionaryKey: "DevNotchLabel") as? String {

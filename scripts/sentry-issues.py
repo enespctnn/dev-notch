@@ -51,6 +51,7 @@ AUTOFIX = STATE / "sentry-autofix.json"  # issue id -> {at, short, queue, by}: e
 RANK_TOOLS = ("get_issue_details", "get_event_stacktrace", "get_issue_tag_values", "get_issue_breadcrumbs", "search_issue_events")
 RANK_BUDGET = "0.60"  # dollars a ranking may spend; the table-only ranking costs a few cents
 AUTOFIX_MAX = 2  # new sessions a run: each one builds and tests a fix later, so a flood of P1s waits for the next run
+CARD_FLOW = HOME / ".local/bin/card-flow.py"  # card-flow's own link (install_skill): no space in it, unlike the app's path
 CLAUDE = next((p for p in [shutil.which("claude"), str(HOME / ".local/bin/claude"), "/opt/homebrew/bin/claude", "/usr/local/bin/claude"]
                if p and os.access(p, os.X_OK)), "claude")
 
@@ -301,7 +302,7 @@ def autofix_prompt(c, i, event, unattended=True):
     extra = [c.get("list") and f' Trello list: {c["list"]}.', c.get("labels") and f' Labels: {", ".join(c["labels"])}.',
              c.get("untestable") and f' Untestable label: {c["untestable"]}.', c.get("lang") and f' Checklist language: {c["lang"]}.']
     return (f'Use the sentry-fix skill for Sentry issue {i["short"]} ({i["url"]}): "{i["title"]}".{" Unattended run." if unattended else ""} '
-            f'Repo: {os.path.expanduser(c["repo"])}. card-flow: {Path(__file__).resolve().parent / "card-flow.py"}.{"".join(x for x in extra if x)}\n\n'
+            f'Repo: {os.path.expanduser(c["repo"])}. card-flow: {CARD_FLOW if CARD_FLOW.exists() else Path(__file__).resolve().parent / "card-flow.py"}.{"".join(x for x in extra if x)}\n\n'
             f'{i["users"]} users, {i["events"]} events, first seen {time.strftime("%Y-%m-%d", time.gmtime(i["first"]))}, '
             f'last seen {time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(i["last"]))}.\nLatest event:\n{event}')
 
@@ -439,7 +440,7 @@ def test():
     assert auto_ps({"autofix": True, "autofix_p2": True}) == {"P1", "P2"} and auto_ps({"autofix": True, "autofix_p": ["P3"]}) == {"P3"} and auto_ps({}) == set()
     assert "Labels: Sentry, Backend." in autofix_prompt({"repo": "/r", "labels": ["Sentry", "Backend"]}, {**{"short": "W", "url": "u", "title": "T", "users": 1, "events": 1, "first": 0, "last": 0}}, b)
     assert mcp_state("  Status: ✔ Connected", 0) == "connected" and mcp_state("  Status: ! Needs authentication", 0) == "needs-auth"
-    free, mine, theirs = ({"id": n, "p": "P1", "auto": "P1", "assignee": a} for n, a in (("1", None), ("2", "Me"), ("3", "Meryem")))
+    free, mine, theirs = ({"id": n, "p": "P1", "auto": "P1", "assignee": a} for n, a in (("1", None), ("2", "Me"), ("3", "Dana")))
     assert autofix_takes(free, {"P1"}, {}, {"2"}) and autofix_takes(mine, {"P1"}, {}, {"2"}) and not autofix_takes(theirs, {"P1"}, {}, {"2"})
     assert not autofix_takes(free, {"P1"}, {"1": {}}, set()) and not autofix_takes(free, {"P2"}, {}, set())
     assert mcp_state('No MCP server found with name: "sentry"', 1) == "missing"

@@ -199,6 +199,7 @@ label.frow{cursor:pointer}label.frow input[type=checkbox]{width:15px;height:15px
 .cbl li{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:5px;cursor:pointer;font-size:12.5px;white-space:nowrap;overflow:hidden}.cbl li span{overflow:hidden;text-overflow:ellipsis}.cbl li small{margin-left:auto;color:var(--mute);font-size:11px;flex:none}
 .cbl li img,.mbi{width:18px;height:18px;object-fit:contain;flex:none}.mbi{vertical-align:-4px;margin-right:4px}.mbt{max-height:260px}
 .cbl li[aria-selected=true]{background:color-mix(in srgb,var(--acc,#0a84ff) 28%,transparent)}.cbl li:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}.cbl .cbh{color:var(--mute);font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;padding:5px 8px 2px;cursor:default}.cbl .cbn{color:var(--mute);cursor:default}
+.jset .frow{flex-wrap:nowrap}.jset .frow>.fc{width:auto;flex:none;display:flex;gap:10px;align-items:center}.view.setup>:not(#setup,[hidden]){display:none}#setup h3{margin:2px 0 4px;font-size:18px}#setup>.meta{margin:0 0 12px}
 .frow>.fc.wide{flex-basis:100%;width:auto}.frow>.fc.wide textarea{width:100%;min-height:72px;resize:vertical}
 .frow .icons{display:flex;flex-wrap:wrap;gap:4px}.fgrp>pre#log{margin:0;max-height:220px}
 /* schedule editor (Dec 2026 redesign) */
@@ -772,7 +773,7 @@ th .jlx span{top:8px;transform:translateX(-50%);font-size:10.5px}th .jlx .jnow{t
           <div id="sc-skills"></div>
           <div class="sline"><select id="sc-mode" class="fsel" aria-label="What Claude may do"><option value="read">Read only</option><option value="edit">Can edit files</option></select><select id="sc-model" class="fsel" aria-label="Model"><option value="opus">Opus</option><option value="sonnet">Sonnet</option></select><span style="flex:1"></span><button class="sm" type="button" id="sc-cancel">Cancel</button><button class="sm go">Create (runs daily 09:00; change it after)</button></div>
         </form>
-      <div class="jsum" id="jl-sum"></div><div class="fbar" id="jobs-bar"></div><div class="vlist" id="jobs"><div data-skel="Job|Timeline|a"></div></div><div class="jkey" id="jl-key"></div></section>
+      <div id="setup" hidden></div><div class="jsum" id="jl-sum"></div><div class="fbar" id="jobs-bar"></div><div class="vlist" id="jobs"><div data-skel="Job|Timeline|a"></div></div><div class="jkey" id="jl-key"></div></section>
     <section class="view" data-view="inbox"><div class="nsplit"><div class="nsrc" id="nt-src" role="listbox" aria-label="Sources"><div data-skel="opts:6"></div></div>
       <div class="nfeed"><div class="strip nlv" id="nt-lv"></div><div class="fbar" id="nt-bar"></div><div class="vlist" id="nt"><div data-skel="Notification|When:tm|a"></div></div></div></div></section>
     <section class="view" data-view="merge" id="amv">
@@ -839,7 +840,7 @@ th .jlx span{top:8px;transform:translateX(-50%);font-size:10.5px}th .jlx .jnow{t
       <div class="clp" data-cpp="skills" hidden id="skills"><div class="strip" id="sk-sum"></div><div class="fbar" id="sk-bar"></div><div id="sk-list"></div></div>
     </section>
     <section class="view" data-view="settings" id="settings">
-      <nav class="settabs setside" role="tablist" aria-orientation="vertical" aria-label="Settings sections"><button class="sst sacct" role="tab" data-st="account" id="acct-side" title="Account"><i class="acav s"></i><span>Account<small>GitHub account</small></span></button><button class="sst" role="tab" data-st="general"><i class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></i><span>General</span></button><button class="sst" role="tab" data-st="projects"><i class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></i><span>Projects</span></button><button class="sst" role="tab" data-st="notify"><i class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21a2 2 0 004 0"/></svg></i><span>Notifications</span></button><button class="sst" role="tab" data-st="claude" data-ico="claude"><i class="si"></i><span>Claude</span></button><div class="ssep"></div><button class="sst" role="tab" data-st="trello"><i class="si"><svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="4" fill="#0c66e4"/><rect x="5.5" y="5.5" width="5" height="12" rx="1.2" fill="#fff"/><rect x="13.5" y="5.5" width="5" height="7.5" rx="1.2" fill="#fff"/></svg></i><span>Trello</span></button><button class="sst" role="tab" data-st="sentry" data-ico="sentry"><i class="si"></i><span>Sentry</span></button><button class="sst" role="tab" data-st="seo" data-ico="seo"><i class="si"></i><span>OpenSEO</span></button><button class="sst" role="tab" data-st="cal" data-ico="cal"><i class="si"></i><span>Calendar</span></button><button class="sst" role="tab" data-st="slack" data-ico="todo"><i class="si"></i><span>Slack</span></button><button class="sst" role="tab" data-st="vercel" data-ico="vercel"><i class="si"></i><span>Deployments</span></button><button class="sst" role="tab" data-st="merge" data-ico="merge"><i class="si"></i><span>GitHub</span></button><button class="sst" role="tab" data-st="dev" data-ico="dev"><i class="si"></i><span>Servers</span></button><button class="sst" role="tab" data-st="music" data-ico="music"><i class="si"></i><span>Spotify</span></button></nav>
+      <nav class="settabs setside" role="tablist" aria-orientation="vertical" aria-label="Settings sections"><button class="sst sacct" role="tab" data-st="account" id="acct-side" title="Account"><i class="acav s"></i><span>Account<small>GitHub account</small></span></button><button class="sst" role="tab" data-st="general"><i class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></i><span>General</span></button><button class="sst" role="tab" data-st="projects"><i class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></i><span>Projects</span></button><button class="sst" role="tab" data-st="jobs"><i class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></i><span>Jobs</span></button><button class="sst" role="tab" data-st="notify"><i class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21a2 2 0 004 0"/></svg></i><span>Notifications</span></button><button class="sst" role="tab" data-st="claude" data-ico="claude"><i class="si"></i><span>Claude</span></button><div class="ssep"></div><button class="sst" role="tab" data-st="trello"><i class="si"><svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="4" fill="#0c66e4"/><rect x="5.5" y="5.5" width="5" height="12" rx="1.2" fill="#fff"/><rect x="13.5" y="5.5" width="5" height="7.5" rx="1.2" fill="#fff"/></svg></i><span>Trello</span></button><button class="sst" role="tab" data-st="sentry" data-ico="sentry"><i class="si"></i><span>Sentry</span></button><button class="sst" role="tab" data-st="seo" data-ico="seo"><i class="si"></i><span>OpenSEO</span></button><button class="sst" role="tab" data-st="cal" data-ico="cal"><i class="si"></i><span>Calendar</span></button><button class="sst" role="tab" data-st="slack" data-ico="todo"><i class="si"></i><span>Slack</span></button><button class="sst" role="tab" data-st="vercel" data-ico="vercel"><i class="si"></i><span>Deployments</span></button><button class="sst" role="tab" data-st="merge" data-ico="merge"><i class="si"></i><span>GitHub</span></button><button class="sst" role="tab" data-st="dev" data-ico="dev"><i class="si"></i><span>Servers</span></button><button class="sst" role="tab" data-st="music" data-ico="music"><i class="si"></i><span>Spotify</span></button></nav>
       <div class="card set" data-sp="account" hidden><div id="acct-body"><div data-skel="form:4"></div></div></div>
       <div class="card set" data-sp="general">
         <div class="srow"><div><div class="name">Open at login</div><div class="meta">Start Dev Notch when you log in to this Mac.</div></div><button class="sw" role="switch" aria-checked="false" id="set-login" aria-label="Open at login"></button></div>
@@ -850,6 +851,7 @@ th .jlx span{top:8px;transform:translateX(-50%);font-size:10.5px}th .jlx .jnow{t
       <div class="card set" data-sp="projects" hidden>
         <div class="srow"><div><div class="name">Projects folder</div><div class="meta">Where Servers, Cleanup, Tasks and Claude look for your repos.</div></div><span class="sline"><input id="set-proj" class="sin" spellcheck="false" autocomplete="off" aria-label="Projects folder"><button class="sm" id="set-save">Save</button></span></div>
       </div>
+      <div class="card set" data-sp="jobs" hidden><div id="set-jobs"><div data-skel="form:5"></div></div></div>
       <div class="card set" data-sp="notify" hidden><div id="set-notify"><div data-skel="form:5"></div></div></div>
       <div class="card set" data-sp="claude" data-theme="claude" hidden>
         <div class="srow"><div><div class="name">Claude</div><div class="meta">The background sessions Dev Notch starts for card tasks, fix rounds, reviews and Sentry fixes wait in one queue.</div></div></div>
@@ -904,7 +906,7 @@ th .jlx span{top:8px;transform:translateX(-50%);font-size:10.5px}th .jlx .jnow{t
         <div id="set-seo"><div data-skel="form:7"></div></div>
       </div>
       <div class="card set" data-sp="cal" data-theme="cal" hidden>
-        <div class="srow"><div><div class="name">Calendar</div><div class="meta">Your meetings, read only and free: from Google when you sign in below, otherwise from macOS Calendar (its accounts are in System Settings &gt; Internet Accounts). A reminder comes 2 minutes before each meeting. The daily brief (Jobs &gt; calendar-brief, 08:30, off at first) is one Claude call, a few cents a day.</div></div></div>
+        <div class="srow"><div><div class="name">Calendar</div><div class="meta">Your meetings, read only and free: from Google when you sign in below, otherwise from macOS Calendar (its accounts are in System Settings &gt; Internet Accounts). A reminder comes 2 minutes before each meeting. The daily brief is optional: add it in Settings &gt; Jobs. It's one Claude call, a few cents a day.</div></div></div>
         <div class="srow tabtog" data-tabsec="cal"></div>
         <div class="srow"><div><div class="name">Google app (once)</div><div class="meta">For a Mac that can't add a Google account. In Google Cloud, in a project of your organization: enable the Google Calendar API, set the OAuth consent screen's audience to Internal, then create an OAuth client of type Desktop app. Your Workspace admin may have to allow it.</div></div><button class="sm" id="gc-console">Open Google Cloud</button></div>
         <div class="srow"><div><div class="name">Client ID and secret</div><div class="meta">From the OAuth client you made. The secret goes to Keychain.</div></div><span class="sline"><input id="gc-cid" class="sin" style="width:150px" placeholder="Client ID" aria-label="Google client ID" spellcheck="false" autocomplete="off"><input id="gc-sec" class="sin" type="password" style="width:150px" placeholder="Client secret" aria-label="Google client secret" autocomplete="off"></span></div>
@@ -942,7 +944,7 @@ th .jlx span{top:8px;transform:translateX(-50%);font-size:10.5px}th .jlx .jnow{t
 // A fresh install writes the defaults; Settings edits projects and repos.
 const CONFIG = () => `${home}/Library/Application Support/dev-notch/config.json`;
 let CFG = {}, PREFIX = "app.devnotch.", PORTA = null, SENTRY = null, SEO = null, PROJ = "", BIN = "", CLAUDE = "", AWAKE = "app.devnotch.awake";
-// jobs that ship with Dev Notch: they can be switched off or edited, never removed: cleanup and skills-review.
+// jobs that ship with Dev Notch: they can be switched off or edited, never removed. Everyone gets cleanup, skills-review and card-flow (Enes, Dec 2026).
 let BUILTIN = new Set();
 const exHome = (p) => String(p || "").replace(/^~(?=\/|$)/, home);
 const saveConfig = () => sh(`mkdir -p ${q(CONFIG().replace(/\/[^/]+$/, ""))} && printf '%s\\n' ${q(JSON.stringify(CFG, null, 2))} > ${q(CONFIG())}`);
@@ -950,19 +952,22 @@ async function loadConfig() {
   try { CFG = JSON.parse(await desktop.fs.readFile(CONFIG(), "utf8")); } catch { CFG = null; }
   if (!CFG || typeof CFG !== "object") { // first launch: take the usual projects folder, if there is one
     const r = await sh(`for d in Developer Projects projects code src VsCode; do [ -d ${q(home)}/"$d" ] && { echo "~/$d"; break; }; done`);
-    CFG = { projects: r.out.trim() || "~/Developer", repos: [] };
+    CFG = { projects: r.out.trim() || "~/Developer", repos: [], setup: true }; // setup: the first-run screen shows until Start (renderSetup)
     await saveConfig();
   }
   PREFIX = /^[\w.-]+\.$/.test(CFG.prefix || "") ? CFG.prefix : "app.devnotch.";
-  BUILTIN = new Set([`${PREFIX}cleanup`, `${PREFIX}skills-review`, `${PREFIX}automerge`, ...(CFG.sentry?.project ? [`${PREFIX}sentry-rank`] : []), ...(tabOn("cal") ? [`${PREFIX}calendar-brief`] : [])]);
+  BUILTIN = new Set([`${PREFIX}cleanup`, `${PREFIX}skills-review`, `${PREFIX}card-flow`, `${PREFIX}automerge`]);
   SENTRY = CFG.sentry?.org && CFG.sentry?.project ? CFG.sentry : null;
   SEO = CFG.openseo?.project ? CFG.openseo : null;
   applyTabs();
   AWAKE = `${PREFIX}awake`;
   PROJ = exHome(CFG.projects || "~/Developer").replace(/\/+$/, "");
   PORTA = CFG.porta?.project && /^[\w.-]+\/[\w.-]+$/.test(CFG.porta.repo || "") ? CFG.porta : null;
-  BIN = exHome(CFG.bin) || (desktop.resources ? `${desktop.resources}/bin` : `${home}/.local/bin`);
-  const c = await sh(`for p in ${[exHome(CFG.claude), `${home}/.local/bin/claude`, "/opt/homebrew/bin/claude", "/usr/local/bin/claude", `${home}/.claude/local/claude`].filter(Boolean).map(q).join(" ")}; do [ -x "$p" ] && { echo "$p"; break; }; done`);
+  // the scripts: config's folder, else beside the page (a source build), else in the app (the download). The first that has them, so
+  // neither a source build (no Resources/bin) nor a stale config.bin leaves every script "No such file or directory"
+  const here = decodeURIComponent(location.pathname).replace(/\/[^/]*$/, ""), bins = [exHome(CFG.bin), `${here}/scripts`, desktop.resources && `${desktop.resources}/bin`, `${home}/.local/bin`].filter(Boolean);
+  BIN = (await sh(`for d in ${bins.map(q).join(" ")}; do [ -x "$d/card-flow.py" ] && { echo "$d"; break; }; done`)).out.trim() || bins[0];
+  const c = await sh(`for p in ${[exHome(CFG.claude), `${home}/.local/bin/claude`, "/opt/homebrew/bin/claude", "/usr/local/bin/claude", `${home}/.claude/local/claude`].filter(Boolean).map(q).join(" ")} "$(command -v claude)"; do [ -x "$p" ] && { echo "$p"; break; }; done`);
   CLAUDE = c.out.trim();
 }
 // The built-in jobs: created on first launch and pointed at this copy's script again if the app was moved.
@@ -972,20 +977,32 @@ const ensureBuiltinJobs = () => Promise.all([
   ensureJob("skills-review", "claude-skills.py", ["--review", "--weekly"], { StartCalendarInterval: { Hour: 10, Minute: 30 } }, "claude-skills", false),
   tabOn("merge") && ensureJob("automerge", "automerge.py", [], { StartInterval: 60 }, "automerge", false), // free (gh + Trello); wakes every minute, each automation checks on its own schedule
   tabOn("todo") && CFG.slack && ensureJob("todo-rules", "slack-todos.py", ["--rules"], { StartInterval: 300 }, "todo-rules", false), // free; runs while any automation is on
-  CFG.trello?.board && ensureJob("card-flow", "card-flow.py", ["--poll"], { StartInterval: 120 }, "card-flow", true),
+  ensureJob("card-flow", "card-flow.py", ["--poll"], { StartInterval: 120 }, "card-flow", true), // free; has nothing to do until a Trello board is picked
   CFG.slack?.muhobot?.on && ensureJob("muhobot", "slack-todos.py", ["--muhobot"], { StartInterval: mbEvery() }, "muhobot", true), // Claude per answer; only while it's on, not listed in Jobs
   tabOn("todo") && CFG.slack && ensureJob("todo-digest", "slack-todos.py", ["--digest"], { StartCalendarInterval: { Hour: 9, Minute: 0 } }, "todo-digest", false),
-  tabOn("cal") && desktop.calendar && ensureJob("calendar-brief", "calendar-brief.py", ["--brief", "--daily"], { StartCalendarInterval: { Hour: 8, Minute: 30 } }, "calendar-brief", false), // Claude, a few cents a day: starts off
-  tabOn("sentry") && SENTRY && ensureJob("sentry-rank", "sentry-issues.py", ["--rank", "--daily"], { StartCalendarInterval: { Hour: 9, Minute: 30 } }, "sentry-rank", false),
+  ...Object.keys(OPT_JOBS).map(ensureOpt),
   sh(`${q(`${BIN}/card-flow.py`)} --install-skills`), // links Dev Notch's skills (card-fix, sentry-fix) into ~/.claude/skills
 ]);
+// Optional jobs (Enes's pick A, Dec 2026, design/setup-options.html): made only once added, in the first-run screen or Settings > Jobs.
+// config.json `jobs` names the added ones; one whose product isn't set up yet is made as soon as it is. A plist made before this is kept.
+const OPT_JOBS = {
+  "calendar-brief": { file: "calendar-brief.py", args: ["--brief", "--daily"], at: [8, 30], tab: "cal", ready: () => tabOn("cal") && !!desktop.calendar, says: "Claude goes over your meetings and open tasks and says what to do first. A few cents a day." },
+  "sentry-rank": { file: "sentry-issues.py", args: ["--rank", "--daily"], at: [9, 30], tab: "sentry", ready: () => tabOn("sentry") && !!SENTRY, says: "Claude orders your Sentry errors P1 to P4, with a reason. A few cents a day." },
+};
+async function ensureOpt(n) {
+  const o = OPT_JOBS[n]; if (!o.ready()) return;
+  if (!CFG.jobs?.includes(n) && !(await desktop.fs.exists(`${home}/Library/LaunchAgents/${PREFIX}${n}.plist`).catch(() => false))) return;
+  return ensureJob(n, o.file, o.args, { StartCalendarInterval: { Hour: o.at[0], Minute: o.at[1] } }, n, true);
+}
 async function ensureJob(name, file, args, sched, logName, load) {
   const label = `${PREFIX}${name}`, plist = `${home}/Library/LaunchAgents/${label}.plist`, script = `${BIN}/${file}`;
   const cur = await sh(`plutil -extract ProgramArguments.0 raw ${q(plist)}`);
   const iv = sched.StartInterval && (await sh(`plutil -extract StartInterval raw ${q(plist)}`)).out.trim();
   if (cur.code === 0 && iv && iv !== String(sched.StartInterval)) await sh(`plutil -replace StartInterval -integer ${sched.StartInterval} ${q(plist)} && launchctl bootout gui/${uid}/${label} 2>/dev/null && launchctl bootstrap gui/${uid} ${q(plist)}`); // only a loaded job is reloaded; an older plist (card-flow had 300)
-  if (cur.code === 0 && cur.out.trim() === script) return;
-  if (cur.code === 0) return sh(`plutil -replace ProgramArguments.0 -string ${q(script)} ${q(plist)} && { launchctl bootout gui/${uid}/${label} 2>/dev/null && launchctl bootstrap gui/${uid} ${q(plist)}; }`);
+  // plutil -replace on an array index inserts, so a moved app left [new, old, args…]: remove first, and drop such a leftover
+  const stale = cur.code === 0 && (await sh(`plutil -extract ProgramArguments.1 raw ${q(plist)}`)).out.trim().endsWith(`/${file}`);
+  if (cur.code === 0 && cur.out.trim() === script && !stale) return;
+  if (cur.code === 0) return sh(`${stale ? `plutil -remove ProgramArguments.1 ${q(plist)} && ` : ""}plutil -remove ProgramArguments.0 ${q(plist)} && plutil -insert ProgramArguments.0 -string ${q(script)} ${q(plist)} && { launchctl bootout gui/${uid}/${label} 2>/dev/null && launchctl bootstrap gui/${uid} ${q(plist)}; }`);
   if (!(await desktop.fs.exists(script).catch(() => false))) return;
   const path = [CLAUDE && CLAUDE.replace(/\/[^/]+$/, ""), "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin"].filter(Boolean).join(":");
   const log = `${home}/Library/Logs/${logName}.log`;
@@ -1026,7 +1043,7 @@ async function setJobIcon(j, k) {
   loadJobs();
 }
 // a job's own screen can open inside its row in Jobs (EMBED; unused since Porta moved into Auto-merge)
-const MADE_HERE = (label) => BUILTIN.has(label) || label === `${PREFIX}card-flow` || label.startsWith(`${PREFIX}claude-`) || label.startsWith(`${PREFIX}script-`);
+const MADE_HERE = (label) => BUILTIN.has(label) || label.slice(PREFIX.length) in OPT_JOBS || label.startsWith(`${PREFIX}claude-`) || label.startsWith(`${PREFIX}script-`);
 // jobs managed in their own tab rather than in Jobs: scheduled Claude prompts (Claude > Scheduled) and automerge (Auto-merge)
 const inJobs = (j) => ![`${PREFIX}automerge`, `${PREFIX}todo-rules`, `${PREFIX}todo-digest`].includes(j.label);
 const EMBED = () => ({}); // a job row can host its own screen here (none does since Auto-merge got its own view)
@@ -1253,7 +1270,7 @@ const SHOW = {
   jobs: () => { jlEnter(); renderJobs(); }, term: () => renderTerm(), inbox: () => renderNotes(), usage: () => showUsPane(usPane), dev: () => renderSvcs(), sentry: () => renderSentry(), seo: () => renderSeo(), cal: () => renderCal(), todo: () => showTdPane(tdPane),
   music: () => { renderSpotify(); renderLib(); }, merge: () => { renderAmJob(); showAmPane(amPane); },
   claude: () => { renderClList(); renderSkills(); renderCards(); renderTeam(); showClPane(clPane); },
-  vercel: () => renderVercel(), settings: () => { renderTabsSet(); renderNotifySet(); renderAccount(); if (desktop?.fs) loadAccount(); return desktop?.fs && loadSettings(); }, // park() empties the Install/Uninstall rows too
+  vercel: () => renderVercel(), settings: () => { renderTabsSet(); renderNotifySet(); if (desktop?.fs) renderJobsSet(); renderAccount(); if (desktop?.fs) loadAccount(); return desktop?.fs && loadSettings(); }, // park() empties the Install/Uninstall rows too
 };
 // load what a tab shows, only when it's opened or hovered; each loader skips while its data is fresh
 const WARM = {
@@ -2652,7 +2669,58 @@ function renderJobs() {
   $("jl-key").html = all.length ? `<span><i class="tk"></i>Ran</span><span><i class="tk bad"></i>Failed</span><span><i class="tk m"></i>Late or missed</span><span><i class="tk f"></i>Planned</span>${sleeps.some(([x, y]) => y > a && x < b) ? `<span><i class="slp"></i>Mac asleep</span>` : ""}` : "";
   $("n-jobs").textContent = mine.length ? `${on.length}/${mine.length}` : "";
   if (view === "merge") renderAmJob();
+  renderSetup(); if (view === "settings") renderJobsSet();
 }
+/* Which jobs Dev Notch runs (Enes's pick A, Dec 2026, design/setup-options.html): one screen at the first launch, in the Jobs tab until
+   Start, and the same list in Settings > Jobs. Built-in jobs have a switch; optional ones are ticked (setup) or added and removed. */
+const BUILTIN_SAYS = { cleanup: "Finds old branches, worktrees and caches. Deletes nothing. Free.", "card-flow": "Watches your Trello cards and builds the ones you automate. Free until a task runs.", "skills-review": "Claude says which Claude Code skills to drop or improve. About $0.20 a run." };
+const setupPick = new Set();
+let jsArm = "", jsArmT = 0;
+const jobNamed = (n) => jobs.find((j) => j.label === PREFIX + n);
+const jobSwitch = (n) => { const j = jobNamed(n); return j ? `<button class="sw" role="switch" aria-checked="${!!j.loaded}" aria-label="${esc(JOB_TITLE[n])}" data-js-sw="${n}"></button>` : `<span class="meta">Not set up</span>`; };
+const optWhen = (n) => { const j = jobNamed(n), [h, m] = OPT_JOBS[n].at; return j ? schedText(j).replace(/^./, (c) => c.toUpperCase()) : `Daily ${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`; };
+const builtinSec = () => fsec("Built in", Object.entries(BUILTIN_SAYS).map(([n, t]) => frow(JOB_TITLE[n], t, jobSwitch(n))).join(""), "jset");
+const optWaits = (n) => `Starts once you set up ${TABS[OPT_JOBS[n].tab][0]}.`;
+function renderSetup() {
+  const on = !!CFG?.setup; document.querySelector('[data-view="jobs"]').classList.toggle("setup", on);
+  $("setup").hidden = !on; if (!on) return;
+  $("setup").html = `<h3>Set up Dev Notch</h3><p class="meta">These jobs run in the background on this Mac. Change them any time in Settings &gt; Jobs.</p>${builtinSec()}
+    ${fsec("Optional", Object.entries(OPT_JOBS).map(([n, o]) => frow(JOB_TITLE[n], `${optWhen(n)}. ${o.says}${o.ready() ? "" : ` ${optWaits(n)}`}`, ob("c", `data-js-tick="${n}"`, setupPick.has(n), "Add"))).join(""), "jset")}
+    <div class="sline"><span class="meta">${setupPick.size ? `${setupPick.size} optional job${setupPick.size > 1 ? "s" : ""} will be added` : "No optional jobs"}</span><span style="flex:1"></span><button class="sm go" data-js-start>Start</button></div>`;
+}
+function renderJobsSet() {
+  $("set-jobs").html = builtinSec() + fsec("Optional", Object.entries(OPT_JOBS).map(([n, o]) => {
+    const j = jobNamed(n), added = !!j || CFG.jobs?.includes(n), rm = `<button class="sm rm${jsArm === n ? " armed" : ""}" data-js-rm="${n}">${jsArm === n ? "Click again to remove" : "Remove"}</button>`;
+    return frow(JOB_TITLE[n], `${optWhen(n)}. ${o.says}${j || o.ready() ? "" : ` ${optWaits(n)}`}`,
+      j ? rm + jobSwitch(n) : added ? `<button class="sm" data-js-open="${o.tab}">Set up ${esc(TABS[o.tab][0])}</button>${rm}` : `<button class="sm go" data-js-add="${n}">Add</button>`);
+  }).join(""), "jset");
+}
+const redrawJobSet = () => { renderSetup(); if (view === "settings") renderJobsSet(); };
+// adds (on) or drops optional jobs in config.json; ensureOpt then makes the ones whose product is set up
+async function setOptJobs(names, on) {
+  const was = { ...CFG }, l = new Set(CFG.jobs || []);
+  for (const n of names) on ? l.add(n) : l.delete(n);
+  CFG.jobs = [...l]; if (on) delete CFG.setup;
+  const r = await saveConfig();
+  if (r.code !== 0) { CFG = was; say("Couldn't save your settings", true); return false; }
+  return true;
+}
+function onJobSet(e) {
+  const b = e.target.closest("button"), d = b?.dataset; if (!d) return;
+  if (d.jsTick) { setupPick.has(d.jsTick) ? setupPick.delete(d.jsTick) : setupPick.add(d.jsTick); return renderSetup(); }
+  if (d.jsSw) { const j = jobNamed(d.jsSw), on = !j.loaded; return optimistic(`job:${j.label}`, () => { j.loaded = on; }, () => jobAct(j, on ? "start" : "stop"), () => { j.loaded = !on; }, redrawJobSet); }
+  if (d.jsOpen) { showSetTab(d.jsOpen); return requestAnimationFrame(fitH); }
+  if (d.jsStart !== undefined || d.jsAdd) return busyBtn(b, async () => {
+    if (!(await setOptJobs(d.jsAdd ? [d.jsAdd] : setupPick, true))) return;
+    await ensureBuiltinJobs().catch(console.error); await loadJobs(); redrawJobSet(); requestAnimationFrame(fitH);
+  });
+  if (d.jsRm) {
+    clearTimeout(jsArmT);
+    if (jsArm !== d.jsRm) { jsArm = d.jsRm; jsArmT = setTimeout(() => { jsArm = ""; redrawJobSet(); }, 4000); return redrawJobSet(); }
+    jsArm = ""; return busyBtn(b, async () => { const j = jobNamed(d.jsRm); if (j) await removeJob(j); else await setOptJobs([d.jsRm], false); await loadJobs(); redrawJobSet(); });
+  }
+}
+for (const id of ["setup", "set-jobs"]) $(id).addEventListener("click", onJobSet);
 const mineJob = (j) => +(j.label.startsWith(`${PREFIX}claude-`) || j.label.startsWith(`${PREFIX}script-`));
 async function jobAct(job, what) {
   const t = `gui/${uid}/${q(job.label)}`;
@@ -2997,7 +3065,7 @@ const AMF = () => `${home}/Library/Application Support/dev-notch/automerge.json`
 async function loadGh() {
   if (amGh && !amGh.error) return amGh;
   const r = await sh(`gh api 'user/repos?per_page=100&sort=pushed&affiliation=owner,collaborator,organization_member' --paginate --jq '.[] | select(.archived | not) | [.full_name, .pushed_at, .private] | @tsv'`, 60000);
-  return (amGh = r.code !== 0 ? { error: /auth|login/i.test(r.err) ? "gh isn't signed in: run gh auth login in Terminal." : (r.err || "Couldn't read your GitHub repos").trim().slice(0, 200) }
+  return (amGh = r.code !== 0 ? { error: r.code === 127 ? "The GitHub CLI (gh) isn't installed. Get it from cli.github.com or run: brew install gh" : /auth|login/i.test(r.err) ? "gh isn't signed in: run gh auth login in Terminal." : (r.err || "Couldn't read your GitHub repos").trim().slice(0, 200) }
     : r.out.trim().split("\n").filter(Boolean).map((l) => { const [repo, at, priv] = l.split("\t"); return { repo, at, priv: priv === "true" }; }));
 }
 let amGh = null; // repos your GitHub account can reach (gh), newest push first: [{repo, at, priv}] or {error}
@@ -3812,7 +3880,7 @@ async function pool(xs, n, fn) {
   await Promise.all(Array.from({ length: Math.min(n, xs.length) }, async () => { while (i < xs.length) { const k = i++; out[k] = await fn(xs[k]); } }));
   return out;
 }
-const vcErr = (r) => /log ?in|credentials|token|not authorized|forbidden/i.test(r.err + r.out) ? { kind: "auth", text: "The Vercel CLI isn't signed in." }
+const vcErr = (r) => r.code === 127 ? { kind: "cli", text: "The Vercel CLI isn't installed. Run npm i -g vercel, then vercel login, then Try again." } : /log ?in|credentials|token|not authorized|forbidden/i.test(r.err + r.out) ? { kind: "auth", text: "The Vercel CLI isn't signed in." }
   : VC_NET.test(r.err + r.out) ? { kind: "net", text: "Couldn't reach Vercel (network error). It tries again every minute." }
   : { kind: "other", text: (r.err || r.out || "Couldn't run the Vercel CLI. Is it installed?").trim().split("\n").pop().slice(0, 200) };
 async function loadVercel() {
@@ -4489,6 +4557,7 @@ async function removeJob(j) {
   if (j.loaded) await sh(`launchctl bootout gui/${uid}/${q(j.label)}`);
   try { await desktop.shell.trashItem(j.path); }
   catch (e) { return say(`Couldn't remove it: ${String(e.message || e).slice(0, 140)}`, true); }
+  if (CFG.jobs?.includes(jobName(j))) await setOptJobs([jobName(j)], false); // or the next start would make it again
   if (expanded === j.label) expanded = null;
   say(`${j.label.slice(PREFIX.length)} removed: its plist is in the Trash`);
   setTimeout(fast, 300);
@@ -4637,7 +4706,7 @@ async function loadTeam() {
 const TM_PR = { ok: ["✓", "ok"], failed: ["✗", "bad"], pending: ["●", "warn"] };
 function renderTeam() {
   if (!tmData) { $("tm-list").html = skel("Card|Repo|PR|Status|Moved:tm"); return; }
-  if (tmData.error) { $("tm-sum").html = ""; $("tm-list").html = `<p class="err">${tmData.error === "no-board" ? "Pick your Trello board in Settings > Projects first." : `Couldn't read the team's cards. ${esc(tmData.error)}`}</p>`; return; }
+  if (tmData.error) { $("tm-sum").html = ""; $("tm-list").html = `<p class="err">${tmData.error === "no-board" ? "Pick your Trello board in Settings > Trello first." : `Couldn't read the team's cards. ${esc(tmData.error)}`}</p>`; return; }
   const { me, people, cards } = tmData, name = (id) => (id === me ? "You" : people[id] || "Someone");
   // a card with several members shows under each; one with none under No one
   const rows = cards.flatMap((c) => (c.members.length ? c.members : [""]).map((who) => ({ ...c, who, key: `${who}:${c.short}` })));
@@ -5489,7 +5558,7 @@ function renderCards() {
           ${fsec("Card", `<dl class="dl"><dt>Branch</dt><dd>${esc(c.branch)}${cfPreview(k, c)}</dd><dt>Worktree</dt><dd>${esc(c.worktree.replace(home, "~"))}</dd>${cfTask(c)}${cfAsks(c)}${cfAutofix(c)}${cfRound(c)}</dl>`, "fpad")}
           ${cfTimeline(k, c)}
           ${fsec("Claude", frow("Claude runs in", "Where card tasks and fix rounds run", `<select class="fsel cfrun" data-cf="runner" aria-label="Claude runs in">${CF_RUNS.map((v) => [v, CF_RUN[v]]).map(([v, t]) => `<option value="${v}" ${d.runner === v ? "selected" : ""}>${t}</option>`).join("")}</select>`)
-            + frow("Questions go to", "When Claude needs a person's answer. A channel ID or a Slack message link (its thread); empty: your DM", `<input class="sin" data-cf="slack" value="${esc(d.slack)}" placeholder="Your DM" aria-label="Where Claude asks" spellcheck="false" autocomplete="off">`))}
+            + frow("Questions go to", "When Claude needs a person's answer. A channel ID or a Slack message link (its thread); empty: only you, in Dev Notch's bell", `<input class="sin" data-cf="slack" value="${esc(d.slack)}" placeholder="Only me" aria-label="Where Claude asks" spellcheck="false" autocomplete="off">`))}
           ${cfFinish(k, c)}
           ${c.automate && !c.done ? fsec("Fix rounds", schedEditor({ ...d.sched, extra: [] }, "Start", [["login", "Default"], ["every", "Repeatedly"], ["times", "At set times"]], "As soon as the card-flow job sees Not Approved."), "fpad") : ""}`; })()}
           <div class="jbtns"><button class="sm" data-cf="open">Open card in Trello</button>${c.automate && !c.done && c.round?.state !== "working" ? `<button class="sm" data-cf="round" title="Fixes the checklist items still open">Run a fix round now</button>` : ""}<button class="sm" data-cf="folder">Show worktree in Finder</button><span style="flex:1"></span>${c.stopped ? "" : `<button class="sm rm${cfStopArm === k ? " armed" : ""}" data-cf="stop" title="Ends its queued and running Claude sessions and its automation. The branch and worktree stay.">${cfStopArm === k ? "Click again to stop" : "Stop"}</button>`}<button class="sm rm" data-cf="forget">Stop watching</button></div>
@@ -5644,11 +5713,12 @@ function cfQuiz() {
   } else if (s === "ask") {
     const cur = cfQ.slack || "", defs = cfChanDefs().map((x) => [`${x.id} #${x.name.replace(/^#/, "")}`, `#${x.name.replace(/^#/, "")}`]);
     if (cur && !/^https:/.test(cur) && !defs.some(([v]) => v === cur)) defs.push([cur, cur.split(" ").slice(1).join(" ") || cur]);
-    h = `<h3>Where should Claude ask its questions?</h3><p class="meta">When it needs a person, Claude writes small questions and stops. Dev Notch posts them as you, tags each person and goes on once they reply.</p>
+    const slk = !!CFG.slack?.client_id; // no Slack app: card tasks work without it, the questions come to the bell
+    h = `<h3>Where should Claude ask its questions?</h3><p class="meta">When it needs a person, Claude writes small questions and stops. ${slk ? "Dev Notch posts them as you, tags each person and goes on once they reply." : "They wait in the bell, and Claude goes on once you answer. To ask teammates on Slack, connect it in Settings > Slack."}</p>
       <div class="qgrid three">${tile('data-sk=""', cur === "", "Only me", "No Slack post: they wait in the bell")}${defs.map(([v, t]) => tile(`data-sk="${esc(v)}"`, cur === v, esc(t), "")).join("")}</div>
-      <div class="qline"><span class="cb"><input class="sin" data-sk-find data-cb="slch:" placeholder="Search Slack channels" aria-label="Search Slack channels" spellcheck="false" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false"><ul class="cbl" role="listbox" hidden data-own data-keepa="hidden"></ul></span>
-      <input class="sin" data-sk-link placeholder="…or paste a thread link" value="${/^https:/.test(cur) ? esc(cur) : ""}" aria-label="Slack thread link" spellcheck="false" autocomplete="off"></div>
-      ${cfChans?.error ? `<p class="err">Couldn't read Slack: ${esc(cfChans.error)}</p>` : ""}`;
+      ${slk ? `<div class="qline"><span class="cb"><input class="sin" data-sk-find data-cb="slch:" placeholder="Search Slack channels" aria-label="Search Slack channels" spellcheck="false" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false"><ul class="cbl" role="listbox" hidden data-own data-keepa="hidden"></ul></span>
+      <input class="sin" data-sk-link placeholder="…or paste a thread link" value="${/^https:/.test(cur) ? esc(cur) : ""}" aria-label="Slack thread link" spellcheck="false" autocomplete="off"></div>` : ""}
+      ${slk && cfChans?.error ? `<p class="err">Couldn't read Slack: ${esc(cfChans.error)}</p>` : ""}`;
     f = foot(`<button class="sm go" data-q="prompt">Next</button>`);
   } else if (s === "prompt") {
     const all = SKILLS[cfQ.repo], sk = (all || []).filter((n) => n !== "card-task");
@@ -6134,7 +6204,7 @@ function renderCal() {
   const job = jobs.find((j) => j.label === `${PREFIX}calendar-brief`), br = calBrief;
   $("cal-brief").html = calRange === "tomorrow" ? "" : br ? `<div class="cbrief"><div class="cbh"><b>Your day</b><span class="meta">by Claude at ${calT(br.at)}${br.cost ? ` · $${br.cost.toFixed(2)}` : ""}${br.stale ? " · from an old copy of your calendar" : ""}</span><span class="sp"></span><button class="sm" data-cal="brief" title="One Claude call (Sonnet, no tools), a few cents">Brief me again</button></div>
       <p>${esc(br.summary || "")}</p>${(br.focus || []).length ? `<ul>${br.focus.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}${(br.free || []).length ? `<span class="meta">Free for deep work: ${esc(br.free.join(", "))}</span>` : ""}</div>`
-    : `<div class="cbrief"><div class="cbh"><span class="meta">No brief yet today. Claude can look over your meetings and open tasks and prepare you for the day, a few cents a call.${job && !job.loaded ? " Switch on calendar-brief in Jobs for one every morning at 08:30." : ""}</span><span class="sp"></span><button class="sm go" data-cal="brief" title="One Claude call (Sonnet, no tools), a few cents">Brief me now</button></div></div>`;
+    : `<div class="cbrief"><div class="cbh"><span class="meta">No brief yet today. Claude can look over your meetings and open tasks and prepare you for the day, a few cents a call.${!job ? " Add Daily brief in Settings > Jobs for one every morning." : job.loaded ? "" : " Switch on Daily brief in Jobs for one every morning."}</span><span class="sp"></span><button class="sm go" data-cal="brief" title="One Claude call (Sonnet, no tools), a few cents">Brief me now</button></div></div>`;
   const part = (e) => (calRange === "week" ? new Date(Math.max(e.start, a) * 1000).toDateString() : e.allDay ? "all" : new Date(e.start * 1000).getHours() < 12 ? "am" : new Date(e.start * 1000).getHours() < 17 ? "pm" : "eve");
   const order = calRange === "week" ? [...new Set(evs.map((e) => new Date(Math.max(e.start, a) * 1000).toDateString()))].map((k) => [k, calDay(new Date(k) / 1000)]) : [["all", "All day"], ["am", "Morning"], ["pm", "Afternoon"], ["eve", "Evening"]];
   const prep = (e) => (br?.meetings || []).find((m) => m.id === e.id)?.prep;
@@ -6344,7 +6414,7 @@ $("acct-body").addEventListener("click", (e) => {
   const o = e.target.closest("[data-acct-open]"); if (o) { showSetTab(o.dataset.acctOpen); return requestAnimationFrame(fitH); }
   const a = e.target.closest("[data-acct]")?.dataset.acct;
   if (a === "check") loadAccount(true);
-  else if (a === "login") terminal(home, "gh auth login", "Sign in in Terminal, then press Check again");
+  else if (a === "login") terminal(home, 'command -v gh >/dev/null || { echo "Install the GitHub CLI first: https://cli.github.com or brew install gh"; false; } && gh auth login', "Sign in in Terminal, then press Check again");
   else if (a === "switch") terminal(home, "gh auth switch || gh auth login", "Pick the account in Terminal, then press Check again");
 });
 function showSetTab(k) {
@@ -6521,7 +6591,6 @@ async function loadTrello() {
 async function saveTrello(patch) {
   CFG.trello = { ...(CFG.trello || {}), ...patch };
   await saveConfig();
-  if (CFG.trello.board) await ensureJob("card-flow", "card-flow.py", ["--poll"], { StartInterval: 120 }, "card-flow", true);
   cfData = null; cfAt = 0;
 }
 $("tr-body").addEventListener("submit", (e) => {
@@ -6584,10 +6653,20 @@ async function startSolo() {
   await env(); await loadConfig(); await loadCleanup();
   addEventListener("focus", () => loadCleanup());
 }
+// git and python3 come with Apple's Command Line Tools. Without them each call of /usr/bin/python3 opens macOS's install dialog, so
+// nothing runs until they're there (xcode-select first: it never opens the dialog).
+const toolsReady = async () => (await sh("xcode-select -p >/dev/null 2>&1 && python3 -c 1 && git --version")).code === 0;
 async function start() {
   await env();
+  if (!(await toolsReady())) {
+    if (mode === "notch") expand();
+    gate("Dev Notch needs Apple's Command Line Tools (git and Python). It starts on its own once they're installed.", "Install", () => sh("xcode-select --install"));
+    while (!(await toolsReady())) await new Promise((r) => setTimeout(r, 5000));
+    $("jobs").innerHTML = skel("Job|Timeline|a");
+  }
   await loadConfig(); await ensureBuiltinJobs().catch(console.error);
   await loadIp(); await loadJobIcons(); await fast(); showView(view); slow();
+  if (CFG.setup && mode === "notch") expand(); // a first launch opens on the setup screen
   setInterval(fast, 5000); setInterval(slow, 60000);
 }
 function gate(text, label, fn) {

@@ -82,6 +82,8 @@ def gh(*args, input=None):
         r = subprocess.run([GH, *args], capture_output=True, text=True, timeout=120, input=input)
     except subprocess.TimeoutExpired:
         raise RuntimeError("GitHub didn't answer within 2 minutes")
+    except FileNotFoundError:
+        raise RuntimeError("The GitHub CLI (gh) isn't installed. Get it from cli.github.com or run: brew install gh")
     if r.returncode != 0:
         raise RuntimeError((r.stderr or r.stdout).strip()[-300:])
     return r.stdout

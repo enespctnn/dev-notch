@@ -1,11 +1,11 @@
 ---
 name: slack-ask
-description: How an unattended Dev Notch session (card-task, card-fix) asks people on Slack when it is blocked by something only a person can answer - writes .card-flow/questions.json and stops; card-flow posts the questions as Muhobot, polls the thread, and resumes the session with the answers. Use when a card session needs a product decision, missing data or access, or a person's confirmation before it can go on.
+description: How an unattended Dev Notch session (card-task, card-fix) asks people on Slack when it is blocked by something only a person can answer - writes .card-flow/questions.json and stops; card-flow posts the questions on Slack or shows them in Dev Notch, polls the thread, and resumes the session with the answers. Use when a card session needs a product decision, missing data or access, or a person's confirmation before it can go on.
 ---
 
 # Ask on Slack instead of guessing
 
-You run with nobody watching. When the work needs an answer only a person has (a product decision, a value or rule that isn't in the card, the repo or its docs, access, a design choice), don't guess and don't stop silently: write your questions and end the session. Dev Notch's card-flow job posts them on Slack, or, when the card has no Slack channel, shows them to Enes in Dev Notch itself; it waits for the answers (free polling), then resumes this same session with them.
+You run with nobody watching. When the work needs an answer only a person has (a product decision, a value or rule that isn't in the card, the repo or its docs, access, a design choice), don't guess and don't stop silently: write your questions and end the session. Dev Notch's card-flow job posts them on Slack, or, when the card has no Slack channel, shows them to the person who runs Dev Notch, in Dev Notch itself; it waits for the answers (free polling), then resumes this same session with them.
 
 ## When
 
@@ -15,7 +15,7 @@ You run with nobody watching. When the work needs an answer only a person has (a
 
 ## How
 
-1. Read `.card-flow/slack.md`. It names the channel and the people you may ask, each with their Slack ID and title. When it says there is no channel, the questions go straight to Enes in Dev Notch, not Slack: leave `to` empty.
+1. Read `.card-flow/slack.md`. It names the channel and the people you may ask, each with their Slack ID and title. When it says there is no channel, the questions go straight to the person who runs Dev Notch, there, not Slack: leave `to` empty.
 2. Split the questions to the smallest ones a person can answer in a line: one fact or one choice each. When you see the possible answers, give them as `options` (2 to 4), not inside the question text: in Dev Notch each is a tile to click, on Slack a lettered line. Mark the one you suggest with `"best": true`. The person can always write their own answer instead. Leave `options` out for an open question.
 3. Send each question to the one person whose role fits it, using the IDs in `slack.md` only. Don't invent IDs. Nobody fits: leave `to` empty.
    Questions about this session itself (a tool, permission or access you lack, how you were started) and anything only the person who runs Dev Notch can answer go to their ID, the one `slack.md` marks: card-flow keeps those out of the channel and asks them privately in Dev Notch. Don't send them to the team.

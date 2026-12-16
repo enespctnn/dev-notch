@@ -631,7 +631,7 @@ def mem_claude(mem, ask):
 
 
 def projects():
-    return Path(os.path.expanduser((read(STATE / "config.json", {}).get("projects") or "~/VsCode")))
+    return Path(os.path.expanduser((read(STATE / "config.json", {}).get("projects") or "~/Developer")))
 
 
 def scrub(t):

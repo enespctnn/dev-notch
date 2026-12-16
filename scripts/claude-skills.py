@@ -93,6 +93,8 @@ def components(base, plugin, source, prefix):
 
 
 def plugin_list():
+    if not os.access(CLAUDE, os.X_OK):  # Claude Code isn't installed: no plugins, but the skills still list
+        return []
     r = subprocess.run([str(CLAUDE), "plugin", "list", "--json"], capture_output=True, text=True, timeout=60)
     if r.returncode != 0:
         raise RuntimeError(f"claude plugin list failed: {(r.stderr or r.stdout)[-300:]}")

@@ -558,12 +558,12 @@ def start_locked(a):
 SENTRY_READ = ("get_sentry_resource", "get_issue_details", "get_event_stacktrace", "get_issue_breadcrumbs", "get_issue_tag_values", "get_issue_activity",
                "search_issue_events", "search_errors", "find_related_issues", "get_trace_details", "get_span_details", "get_replay_details", "get_event_attachment",
                "get_issue_user_reports", "search_logs", "find_releases", "get_release_details")
-SENTRY_AUTO_TOOLS = (f"Bash({Path(__file__).resolve()}:*)", "Bash(card-flow.py:*)", "Bash(git fetch:*)", "Bash(git show:*)", *(f"mcp__sentry__{t}" for t in SENTRY_READ))
+SENTRY_AUTO_TOOLS = (f"Bash({Path(__file__).resolve()}:*)", f"Bash({HOME}/.local/bin/card-flow.py:*)", "Bash(card-flow.py:*)", "Bash(git fetch:*)", "Bash(git show:*)", *(f"mcp__sentry__{t}" for t in SENTRY_READ))
 SENTRY_EVERY = 600  # seconds between P1 checks; reading Sentry is free
 
 # Enes's ask (Dec 2026): card sessions get the whole Figma plugin (use_figma included), so they stop asking for it on Slack.
 # Its asset URLs are fetched with --asset, not curl, which would let a session send anything anywhere.
-FIGMA_TOOLS = ("mcp__plugin_figma_figma", f"Bash({Path(__file__).resolve()} --asset:*)", "Bash(card-flow.py --asset:*)")
+FIGMA_TOOLS = ("mcp__plugin_figma_figma", f"Bash({Path(__file__).resolve()} --asset:*)", f"Bash({HOME}/.local/bin/card-flow.py --asset:*)", "Bash(card-flow.py --asset:*)")
 FIGMA_ASSET = "https://www.figma.com/api/mcp/asset/"
 
 
@@ -949,15 +949,26 @@ SKILLS = Path(__file__).resolve().parent.parent / "skills"
 SKILL_SRC = SKILLS / "card-fix"
 
 
+# The skills call card-flow.py by name or at this path. The link also has no space, unlike ".../Dev Notch.app/...", which would break
+# the allow rules and an unquoted command.
+CLI = HOME / ".local/bin/card-flow.py"
+
+
+def link(src, dst):
+    if dst.is_symlink() and not dst.exists():  # made by a copy of the app that has moved since
+        dst.unlink()
+    if not dst.exists():
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.symlink_to(src)
+
+
 def install_skill():
+    link(Path(__file__).resolve(), CLI)
     for old in (HOME / ".claude/skills").glob("*"):  # a skill that was renamed or removed here (muhobot became slack-assistant, Dec 2026)
         if old.is_symlink() and not old.exists() and str(os.readlink(old)).startswith(str(SKILLS)):
             old.unlink()
     for src in SKILLS.glob("*/SKILL.md"):
-        dst = HOME / ".claude/skills" / src.parent.name
-        if not dst.exists() and not dst.is_symlink():
-            dst.parent.mkdir(parents=True, exist_ok=True)
-            dst.symlink_to(src.parent)
+        link(src.parent, HOME / ".claude/skills" / src.parent.name)
 
 
 def brief(short, v, group, items, branch):
@@ -1024,7 +1035,7 @@ def launch(v, wt, runner, ask="Read .card-flow/prompt.md in this folder and do w
                           "Bash(git diff:*)", "Bash(git status:*)", "Bash(git log:*)", "Bash(git show:*)", "Bash(git ls-tree:*)", "Bash(git ls-files:*)",
                           "Bash(git rev-parse:*)", "Bash(git branch:*)", "Bash(git check-ignore:*)", "Bash(git rm:*)", "Bash(node:*)", "Bash(ls:*)", "Bash(mkdir:*)", *FIGMA_TOOLS, *git_ok, *tools,
                           "--disallowedTools", *NO_AGENTS, "Bash(git checkout:*)", "Bash(git switch:*)", "Bash(git branch -d:*)", "Bash(git branch -D:*)", "Bash(git branch -m:*)", "Bash(git branch -M:*)", "Bash(git branch --delete:*)", "Bash(gh pr merge:*)", "Bash(gh pr review:*)", "Bash(gh pr close:*)", *([] if ship else ["Bash(git commit:*)", "Bash(git push:*)", "Bash(gh:*)"])],
-                         cwd=wt, stdout=logf, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True, env={**os.environ, "PATH": node_path(wt), "DEV_NOTCH_UNATTENDED": "1"}).pid
+                         cwd=wt, stdout=logf, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True, env={**os.environ, "PATH": f"{node_path(wt)}:{CLI.parent}", "DEV_NOTCH_UNATTENDED": "1"}).pid
     elif runner in ("terminal", "devnotch"):
         f = STATE_DIR / "prompts" / f"{int(time.time() * 1000)}.md"
         f.parent.mkdir(parents=True, exist_ok=True)
@@ -1244,7 +1255,7 @@ def slack_cmd(*a, stdin=None):
 
 def slack_target(val):
     """A card's question place from what was pasted: a channel ID (with its name after a space), or a message link (its thread).
-    None: your own DM."""
+    None: only you, in Dev Notch's bell."""
     val, _, name = (val or "").strip().partition(" ")
     if SLACK_ID.match(val):
         return {"channel": val, "thread": "", "name": name.strip()[:80]}
@@ -1456,7 +1467,13 @@ def slack_asks(short, v):
                 "job": {k: j[k] for k in ("kind", "label", "runner", "ask", "ship", "session", "sid") if k in j}}
         new = []
         if team:
-            res = slack_cmd("--post", stdin={"channel": t["channel"], "thread": t.get("thread") or "", "text": ask_message(short, v, team, base["summary"])})
+            try:
+                res = slack_cmd("--post", stdin={"channel": t["channel"], "thread": t.get("thread") or "", "text": ask_message(short, v, team, base["summary"])})
+            except RuntimeError as e:
+                if "signed-out" not in str(e):
+                    raise
+                mine, team = mine + team, []  # no Slack sign-in: the questions come to you, or the task would wait forever
+        if team:
             new.append({**base, "n": n, "to": sorted({x["to"] for x in team if x["to"]}), "questions": team,
                         "channel": res["channel"], "ts": res["ts"], "thread": t.get("thread") or res["ts"], "link": res["link"]})
             log(f"#{short} asked {len(team)} questions on Slack: {res['link']}")
@@ -2357,7 +2374,7 @@ def test_notch_asks():
     """A card with no Slack channel: the questions wait in Dev Notch (never Slack), and --reply's answers resume the session once."""
     import tempfile
     g, calls = globals(), []
-    keep = {k: g[k] for k in ("slack_cmd", "enqueue", "queued_at", "mutate", "notify", "log", "last_job")}
+    keep = {k: g[k] for k in ("slack_cmd", "slack_me", "enqueue", "queued_at", "mutate", "notify", "log", "last_job")}
     with tempfile.TemporaryDirectory() as d:
         (Path(d) / ".card-flow").mkdir()
         (Path(d) / ".card-flow/questions.json").write_text(json.dumps({"summary": "s", "questions": [{"to": "", "q": "A mı?"}, {"to": "", "q": "B mi?"}]}))
@@ -2375,6 +2392,14 @@ def test_notch_asks():
             eq = [c for c in calls if c[0] == "enqueue"]
             assert len(eq) == 1 and len(calls) == 1 and eq[0][2]["resume"] == "S1" and "Answer: A" in eq[0][1][4] and "Answer: (none)" in eq[0][1][4]
             assert v["asks"][0]["state"] == "answered" and v["asks"][0]["replies"] == 1 and not reply(cards, "abcdEFGH", 1, ["again"])
+
+            def signed_out(*a, **k):
+                raise RuntimeError("Slack: signed-out")
+            g.update(slack_cmd=signed_out, slack_me=lambda: "")
+            cards["abcdEFGH"]["slack"] = {"channel": "C0CCCCCCC", "thread": ""}  # a channel, but no Slack sign-in: still the bell
+            (Path(d) / ".card-flow/questions.json").write_text(json.dumps({"questions": [{"to": "U0AAAAAAA", "q": "C mi?"}]}))
+            v = slack_asks("abcdEFGH", dict(cards["abcdEFGH"]))
+            assert v["asks"][1]["via"] == "notch" and v["asks"][1]["state"] == "waiting" and len(v["asks"][1]["questions"]) == 1
         finally:
             g.update(keep)
 
@@ -2474,6 +2499,15 @@ def test_relieve():
             p.wait()
 
 
+def test_link():
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:  # a link left by a moved app points at the new copy; a live one stays
+        d = Path(d)
+        (d / "a").touch(), (d / "b").touch(), (d / "l").symlink_to(d / "gone")
+        link(d / "a", d / "l"), link(d / "b", d / "l"), link(d / "a", d / "new/l")
+        assert os.readlink(d / "l") == str(d / "a") and (d / "new/l").exists()
+
+
 def test_team():
     assert checks_of([]) == "ok" and checks_of([{"status": "IN_PROGRESS"}]) == "pending" and checks_of([{"status": "COMPLETED", "conclusion": "FAILURE"}]) == "failed"
     assert checks_of([{"state": "SUCCESS"}]) == "ok" and ts("2026-12-15T10:00:00.000Z") == 1797328800 and ts(None) == 0
@@ -2551,6 +2585,7 @@ def test():
     assert (SKILL_SRC / "SKILL.md").exists(), SKILL_SRC
     assert "- [a1] Fix x" in brief("abcdEFGH", {"title": "T", "branch": "#abcdEFGH-t"}, "low", [{"id": "a1", "name": "Fix x"}], "#abcdEFGH-fix-low-1")
     assert (SKILLS / "card-review/SKILL.md").exists()
+    test_link()
     assert node_path("/nonexistent").endswith(os.environ.get("PATH", "/usr/bin:/bin"))
     it, live = {"wt": "/nope", "started": int(time.time()) - 60}, {}
     assert holding(dict(it), live, time.time()) and not holding({**it, "started": it["started"] - UNSTARTED_MIN * 60}, live, time.time())  # unstarted app job frees its slot

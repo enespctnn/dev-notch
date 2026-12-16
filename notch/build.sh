@@ -15,7 +15,7 @@ if (( RELEASE )); then
   rm -rf "$ROOT/dist"
 else
   APP="$HOME/Applications/Dev Notch.app"; BUNDLE_ID=${DEV_NOTCH_LABEL:-app.devnotch.notch}; LABEL=$BUNDLE_ID
-  PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
+  PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"; mkdir -p "$HOME/Library/LaunchAgents" # a new Mac has no such folder
 fi
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$HOME/Library/Application Support/dev-notch" # dev-notch holds the single-instance lock
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env -S python3 -I
 """Finds and removes stale local git branches, worktrees and build caches in the projects folder (Dev Notch Settings).
 
-  tg-cleanup.py --scan            write candidates to REPORT (removes nothing)
+  tg-cleanup.py --scan            write candidates, and the worktrees that can't go yet, to REPORT (removes nothing)
   tg-cleanup.py --scan --weekly   same, but first runs claude-review.py's Claude review when the last one is
                                   7+ days old (it rescans itself); the daily job uses this, Dev Notch's Scan now doesn't
   tg-cleanup.py --apply ID [ID…]  remove those candidates from the last report, re-checking each first
@@ -13,7 +13,7 @@ unpushed commits, branches must be merged or match their deleted remote branch e
 Folders go to the Trash; deleted branches are logged with their SHA (`git branch NAME SHA` restores).
 Run daily by Dev Notch's built-in cleanup job (--weekly once the Claude review is switched on); Dev Notch shows the report.
 """
-import json, os, shutil, subprocess, sys, time
+import json, os, shutil, socket, subprocess, sys, time
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -67,7 +67,7 @@ def git(repo, *args, timeout=60):
 
 
 def age_days(ts):
-    return int((NOW - ts) // 86400)
+    return max(0, int((NOW - ts) // 86400))  # a file written during the scan
 
 
 def du_kb(path):
@@ -129,13 +129,40 @@ def branch_tags(name, merged_into, live, up, prs):
     return tags
 
 
+def wait_online(tries=40, pause=30):
+    """launchd starts the daily scan while the Mac sleeps, in short wakes without a network: every repo then fails. Counts
+    tries, not time, because the clock runs on while the Mac sleeps."""
+    for n in range(tries):
+        try:
+            socket.create_connection(("github.com", 443), 5).close()
+            return True
+        except OSError:
+            if n < tries - 1:
+                time.sleep(pause)
+    return False
+
+
+def last_facts():
+    """Each repo's branch facts from the last report, used for repos GitHub doesn't answer for."""
+    try:
+        return json.loads(REPORT.read_text()).get("facts", {})
+    except (OSError, ValueError):
+        return {}
+
+
+def still_true(repo, facts):
+    """The old facts that still hold: branches that haven't moved since."""
+    now = dict(l.split("|") for l in (git(repo, "for-each-ref", "refs/heads", "--format=%(refname:short)|%(objectname)") or "").splitlines())
+    return {n: f for n, f in facts.items() if now.get(n) == f["sha"]}
+
+
 def branch_facts(repo):
-    """Which local branches are safe to delete, and why."""
+    """Which local branches are safe to delete, and why. None when GitHub didn't answer."""
     git(repo, "fetch", "origin", "--quiet", timeout=120)  # no --prune: deleted remote refs stay for the check below
     heads = git(repo, "ls-remote", "--heads", "origin", timeout=60)
     if heads is None:  # GitHub didn't answer: without the live list every pushed branch would look deleted
-        log(f"{repo}: couldn't list GitHub branches, skipping its branches this scan")
-        return {}
+        log(f"{repo}: couldn't list GitHub branches, using what the last scan knew")
+        return None
     live = {line.split("refs/heads/", 1)[-1] for line in heads.splitlines()}
     bases = [b for b in BASES if git(repo, "rev-parse", "--verify", "--quiet", f"refs/remotes/origin/{b}")]
     merged = {}  # branch -> the first base it is merged into
@@ -193,12 +220,45 @@ def busy_dirs():
     return {Path(l[1:]) for l in r.stdout.splitlines() if l.startswith("n/")}
 
 
+def open_cards():
+    """Short ids of the cards card-flow still watches: it removes their worktrees itself once they're deployed."""
+    try:
+        return set(notchdb.cards_load())
+    except Exception:  # no database yet, or it's busy: the worktree is still listed, as not merged yet
+        return set()
+
+
+def blocked_why(path, wt, dirty, ahead, running, cards):
+    """Why a worktree can't go yet, the first thing to sort out first. dirty: git status' output, None when it failed."""
+    if ROOT not in path.parents:
+        return "Outside the projects folder"
+    if wt.get("locked"):
+        return "Locked in git"
+    if running:
+        return "A program is running in it"
+    if dirty is None:
+        return "Git can't read it"
+    if dirty:
+        n = len(dirty.splitlines())
+        return f"{n} uncommitted file{'' if n == 1 else 's'}"
+    if ahead:
+        return "Unpushed commits"
+    return "Card still open" if path.name.split("-")[0] in cards else "Not merged yet"
+
+
 def scan():
-    items, skipped_wt = [], set()
+    global NOW
+    NOW = time.time()  # the job may have waited hours for a network
+    items, blocked, skipped_wt, cards = [], [], set(), open_cards()
+    old, all_facts, unreachable = last_facts(), {}, []
     busy = busy_dirs()
     for repo in main_repos():
         rel = str(repo.relative_to(ROOT))
         facts = branch_facts(repo)
+        if facts is None:
+            unreachable.append(rel)
+            facts = still_true(repo, old.get(rel, {}))
+        all_facts[rel] = facts
         checked_out = set()
         for n, wt in enumerate(worktrees(repo)):
             path = Path(wt["worktree"])
@@ -207,20 +267,20 @@ def scan():
                 checked_out.add(br)
             if n == 0:  # the main worktree is the repo itself: never removed
                 continue
-            # Only worktrees under ROOT: others (e.g. a Claude session's scratchpad) may be in use elsewhere.
-            if ROOT not in path.parents or wt.get("locked") or not path.exists() or any(b == path or path in b.parents for b in busy):
+            if not path.exists():
                 continue
-            dirty = git(path, "status", "--porcelain")
-            head_ts = git(path, "log", "-1", "--format=%ct")
-            if dirty is None or dirty or head_ts is None or unpushed(path, "HEAD"):
-                continue
+            # Only worktrees under ROOT can go: others (e.g. a Claude session's scratchpad) may be in use elsewhere.
+            running = any(b == path or path in b.parents for b in busy)
+            dirty, head_ts, ahead = git(path, "status", "--porcelain"), git(path, "log", "-1", "--format=%ct"), unpushed(path, "HEAD")
             f = facts.get(br, {})
-            age = age_days(max(int(head_ts), newest_mtime(path)))
+            age = age_days(max(int(head_ts or 0), newest_mtime(path)))
             reason = f.get("reason") or (f"untouched {age} days" if age >= DAYS else None)
-            if reason:
-                skipped_wt.add(path)
-                tags = [["no local changes", "ok"]] + ([] if f.get("reason") else [[f"untouched {age} days", ""]]) + f.get("tags", [])
-                items.append({"kind": "worktree", "repo": rel, "path": str(path), "branch": br, "reason": reason, "tags": tags, "merged": f.get("merged", False), "age": age, "kb": du_kb(path), "fresh": age < FRESH_DAYS})
+            if ROOT not in path.parents or wt.get("locked") or running or dirty is None or dirty or head_ts is None or ahead or not reason:
+                blocked.append({"kind": "worktree", "repo": rel, "path": str(path), "branch": br, "reason": blocked_why(path, wt, dirty, ahead, running, cards), "age": age, "kb": du_kb(path)})
+                continue
+            skipped_wt.add(path)
+            tags = [["no local changes", "ok"]] + ([] if f.get("reason") else [[f"untouched {age} days", ""]]) + f.get("tags", [])
+            items.append({"kind": "worktree", "repo": rel, "path": str(path), "branch": br, "reason": reason, "tags": tags, "merged": f.get("merged", False), "age": age, "kb": du_kb(path), "fresh": age < FRESH_DAYS})
         for name, f in facts.items():
             if f["reason"] and name not in checked_out:
                 items.append({"kind": "branch", "repo": rel, "path": str(repo), "branch": name, "sha": f["sha"], "reason": f["reason"], "tags": f["tags"], "merged": f["merged"], "age": f["age"], "kb": 0, "fresh": f["age"] < FRESH_DAYS})
@@ -243,7 +303,7 @@ def scan():
         it["id"] = f"{it['kind']}:{it['path']}:{it.get('branch', '')}"
         mark_safe(it)
     STATE.mkdir(parents=True, exist_ok=True)
-    REPORT.write_text(json.dumps({"scanned_at": int(NOW), "days": DAYS, "items": items}, indent=1))
+    REPORT.write_text(json.dumps({"scanned_at": int(NOW), "days": DAYS, "items": items, "blocked": blocked, "facts": all_facts, "unreachable": unreachable}, indent=1))
     log(f"scan: {len(items)} candidates, {sum(i['kb'] for i in items) // 1024} MB")
 
 
@@ -346,6 +406,8 @@ if __name__ == "__main__":
     notchdb.capture()  # under launchd its output goes to job_log
     LOG.parent.mkdir(parents=True, exist_ok=True)
     if sys.argv[1:2] == ["--scan"]:
+        if job.endswith(".cleanup") and "TG_SKIP_RULES" not in os.environ:  # the daily job, not Scan now or claude-review.py's rescan
+            wait_online()
         if "--weekly" in sys.argv and "TG_SKIP_RULES" not in os.environ and REVIEW.exists() and review_due():
             sys.exit(subprocess.run([str(REVIEW)], timeout=3600).returncode)  # rules + Claude, then it runs --scan
         scan()
@@ -365,6 +427,17 @@ if __name__ == "__main__":
             mark_safe(it)
             assert it["safe"] is safe and "merged" not in it and (it.get("tags", [[""]])[0][0] == "safe to remove") is safe, it
         assert it.get("tags") is None  # an unsafe Claude pick keeps its plain reason
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            for a in (["init", "-q"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "x"], ["branch", "a"], ["branch", "b"]):
+                assert git(d, *a) is not None, a
+            sha = git(d, "rev-parse", "a")
+            assert list(still_true(d, {"a": {"sha": sha}, "b": {"sha": "moved"}, "gone": {"sha": sha}})) == ["a"]
+        w = ROOT / "repo-cards/Ab12-x"
+        for args, why in ((({}, "", False, True, set()), "A program is running in it"), (({}, " M a\n?? b", True, False, set()), "2 uncommitted files"), (({}, None, True, False, set()), "Git can't read it"),
+                          (({}, "", True, False, {"Ab12"}), "Unpushed commits"), (({}, "", False, False, {"Ab12"}), "Card still open"), (({}, "", False, False, set()), "Not merged yet")):
+            assert blocked_why(w, *args) == why, (args, why)
+        assert blocked_why(Path("/elsewhere/x"), {}, "", False, False, set()) == "Outside the projects folder"
         print("ok")
     else:
         print(__doc__)

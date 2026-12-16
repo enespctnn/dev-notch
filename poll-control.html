@@ -367,22 +367,19 @@ html:not(.jb-run) :is(.tab:hover,.tab.hov,.pit:hover,.pit.hov) .dial .dh{animati
 .uhr{display:flex;gap:2px;height:44px}.hb{flex:1;display:flex;align-items:flex-end;border-radius:2px}.hb i{display:block;width:100%;background:var(--u2);border-radius:2px;min-height:1px}.hb.win{background:#ffffff0d}.hb.fut i{background:var(--line)}
 .hax{display:flex;justify-content:space-between;font-size:10px;color:var(--mute)}
 .hr{display:grid;grid-template-columns:minmax(0,100px) minmax(0,1fr) auto;gap:8px;align-items:center;font-size:12px}.hn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ht{height:6px;background:var(--card2);border-radius:3px;overflow:hidden}.ht i{display:block;height:100%;background:var(--u2)}.hr b{font-weight:500;font-variant-numeric:tabular-nums}
-/* Cleanup (its own window): a summary, then one line per suggestion, like macOS Storage settings */
-.solo .tabs,.solo .ears,.solo .vhead{display:none}.solo .panel{grid-template-columns:minmax(0,1fr);height:100%}.solo .panel>*{grid-column:1}.solo #cleanv{grid-row:1/-1;padding-top:16px}
-#cleanv{gap:12px}.cg{flex:1}.cm{color:var(--mute)}
-.csum{background:var(--card);border-radius:var(--r);padding:12px 14px}.ctop{display:flex;align-items:baseline;gap:8px}.cbig{font-size:24px;font-weight:600;letter-spacing:-.4px}
-.cbar{display:flex;gap:2px;height:8px;border-radius:4px;overflow:hidden;margin:10px 0 6px}.clg{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--mute);font-size:12px}.clg i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
-.recs{background:var(--card);border-radius:var(--r);padding:2px 14px}.recs .msg{padding:10px 0}
-.rec+.rec{border-top:1px solid var(--line)}.rh{display:flex;align-items:center;gap:8px;padding:10px 0}.rh .x,.crow .x{flex:1;min-width:0}
-.rh small,.crow small{display:block;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rec.quiet .rh b{color:var(--mute);font-weight:500}
-.csz{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
-.rbody{padding:0 0 10px;display:flex;flex-direction:column;gap:2px}.crow{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:8px;cursor:pointer}.crow:hover{background:var(--card2)}
-.cfil{display:flex;flex-direction:column;gap:8px}.cst{flex-wrap:wrap}.cst .chip{min-height:28px;padding:0 10px;font-size:12px}.cst .chip span{opacity:.6;margin-left:5px;font-weight:400}
-.cfrow{display:flex;gap:6px;align-items:center}.ckind{display:flex;flex-wrap:wrap;gap:4px;flex:1}#cl-q{width:140px}#cl-sort{width:auto}
-.crow .x{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kd{display:inline-block;width:8px;height:8px;border-radius:2px;flex:none;margin-right:5px}
-.recs .crow{margin:0 -8px}.crow+.crow{border-top:1px solid var(--line);border-radius:0}.crow .cage{width:44px;text-align:right;color:var(--mute);font-size:12px;font-variant-numeric:tabular-nums}.crow .csz{width:58px;text-align:right}
-.chead{color:var(--mute);font-size:12px;cursor:default}.chead:hover{background:none}
-.cfoot{position:sticky;bottom:0;display:flex;align-items:center;gap:8px;background:var(--card);border-radius:var(--r);padding:10px 14px;box-shadow:0 0 0 1px var(--line)}.cfoot:empty{display:none}
+/* Cleanup (its own window; Enes's pick A, Dec 2026, design/cleanup-window-options.html): kinds on the left like Notifications' sources,
+   the picked kind's table on the right, the selection at the bottom. Only the table scrolls */
+.solo .tabs,.solo .ears,.solo .vhead{display:none}.solo .panel{grid-template-columns:minmax(0,1fr);height:100%}.solo .panel>*{grid-column:1}.solo .toast{bottom:70px}.solo #cleanv{grid-row:1/-1;padding:12px;margin:0;overflow:hidden}
+#cleanv{gap:10px}#cleanv .nsplit{flex:1;min-height:0;align-items:stretch;grid-template-columns:190px minmax(0,1fr)}#cleanv .nfeed{min-height:0}#cl-side{overflow:auto}.cg{flex:1}.cm{color:var(--mute)}
+.clk{width:20px;height:20px;border-radius:5px;display:grid;place-items:center;flex:none}#cleanv .clk svg{width:13px;height:13px;color:#fff}#cleanv .clhr{height:1px;flex:none;background:var(--line);margin:6px}#cl-side [data-c=scan]{margin-top:auto}
+.clhead{display:flex;align-items:baseline;gap:8px;min-height:28px}.clhead h3{margin:0;font-size:19px;letter-spacing:-.3px}.clhead .sm{align-self:center}.clhead .cm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.clwarn{margin:0;padding:7px 10px;border-radius:8px;font-size:12px;color:var(--warn);background:color-mix(in srgb,var(--warn) 9%,transparent)}
+#clean .st{max-width:max(240px,32vw);color:var(--ink)}#clean .st .tx{overflow:hidden;text-overflow:ellipsis}#clean .tact{gap:0}#clean .ck input{accent-color:var(--acc)}
+@media (max-width:600px){.window #cleanv .nsplit{grid-template-columns:40px minmax(0,1fr)}#cl-side{padding:4px}#clean .st{max-width:150px}.window .cfoot{flex-wrap:wrap}.cfoot>.cm{flex-basis:100%}}
+.crow small{display:block;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crow{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:8px;cursor:pointer}.crow:hover{background:var(--card2)}.crow+.crow{border-top:1px solid var(--line);border-radius:0}
+.kd{display:inline-block;width:8px;height:8px;border-radius:2px;flex:none;margin-right:5px}
+.cfoot{flex:none;display:flex;align-items:center;gap:8px;background:var(--card);border-radius:var(--r);padding:10px 14px;box-shadow:0 0 0 1px var(--line)}.cfoot:empty{display:none}
 .sntok summary{cursor:pointer}.sntok .sline{margin-top:6px}.sntok .sin{flex:1}.cfss{display:flex;flex-direction:column;gap:4px}
 .ctline{list-style:none;margin:0;padding:2px 0 2px 24px;position:relative;display:flex;flex-direction:column;align-items:stretch}.ctline>li{width:auto;box-sizing:border-box}.ctline:before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:1px;background:var(--line)}
 .ctline li{position:relative;display:flex;align-items:flex-start;gap:8px;padding:5px 0;line-height:1.4}.ctline li>i{position:absolute;left:-24px;top:5px;width:17px;height:17px;border-radius:5px;display:grid;place-items:center;font:700 9px -apple-system,sans-serif;font-style:normal;color:#000;background:var(--mute)}
@@ -926,11 +923,8 @@ th .jlx span{top:8px;transform:translateX(-50%);font-size:10.5px}th .jlx .jnow{t
     <!-- Porta lives inside its job's open row in Jobs; it waits here while no row shows it. Cleanup opens in its own window (#cleanup). -->
     <div id="emb-park" hidden><div class="emb" id="emb-xterm" data-keep></div><div class="emb" id="emb-porta"><div id="porta"><div data-skel="form:2"></div></div></div>
       </div>
-    <section class="view" data-view="clean" id="cleanv"><div id="cl-sum"></div>
-      <div class="cfil" id="cl-fil" hidden><div class="seg cst" id="cl-st" role="group" aria-label="Show"></div>
-        <div class="cfrow"><div class="ckind" id="cl-kind" role="group" aria-label="Filters"></div><input class="sin" id="cl-q" type="search" placeholder="Search" aria-label="Search" spellcheck="false" autocomplete="off">
-          <select class="sin" id="cl-sort" aria-label="Sort"><option value="size">Biggest first</option><option value="age">Oldest first</option><option value="name">By name</option></select></div></div>
-      <div class="recs" id="clean"><div data-skel="c|Item|Untouched:tm|Size:tm"></div></div><div class="cfoot" id="cl-foot"></div></section>
+    <section class="view" data-view="clean" id="cleanv"><div class="nsplit"><nav class="nsrc" id="cl-side" aria-label="Kinds"></nav>
+      <div class="nfeed"><div class="clhead" id="cl-head"></div><div class="fbar" id="clean-bar"></div><div id="cl-warn"></div><div id="clean"><div data-skel="c|Item|Why|Untouched:tm|Size:tm|a"></div></div></div></div><div class="cfoot" id="cl-foot"></div></section>
     <dialog id="risk"><form method="dialog"><b id="risk-h"></b><p class="meta" id="risk-p"></p><ul id="risk-l"></ul><div class="sline"><button class="sm" value="no">Cancel</button><button class="sm" value="yes" id="risk-ok">Remove anyway</button></div></form></dialog>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -4005,68 +3999,76 @@ let report = null;
 const unchecked = new Set();
 const seen = new Set(); // items changed in the last 2 days start unticked, once
 const mb = (kb) => (kb >= 1048576 ? `${(kb / 1048576).toFixed(1)} GB` : `${Math.max(1, Math.round(kb / 1024))} MB`);
-// Cleanup reads as a few suggestions, like macOS Storage settings: one line per kind of safe item, one for items
-// that need a check (looked at one at a time), one for items changed lately, one for items you kept.
 const keep = new Set(JSON.parse(store.get("pc-clean-keep") || "[]")); // Keep in the one-at-a-time look: later scans don't suggest it again
 const saveKeep = () => store.set("pc-clean-keep", JSON.stringify([...keep]));
 let cleanOpen = "", qi = 0; // cleanOpen "check": Needs a check looked at one card at a time; qi: the card shown
-const CLEAN_LINE = { worktree: ["Remove", "worktree", "worktrees", "merged or gone from GitHub"], branch: ["Delete", "branch", "branches", "merged or deleted on GitHub"],
-  cache: ["Clear", "build cache", "build caches", "untouched 14+ days"], junk: ["Clear", "tool cache", "tool caches and leftovers", "rebuilt on demand"], file: ["Remove", "file", "files", ""] };
 const CLEAN_COLOR = { worktree: "#0a84ff", branch: "#ff9f0a", cache: "#bf5af2", junk: "#64d2ff", file: "#8e8e93" };
 const CLEAN_NAME = { worktree: "Worktrees", branch: "Branches", cache: "Build caches", junk: "Tool caches", file: "Files" };
+const CLEAN_ONE = { worktree: ["worktree", "worktrees"], branch: ["branch", "branches"], cache: ["build cache", "build caches"], junk: ["tool cache", "tool caches"], file: ["file", "files"] };
+const CLEAN_FOLDER = svg('<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>');
+const CLEAN_ICON = { "": svg('<path d="M4 6h16M4 12h16M4 18h16"/>'), worktree: svg('<circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="12" r="2"/><path d="M6 7v10M6 12h10"/>'), branch: svg('<path d="M6 4v16M18 4v4a6 6 0 01-6 6H6"/>'),
+  cache: svg('<path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/>'), junk: svg('<path d="M5 7h14l-1 13H6zM9 7V4h6v3"/>'), file: svg('<path d="M7 3h7l4 4v14H7zM14 3v4h4"/>'), kept: svg('<path d="M7 4h10v16l-5-4-5 4z"/>') };
 const kbOf = (l) => l.reduce((a, i) => a + (i.kb || 0), 0);
 const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
 const cleanWhy = (i) => (i.tags ? i.tags.map(([t]) => t).filter((t) => t !== "safe to remove").join(", ") : i.reason);
-const cleanName = (i) => (i.kind === "branch" ? i.branch : i.kind === "junk" || i.kind === "file" ? i.path.replace(home, "~") : i.path.replace(`${PROJ}/`, "").replace(home, "~"));
-// One list with filters: a status (what you can delete right away, what needs a check, what changed lately, what you kept),
-// kinds, size and age, search and sort. Kept in localStorage pc-clean-f; the buttons act on the ticked rows shown.
-const CLF = Object.assign({ st: "ready", kind: "", big: false, old: false, sort: "size" }, JSON.parse(store.get("pc-clean-f") || "{}"));
-const saveCF = () => store.set("pc-clean-f", JSON.stringify(CLF));
-const CLEAN_ST = { ready: "Ready to delete", check: "Needs a check", fresh: "Changed lately", kept: "Kept" };
-const CLEAN_EMPTY = { ready: "Nothing is ready to delete right now.", check: "Nothing needs a check.", fresh: "Nothing changed in the last 2 days.", kept: "You haven't kept anything." };
+const cleanName = (i) => (i.kind === "branch" ? i.branch : i.kind === "worktree" ? i.path.split("/").pop() : i.path.replace(`${PROJ}/`, "").replace(home, "~"));
+// the Why column in a few words; the tooltip has every label
+function cleanShort(i) {
+  if (!i.tags) return i.reason;
+  const t = i.tags.map(([x]) => x), m = t.some((x) => /^merged into |^PR #\d+ merged$/.test(x));
+  const l = t.filter((x) => !/^(safe to remove|no local changes|nothing unpushed|merged into .*)$/.test(x)).map((x) => x.replace(/^(PR #\d+) merged$/, "$1"));
+  const s = [m && "merged", ...l].filter(Boolean).join(" · ");
+  return s[0] ? s[0].toUpperCase() + s.slice(1) : i.reason;
+}
+let cleanKind = "", cleanScan = false; // the sidebar's pick: "" everything, a kind, or "kept"
+const CLEAN_ST = { ready: ["Ready to delete", "ok"], check: ["Needs a check", "warn"], busy: ["Can't go yet", ""], kept: ["Kept", ""] };
+const CLEAN_EMPTY = { "": "Nothing to clean up right now.", worktree: "No worktrees.", branch: "No merged or deleted branches.", cache: `No build caches in projects untouched for 14 days.`, junk: "No tool caches.", file: "Nothing suggested. The weekly Claude review fills this list.", kept: "You haven't kept anything." };
 // merged work is ready even if it changed lately: there's nothing left on it to lose
 const cleanMerged = (i) => i.safe && i.tags?.some(([t]) => /^merged into |^PR #\d+ merged$/.test(t));
-const cleanSt = (i) => (keep.has(i.id) ? "kept" : i.fresh && !cleanMerged(i) ? "fresh" : !i.safe ? "check" : "ready");
-const ticked = (l) => l.filter((i) => !unchecked.has(i.id));
-function cleanShown() {
-  const s = $("cl-q").value.trim().toLowerCase();
-  const l = (report?.items ?? []).filter((i) => cleanSt(i) === CLF.st && (!CLF.kind || i.kind === CLF.kind) && (!CLF.big || i.kb >= 102400) && (!CLF.old || i.age >= 90)
-    && (!s || [cleanName(i), i.repo, cleanWhy(i)].join(" ").toLowerCase().includes(s)));
-  const by = { size: (x, y) => (y.kb || 0) - (x.kb || 0), age: (x, y) => (y.age ?? -1) - (x.age ?? -1), name: (x, y) => cleanName(x).localeCompare(cleanName(y)) }[CLF.sort] || (() => 0);
-  return l.sort(by);
-}
+// ready, check (also what changed in the last 2 days), busy (the scan's blocked worktrees: shown with why, never ticked) or kept
+const cleanSt = (i) => (i.busy ? "busy" : keep.has(i.id) ? "kept" : !i.safe || i.fresh && !cleanMerged(i) ? "check" : "ready");
+const ticked = (l) => l.filter((i) => !i.busy && !keep.has(i.id) && !unchecked.has(i.id));
+const cleanAll = () => [...(report?.items ?? []), ...(report?.blocked ?? []).map((i) => ({ ...i, id: `busy:${i.path}`, busy: true }))];
+const cleanIn = (k) => cleanAll().filter((i) => (cleanSt(i) === "kept") === (k === "kept") && (!k || k === "kept" || i.kind === k));
+SORT_DEF.clean = ["kb", -1];
+const cleanShown = () => { const f = flt("clean");
+  return sorted("clean", cleanIn(cleanKind).filter((i) => (!f.repo || i.repo === f.repo) && (!f.size || i.kb >= +f.size) && (!f.age || i.age >= +f.age) && found("clean", cleanName(i), i.repo, cleanWhy(i))),
+    { name: (i) => cleanName(i).toLowerCase(), why: cleanShort, age: (i) => i.age ?? -1, kb: (i) => i.kb || 0 }); };
 async function loadCleanup() {
   try { report = JSON.parse(await desktop.fs.readFile(CLEAN(), "utf8")); } catch { report = null; }
   for (const i of report?.items ?? []) if (!seen.has(i.id)) { seen.add(i.id); if (i.fresh && !cleanMerged(i) || !i.safe || i.tags?.some((t) => t[1] === "warn")) unchecked.add(i.id); }
   renderClean();
 }
+RERENDER.clean = () => renderClean();
 function renderClean() {
-  const items = report?.items ?? [], inSt = (st) => items.filter((i) => cleanSt(i) === st), ready = inSt("ready");
-  const all = items.filter((i) => !keep.has(i.id));
-  $("cl-sum").html = `<div class="csum"><div class="ctop"><b class="cbig">${ready.length ? mb(kbOf(ready)) : "Nothing"}</b><span class="cm">${ready.length ? "ready to delete now" : "is ready to delete right now"}</span><span class="cg"></span>
-    <span class="cm">${report ? `scanned ${ago(report.scanned_at * 1000)}` : "no scan yet"}</span><button class="sm" data-c="scan">Scan now</button></div>
-    ${kbOf(all) ? `<div class="cbar">${Object.keys(CLEAN_LINE).map((k) => { const kb = kbOf(all.filter((i) => i.kind === k)); return kb ? `<i style="flex:${kb};background:${CLEAN_COLOR[k]}"></i>` : ""; }).join("")}</div>
-    <div class="clg">${Object.keys(CLEAN_LINE).map((k) => { const l = all.filter((i) => i.kind === k); return l.length ? `<span><i style="background:${CLEAN_COLOR[k]}"></i>${CLEAN_NAME[k]} ${kbOf(l) ? mb(kbOf(l)) : l.length}</span>` : ""; }).join("")}</div>` : ""}</div>`;
-  $("cl-fil").hidden = !report;
+  const free = (k) => cleanIn(k).filter((i) => !i.busy), size = (l) => (kbOf(l) ? mb(kbOf(l)) : `${l.length}`);
+  const side = (k, t) => `<button class="nsi${cleanKind === k ? " on" : ""}" data-c="kind" data-v="${k}" title="${t}" aria-current="${cleanKind === k}"><i class="clk" style="background:${CLEAN_COLOR[k] || "#48484a"}">${CLEAN_ICON[k]}</i><span>${t}</span><em>${k === "kept" ? free(k).length : size(free(k))}</em></button>`;
+  $("cl-side").html = [["", "Everything"], ...Object.entries(CLEAN_NAME)].map(([k, t]) => side(k, t)).join("") + `<div class="clhr"></div>${side("kept", "Kept")}
+    <button class="nsi" data-c="scan" title="Scan now" ${cleanScan ? "disabled" : ""}><i class="clk">${I.redo}</i><span>${cleanScan ? "Scanning…" : "Scan now"}</span><em>${report ? ago(report.scanned_at * 1000) : ""}</em></button>`;
+  const here = cleanIn(cleanKind), ready = here.filter((i) => cleanSt(i) === "ready"), checks = here.filter((i) => cleanSt(i) === "check"), kept = cleanKind === "kept", one = cleanOpen === "check";
+  $("cl-head").html = `<h3>${kept ? "Kept" : CLEAN_NAME[cleanKind] || "Everything"}</h3><span class="cm">${kept ? "Not suggested again until you say so" : ready.length ? `${size(ready)} ready to delete` : report ? "Nothing ready to delete" : ""}</span><span class="cg"></span>
+    ${one || checks.length ? `<button class="sm" data-c="${one ? "done" : "review"}">${one ? "Show the list" : "Review one at a time"}</button>` : ""}`;
   if (!report) { $("clean").html = `<p class="msg">No scan yet. The cleanup job scans daily at 10:00, or press Scan now.</p>`; $("cl-foot").html = ""; return; }
-  $("cl-st").html = Object.entries(CLEAN_ST).map(([k, t]) => { const l = inSt(k); return ob("r", `data-c="st" data-v="${k}"`, CLF.st === k, t, `${l.length}${kbOf(l) ? ` · ${mb(kbOf(l))}` : ""}`); }).join("");
-  const here = inSt(CLF.st);
-  $("cl-kind").html = [["", "All kinds", here.length], ...Object.keys(CLEAN_LINE).map((k) => [k, CLEAN_NAME[k], here.filter((i) => i.kind === k).length]).filter(([k, , n]) => n || CLF.kind === k)]
-    .map(([k, t, n]) => ob("r", `data-c="kind" data-v="${k}"`, CLF.kind === k, `${k ? `<i class="kd" style="background:${CLEAN_COLOR[k]}"></i> ` : ""}${t}`, n)).join("")
-    + ob("c", `data-c="big"`, CLF.big, "100 MB+") + ob("c", `data-c="old"`, CLF.old, "Untouched 90+ days");
-  $("cl-sort").value = CLF.sort;
-  const l = cleanShown(), sel = ticked(l), kept = CLF.st === "kept", check = CLF.st === "check";
-  const row = (i) => `<label class="crow">${kept ? "" : `<input type="checkbox" data-id="${esc(i.id)}" aria-label="Select ${esc(cleanName(i))}">`}<span class="x"><i class="kd" style="background:${CLEAN_COLOR[i.kind]}" title="${CLEAN_NAME[i.kind]}"></i>${esc(cleanName(i))}<small>${esc([i.repo, cleanWhy(i)].filter(Boolean).join(": "))}</small></span>
-    ${check ? `<button class="sm" data-c="keep" data-id="${esc(i.id)}" title="Don't suggest it again">Keep</button>` : kept ? `<button class="sm" data-c="unkeep" data-id="${esc(i.id)}">Suggest again</button>` : ""}<span class="cage" title="Untouched">${i.age != null ? `${i.age} d` : ""}</span><span class="csz">${i.kb ? mb(i.kb) : ""}</span></label>`;
-  if (check && cleanOpen === "check") $("clean").html = cleanCard(l);
-  else $("clean").html = !l.length ? `<p class="msg">${here.length ? "Nothing matches these filters." : CLEAN_EMPTY[CLF.st]}</p>`
-    : (kept ? "" : `<label class="crow chead"><input type="checkbox" data-all aria-label="Select all shown"><span class="x">${sel.length} of ${l.length} selected</span><span class="cage">Untouched</span><span class="csz">Size</span></label>`) + l.map(row).join("");
+  const repos = opts(here.filter((i) => i.kind === "worktree" || i.kind === "branch").map((i) => i.repo));
+  fbar("clean-bar", "clean", here.length ? fq("clean") + (repos.length > 1 ? fsel("clean", "repo", "Any repo", repos) : "") + fsel("clean", "size", "Any size", [["102400", "100 MB+"], ["1048576", "1 GB+"]]) + fsel("clean", "age", "Any age", [["14", "14+ days"], ["90", "90+ days"]]) : "");
+  for (const x of $("clean-bar").querySelectorAll("select")) x.value = flt("clean")[x.dataset.f.split(":")[1]] || "";
+  const un = report.unreachable || [];
+  $("cl-warn").html = un.length && ["", "worktree", "branch"].includes(cleanKind) ? `<p class="clwarn">Couldn't reach GitHub for ${esc(un.join(", "))}, so merged branches there may be missing.</p>` : "";
+  const l = cleanShown(), can = l.filter((i) => !i.busy && !kept), on = ticked(can), sel = ticked(cleanAll()), off = sel.length - on.length;
+  const row = (i) => { const k = cleanSt(i), id = esc(i.id), n = esc(cleanName(i)), repo = i.kind === "worktree" || i.kind === "branch" ? i.repo : cleanKind && !kept ? "" : CLEAN_NAME[i.kind];
+    return `<tr data-key="${id}"><td class="ck">${i.busy || kept ? "" : `<input type="checkbox" data-id="${id}" aria-label="Select ${n}">`}</td><td class="x" title="${esc(i.kind === "branch" ? i.branch : i.path)}">${cleanKind && !kept ? "" : `<i class="kd" style="background:${CLEAN_COLOR[i.kind]}" title="${CLEAN_NAME[i.kind]}"></i>`}${n}${repo ? `<small>${esc(repo)}</small>` : ""}</td>
+      <td title="${esc(cleanWhy(i))}"><span class="st ${CLEAN_ST[k][1]}"><span class="tx">${esc(cleanShort(i))}</span></span></td><td class="tm">${i.age == null ? "" : i.age > 0 ? `${i.age} d` : "today"}</td><td class="tm">${i.kb ? mb(i.kb) : ""}</td>
+      <td><span class="tact">${i.kind === "branch" ? "" : `<button class="ib" data-c="reveal" data-id="${id}" title="Show in Finder" aria-label="Show ${n} in Finder">${CLEAN_FOLDER}</button>`}${i.busy ? "" : kept ? `<button class="sm" data-c="unkeep" data-id="${id}">Suggest again</button>` : `<button class="ib" data-c="keep" data-id="${id}" title="Keep: don't suggest it again" aria-label="Keep ${n}">${CLEAN_ICON.kept}</button>`}</span></td></tr>`; };
+  $("clean").html = one ? cleanCard(l.filter((i) => cleanSt(i) === "check")) : !l.length ? `<p class="msg">${here.length ? "Nothing matches these filters." : CLEAN_EMPTY[cleanKind]}</p>`
+    : `<table class="t"><thead><tr><th class="ck">${can.length ? `<input type="checkbox" data-all aria-label="Select all shown">` : ""}</th>${th("clean", "name", "Item")}${th("clean", "why", "Why")}${th("clean", "age", "Untouched", "tm")}${th("clean", "kb", "Size", "tm")}<th><span class="sr">Actions</span></th></tr></thead>
+      ${grouped("clean", l, cleanSt, Object.entries(CLEAN_ST).map(([k, [t]]) => [k, t]), 6, row)}</table>`;
   // .html skips an unchanged list, so boxes ticked by hand must be set back to match the selection
   for (const c of $("clean").querySelectorAll("input[data-id]")) c.checked = !unchecked.has(c.dataset.id);
   const sa = $("clean").querySelector("input[data-all]");
-  if (sa) { sa.checked = sel.length === l.length; sa.indeterminate = sel.length > 0 && sel.length < l.length; }
-  $("cl-foot").html = kept || !l.length ? "" : `<span class="cm">${sel.length ? `${many(sel.length, "item", "items")} selected${kbOf(sel) ? `, ${mb(kbOf(sel))}` : ""}` : "Nothing selected"}</span><span class="cg"></span>
-    ${check ? `<button class="sm" data-c="${cleanOpen === "check" ? "done" : "review"}">${cleanOpen === "check" ? "Show the list" : "Review one at a time"}</button>` : ""}
+  if (sa) { sa.checked = on.length === can.length; sa.indeterminate = on.length > 0 && on.length < can.length; }
+  // the buttons act on every tick, in other kinds and behind filters too, so the line says what they'd take
+  const what = Object.entries(CLEAN_ONE).map(([k, w]) => [sel.filter((i) => i.kind === k).length, w]).filter(([n]) => n).map(([n, w]) => many(n, ...w)).join(", ");
+  $("cl-foot").html = `<span class="cm">${sel.length ? `<b style="color:var(--ink)">${what}</b>${kbOf(sel) ? ` · ${mb(kbOf(sel))}` : ""}${off ? ` · ${off} not shown here` : ""}` : "Nothing selected"}</span><span class="cg"></span>${off ? `<button class="sm" data-c="only" title="Unticks what isn't in this list">Only these</button>` : ""}
     <button class="sm" data-c="purge" ${sel.length ? "" : "disabled"} title="Deletes the selected items for good instead of moving them to the Trash">Delete permanently</button><button class="sm go" data-c="run" ${sel.length ? "" : "disabled"}>Move to Trash</button>`;
 }
 // Needs a check, one card at a time: Remove selects it, Keep stops suggesting it
@@ -4085,31 +4087,28 @@ function cleanCard(l) {
 const openCleanup = () => (desktop.native ? desktop.window.open("cleanup") : showView("clean"));
 $("cleanv").addEventListener("change", (e) => {
   const t = e.target;
-  if (t.id === "cl-sort") { CLF.sort = t.value; saveCF(); return renderClean(); }
-  if (t.matches("[data-all]")) { for (const i of cleanShown()) t.checked ? unchecked.delete(i.id) : unchecked.add(i.id); return renderClean(); }
+  if (t.matches("[data-all]")) { for (const i of cleanShown()) if (!i.busy) t.checked ? unchecked.delete(i.id) : unchecked.add(i.id); return renderClean(); }
   const id = t.dataset?.id; if (!id) return;
   if (t.checked) unchecked.delete(id); else unchecked.add(id);
   renderClean();
 });
-$("cl-q").addEventListener("input", () => renderClean());
 $("cleanv").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-c]"); if (!b) return;
-  e.preventDefault(); // a button inside a row's label mustn't tick it
-  const c = b.dataset.c, id = b.dataset.id, sel = ticked(cleanShown());
-  if (c === "st") { CLF.st = b.dataset.v; cleanOpen = ""; qi = 0; saveCF(); renderClean(); }
-  else if (c === "kind") { CLF.kind = b.dataset.v; saveCF(); renderClean(); }
-  else if (c === "big" || c === "old") { CLF[c] = !CLF[c]; saveCF(); renderClean(); }
+  const c = b.dataset.c, id = b.dataset.id, sel = ticked(cleanAll());
+  if (c === "kind") { cleanKind = b.dataset.v; cleanOpen = ""; qi = 0; flt("clean").repo = ""; renderClean(); $("clean").scrollTop = 0; }
+  else if (c === "only") { const on = new Set(cleanShown().map((i) => i.id)); for (const i of sel) if (!on.has(i.id)) unchecked.add(i.id); renderClean(); }
   else if (c === "review") { cleanOpen = "check"; qi = 0; renderClean(); }
   else if (c === "done") { cleanOpen = ""; renderClean(); }
-  else if (c === "scan") busyBtn(b, async () => {
-    say("Scanning…");
-    const r = await sh(`${q(CLEANER())} --scan`, 300000);
+  else if (c === "scan") (async () => {
+    cleanScan = true; renderClean();
+    const r = await sh(`${q(CLEANER())} --scan`, 600000); // 2 minutes with 50 worktrees: it measures each one
+    cleanScan = false;
     if (r.code !== 0) say(`Scan failed: ${(r.err || r.out).trim().slice(0, 140)}`, true); else say("Scan done");
     await loadCleanup();
-  });
+  })();
   else if (c === "run") busyBtn(b, () => runCleanup(sel, false));
   else if (c === "purge") purge(b, sel);
-  else if (c === "reveal") desktop.shell.showItemInFolder(report.items.find((i) => i.id === id).path);
+  else if (c === "reveal") desktop.shell.showItemInFolder(cleanAll().find((i) => i.id === id).path);
   else if (c === "keep") { keep.add(id); unchecked.add(id); saveKeep(); renderClean(); } // the next card takes its place
   else if (c === "mark") { if (!unchecked.has(id)) unchecked.add(id); else { unchecked.delete(id); qi++; } renderClean(); }
   else if (c === "skip") { qi++; renderClean(); }
@@ -4150,6 +4149,7 @@ function purge(b, sel) {
     return;
   }
   clearTimeout(purgeTimer);
+  b.classList.remove("armed"); b.textContent = "Delete permanently"; // Cancel in the next question must not leave it armed
   busyBtn(b, () => runCleanup(sel, true));
 }
 

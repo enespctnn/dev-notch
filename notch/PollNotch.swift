@@ -342,7 +342,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
     func openCleanup() {
         NSApp.activate(ignoringOtherApps: true)
         if let w = cleanWin { return w.makeKeyAndOrderFront(nil) } // the page reloads its report on focus
-        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 640, height: 560), styleMask: [.titled, .closable, .miniaturizable, .resizable],
+        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 920, height: 620), styleMask: [.titled, .closable, .miniaturizable, .resizable],
                          backing: .buffered, defer: false)
         w.title = "Cleanup"
         w.appearance = NSAppearance(named: .darkAqua)

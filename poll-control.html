@@ -862,7 +862,7 @@ th .jlx span{top:8px;transform:translateX(-50%);font-size:10.5px}th .jlx .jnow{t
       <div class="card set" data-sp="slack" data-theme="todo" hidden>
         <div class="srow"><div><div class="name">Slack</div><div class="meta">The Slack tab reads your Slack to-dos and saved messages with your own sign-in. Card tasks also ask their questions here: posted as you, starting with your assistant's icon and name, and the thread's replies resume the session. Free.</div></div></div>
         <div class="srow tabtog" data-tabsec="todo"></div>
-        <div class="srow"><div><div class="name">Slack app (once)</div><div class="meta">api.slack.com/apps › Create New App › From scratch. Under OAuth &amp; Permissions add the User Token Scopes todos:read, todos:write, chat:write, channels:history, groups:history, im:history, channels:read, groups:read, users:read, usergroups:read, search:read and emoji:read, and the Redirect URL below. After adding scopes, sign in again. Your workspace may need an admin to approve it.</div></div><button class="sm" id="sl-apps">Open Slack apps</button></div>
+        <div class="srow"><div><div class="name">Slack app (once)</div><div class="meta">api.slack.com/apps › Create New App › From scratch. Under OAuth &amp; Permissions add the User Token Scopes todos:read, todos:write, chat:write, channels:history, groups:history, im:history, channels:read, groups:read, users:read, usergroups:read, search:read, emoji:read and files:write (QR codes), and the Redirect URL below. After adding scopes, sign in again. Your workspace may need an admin to approve it.</div></div><button class="sm" id="sl-apps">Open Slack apps</button></div>
         <div class="srow"><div><div class="name">Redirect URL</div><div class="meta">Slack only accepts https. This page hands the sign-in back to Dev Notch on this Mac.</div></div><span class="sline"><input id="sl-redir" class="sin" style="width:250px" aria-label="Redirect URL" spellcheck="false"><button class="sm" id="sl-copy">Copy</button></span></div>
         <div class="srow"><div><div class="name">Client ID and Secret</div><div class="meta">From the app's Basic Information page. The secret goes to Keychain.</div></div><span class="sline"><input id="sl-cid" class="sin" style="width:150px" placeholder="Client ID" aria-label="Slack client ID" spellcheck="false" autocomplete="off"><input id="sl-sec" class="sin" type="password" style="width:150px" placeholder="Client Secret" aria-label="Slack client secret" autocomplete="off"></span></div>
         <div class="srow"><span></span><button class="sm go" id="sl-save">Save</button></div>
@@ -1681,8 +1681,10 @@ async function loadWaits() {
   for (const [k, c] of Object.entries(cards)) {
     if (!c || typeof c !== "object") continue;
     for (const a of c.asks || []) if (a.via === "notch" && a.reply) done.push({ id: `na${k}${a.n}`, at: a.answered || a.at, short: k, card: c.title, pr: c.pr, sum: a.summary, qs: a.questions || [], reply: a.reply, sent: a.state === "waiting" });
+    for (const a of c.asks || []) if (a.state === "waiting" && a.via === "you") w.push({ id: `ms${k}${a.n}`, rank: 1, at: a.at, icon: "todo", where: "the Slack thread", chip: `#${k.slice(0, 5)} · Slack`,
+      title: `#${k}: your Slack message waits for a reply`, sub: a.questions?.[0]?.q || a.summary || c.title || "", link: a.link, act: ["Stop waiting", `${q(CF())} --close-message ${q(k)} ${a.n}`] });
     if (c.done) continue;
-    for (const a of c.asks || []) if (a.state === "waiting" && a.via === "notch" && !a.reply) w.push({ id: `nq${k}${a.n}`, rank: -1, at: a.at, icon: "claude", short: k, n: a.n, qs: a.questions || [], card: c.title, pr: c.pr,
+    for (const a of c.asks || []) if (a.via === "you") continue; else if (a.state === "waiting" && a.via === "notch" && !a.reply) w.push({ id: `nq${k}${a.n}`, rank: -1, at: a.at, icon: "claude", short: k, n: a.n, qs: a.questions || [], card: c.title, pr: c.pr,
       title: `#${k} asks you`, sub: a.summary || c.title || "" });
     else if (a.state === "waiting" && a.via !== "notch") w.push({ id: `ask${k}${a.n}`, rank: 1, at: a.at, icon: "todo", where: "the Slack thread", chip: `#${k.slice(0, 5)} · Slack`,
       title: `#${k} is waiting on Slack`, sub: `${(a.questions || []).length} question${(a.questions || []).length === 1 ? "" : "s"} · ${c.title || ""}`, link: a.link,
@@ -5567,6 +5569,11 @@ function cfTimeline(k, c) {
   for (const a of c.asks || []) {
     const wait = a.state === "waiting", qs = a.questions || [];
     const me = a.via === "notch";  // asked you in the bell, not on Slack
+    if (a.via === "you") { // sent from a session with the slack-message skill
+      add(a.at, "s", `You sent a message on Slack${wait ? ": waiting for replies" : a.state === "answered" ? `: ${a.replies ? `${a.replies} repl${a.replies > 1 ? "ies" : "y"}` : "closed"}` : ""}`,
+        `<blockquote>${esc((a.summary || qs[0]?.q || "").slice(0, 160))}</blockquote><span class="bt">${url(a.link, "Open thread")}${wait ? `<button class="sm" data-cf="msgclose" data-n="${a.n}">Stop waiting</button>` : ""}</span>`, wait);
+      continue;
+    }
     add(a.at, "s", `${qs.length} question${qs.length > 1 ? "s" : ""} ${me ? "for you" : "on Slack"}: ${wait ? (me ? (a.reply ? "answered, resuming" : "waiting for your answers in the bell") : "waiting for replies") : `answered${a.replies ? ` (${a.replies} ${me ? "answer" : "repl"}${a.replies > 1 ? (me ? "s" : "ies") : (me ? "" : "y")})` : ""}`}`,
       `<blockquote>${qs.slice(0, 4).map((x, n) => `${n + 1}. ${esc(String(x.q || "").slice(0, 140))}`).join("<br>")}</blockquote><span class="bt">${me ? "" : url(a.link, "Open thread")}${wait && !a.reply ? `<button class="sm go" data-cf="answers" title="Resumes the session with the ${me ? "questions unanswered" : "replies so far"}">${me ? "Go on without answers" : "Go on with the replies so far"}</button>` : ""}</span>`, wait);
   }
@@ -5755,6 +5762,7 @@ $("cards").addEventListener("click", async (e) => {
   else if (ds.cf === "sess") { e.preventDefault(); cfOpenSession(ds.wt, ds.to, ds.at, ds.sid); }
   else if (ds.cf === "copy") { e.preventDefault(); navigator.clipboard.writeText(ds.v).then(() => say("Copied"), () => say("Couldn't copy", true)); }
   else if (ds.cf === "answers") busyBtn(t, async () => { await sh(`${q(CF())} --answers ${q(k)} && launchctl kickstart gui/${uid}/${PREFIX}card-flow`); say(`#${k}: Claude goes on with the replies`); await loadCards(); });
+  else if (ds.cf === "msgclose") busyBtn(t, async () => { const o = snJson(await sh(`${q(CF())} --close-message ${q(k)} ${+ds.n}`)); say(o.ok ? `#${k}: no longer waiting for a reply` : `Couldn't close it: ${o.error || "it was already answered"}`, !o.ok); await loadCards(); });
   else if (ds.cf === "task") busyBtn(t, async () => { const o = snJson(await sh(`${q(CF())} --task ${q(k)}`, 60000)); say(o.ok ? `#${k}: the task is queued again` : `Couldn't start it: ${o.error || "no answer"}`, !o.ok); await loadCards(); });
   else if (ds.cf === "topreview" && cfPvArm !== k) { cfPvArm = k; setTimeout(() => { if (cfPvArm === k) { cfPvArm = ""; renderCards(); } }, 6000); renderCards(); }
   else if (ds.cf === "topreview") busyBtn(t, async () => {

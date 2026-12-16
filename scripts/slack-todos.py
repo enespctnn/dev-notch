@@ -12,7 +12,8 @@ Saved-for-later messages are to-dos since Slack's Oct 2026 change, so they come 
   --code URL_OR_CODE        finishes a sign-in from the address the browser ended on, when the forwarder can't reach here
   --secret                  reads the Slack app's client secret on stdin and keeps it in Keychain
   --logout                  revokes the token and forgets it
-  --post                    reads {channel, thread, text} on stdin, posts it as you, prints {channel, ts, link} (card-flow's questions)
+  --post                    reads {channel, thread, text, qr?} on stdin, posts it as you, prints {channel, ts, link} (card-flow's questions);
+                            qr: a link whose QR code goes in the thread as a picture (made on this Mac; needs files:write)
   --replies CHANNEL TS      the thread's replies, with names, as {me, messages: [{user, name, text, ts}]}
   --people CHANNEL          the channel's members, as [{id, name, title}] (workspace people are cached a day in slack-users.json)
   --me                      your Slack user ID, as {me}
@@ -39,7 +40,10 @@ config.json "slack": {"client_id": "...", "redirect": "https://.../slack-callbac
 `security` on stdin. Slack accepts only HTTPS redirect addresses, so the redirect is a static page (docs/slack-callback.html)
 that hands the code to http://127.0.0.1:53683 on this Mac.
 """
+import base64
+import contextlib
 import fcntl
+import io
 import json
 import os
 import shutil
@@ -65,7 +69,7 @@ HERE = Path(__file__).resolve().parent
 PORT = 53683
 SERVICE = "dev-notch-slack"
 SCOPES = ("todos:read,todos:write,chat:write,channels:history,groups:history,im:history,channels:read,groups:read,users:read,"
-          "usergroups:read,search:read,emoji:read")  # the same user scopes as the app's OAuth settings (api.slack.com/apps)
+          "usergroups:read,search:read,emoji:read,files:write")  # the same user scopes as the app's OAuth settings (api.slack.com/apps)
 USERS = STATE / "slack-users.json"
 MUHO = STATE / "muhobot.json"
 GROUPS = STATE / "slack-groups.json"  # members of the user groups and channels in the assistant's perms, cached 10 minutes
@@ -848,12 +852,49 @@ def muhobot():
         return {"answered": done, "found": len(new)}
 
 
+def qr_png(link):
+    """A QR code as PNG bytes, drawn by macOS (Core Image): the link, often a LAN address, never goes to a QR website."""
+    js = """ObjC.import('AppKit'); ObjC.import('CoreImage');
+function run(a) {
+  const f = $.CIFilter.filterWithName('CIQRCodeGenerator');
+  f.setValueForKey($(a[0]).dataUsingEncoding($.NSUTF8StringEncoding), 'inputMessage'); f.setValueForKey($('M'), 'inputCorrectionLevel');
+  const qr = f.outputImage.imageByApplyingTransform($.CGAffineTransformMakeScale(12, 12)), w = qr.extent.size.width + 72; // a wide white edge: Slack's dark mode
+  const white = $.CIImage.imageWithColor($.CIColor.colorWithRedGreenBlue(1, 1, 1)).imageByCroppingToRect($.CGRectMake(-36, -36, w, w));
+  const rep = $.NSBitmapImageRep.alloc.initWithCIImage(qr.imageByCompositingOverImage(white));
+  return ObjC.unwrap(rep.representationUsingTypeProperties($.NSBitmapImageFileTypePNG, $()).base64EncodedStringWithOptions(0));
+}"""
+    r = subprocess.run(["osascript", "-l", "JavaScript", "-e", js, link], capture_output=True, text=True, timeout=30)
+    png = base64.b64decode(r.stdout.strip() or b"")
+    if not png.startswith(b"\x89PNG"):
+        fail(f"couldn't draw the QR code: {r.stderr.strip()[-200:]}")
+    return png
+
+
+def upload(png):
+    """Send a PNG to Slack without sharing it yet; returns its file ID."""
+    d = slack("files.getUploadURLExternal", filename="qr.png", length=len(png))
+    try:
+        with urllib.request.urlopen(urllib.request.Request(d["upload_url"], data=png, headers={"Content-Type": "application/octet-stream", "User-Agent": "dev-notch"}), timeout=60, context=TLS):
+            return d["file_id"]
+    except (urllib.error.URLError, OSError) as e:
+        fail(f"couldn't upload the QR code: {e}")
+
+
 def post(j):
     if not re.fullmatch(r"[CGDU][A-Z0-9]{6,}", j.get("channel", "")) or not str(j.get("text", "")).strip():
         fail("bad post")
+    fid = upload(qr_png(j["qr"])) if j.get("qr") else None  # before the message: a missing files:write posts nothing
     d = slack("chat.postMessage", channel=j["channel"], text=j["text"], thread_ts=j.get("thread") or None, unfurl_links="false", unfurl_media="false")
     link = slack("chat.getPermalink", channel=d["channel"], message_ts=d["ts"]).get("permalink", "")
-    return {"channel": d["channel"], "ts": d["ts"], "link": link}
+    out = {"channel": d["channel"], "ts": d["ts"], "link": link}
+    if fid:
+        said = io.StringIO()
+        try:  # the message is up already: a picture that fails must not look like a message that failed, or it gets sent twice
+            with contextlib.redirect_stdout(said):
+                slack("files.completeUploadExternal", files=[{"id": fid, "title": j["qr"]}], channel_id=d["channel"], thread_ts=j.get("thread") or d["ts"])
+        except SystemExit:
+            out["qr_error"] = said.getvalue().strip()[:200]
+    return out
 
 
 def replies(channel, ts):
@@ -867,7 +908,7 @@ def replies(channel, ts):
     u = users()
     return {"me": slack("auth.test").get("user_id", ""),
             "messages": [{"user": m.get("user", ""), "name": (u.get(m.get("user", "")) or {}).get("name") or m.get("user", ""), "text": m.get("text", ""), "ts": m["ts"]}
-                         for m in msgs if m.get("ts") != ts and not m.get("subtype")]}
+                         for m in msgs if m.get("ts") != ts and m.get("subtype") in (None, "file_share", "thread_broadcast")]}  # a reply with a screenshot counts
 
 
 # ---- sign-in ----

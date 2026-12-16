@@ -25,6 +25,10 @@
                               empty: your own DM
   --answers SHORT             resume the card's sessions that wait on Slack now, with whatever replies came
   --reply SHORT N             your answers to the card's question round N asked in Dev Notch: {"answers": [str]} on stdin
+  --message SHORT [--show]    post on Slack as the assistant about a card, from a session you're in (the slack-message skill), and track the
+                              replies: {summary, questions: [{to, why, q, options}], channel, qr} on stdin; --show only prints the text
+  --replies SHORT [N]         the replies to the card's message N (default: the last one) so far: {done, link, messages}
+  --close-message SHORT N     stop waiting for replies to message N
   --login                     sign in with Trello in the browser; the token comes back to 127.0.0.1:53682
   --logout | --whoami | --boards | --lists BOARD | --statuses (the board's Status options)
   --asset URL PATH            save a Figma MCP asset URL to PATH inside the current folder (card sessions, instead of curl)
@@ -733,6 +737,8 @@ def purge_due():
         try:
             d = deploy_state({**v, "short": short})
             mutate(lambda s: short in s and s[short].__setitem__("deploy", d))
+            if d["deployed"] and any(a["state"] == "waiting" for a in my_messages({short: v}, short)):
+                continue  # your message still waits for a reply, and it goes with the card
             if d["deployed"] and not d["dirty"]:
                 r = purge_card(short, v)
                 if r.get("ok"):
@@ -747,6 +753,10 @@ def poll():
     try:
         poll_cards()
     finally:
+        try:
+            check_messages()
+        except Exception as e:
+            log(f"your Slack messages failed: {e}")
         try:
             purge_due()
         except Exception as e:
@@ -1014,7 +1024,7 @@ def launch(v, wt, runner, ask="Read .card-flow/prompt.md in this folder and do w
                           "Bash(git diff:*)", "Bash(git status:*)", "Bash(git log:*)", "Bash(git show:*)", "Bash(git ls-tree:*)", "Bash(git ls-files:*)",
                           "Bash(git rev-parse:*)", "Bash(git branch:*)", "Bash(git check-ignore:*)", "Bash(git rm:*)", "Bash(node:*)", "Bash(ls:*)", "Bash(mkdir:*)", *FIGMA_TOOLS, *git_ok, *tools,
                           "--disallowedTools", *NO_AGENTS, "Bash(git checkout:*)", "Bash(git switch:*)", "Bash(git branch -d:*)", "Bash(git branch -D:*)", "Bash(git branch -m:*)", "Bash(git branch -M:*)", "Bash(git branch --delete:*)", "Bash(gh pr merge:*)", "Bash(gh pr review:*)", "Bash(gh pr close:*)", *([] if ship else ["Bash(git commit:*)", "Bash(git push:*)", "Bash(gh:*)"])],
-                         cwd=wt, stdout=logf, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True, env={**os.environ, "PATH": node_path(wt)}).pid
+                         cwd=wt, stdout=logf, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True, env={**os.environ, "PATH": node_path(wt), "DEV_NOTCH_UNATTENDED": "1"}).pid
     elif runner in ("terminal", "devnotch"):
         f = STATE_DIR / "prompts" / f"{int(time.time() * 1000)}.md"
         f.parent.mkdir(parents=True, exist_ok=True)
@@ -1286,7 +1296,7 @@ def asking(v, wt):
     return (Path(wt) / ".card-flow/questions.json").exists() or any(a["wt"] == str(wt) and a["state"] == "waiting" for a in v.get("asks") or [])
 
 
-def ask_message(short, v, qs, summary=""):
+def ask_message(short, v, qs, summary="", end="_Bu thread'e cevap yazın; herkes cevaplayınca iş kaldığı yerden devam eder._"):
     by = {}
     for x in qs[:ASK_MAX]:
         by.setdefault(x["to"], []).append(x)
@@ -1297,8 +1307,95 @@ def ask_message(short, v, qs, summary=""):
         head = f"<@{to}> {why + ' olduğun için ' if why else ''}bu sorular sana:" if to else "Sorular:"
         parts.append(head + "\n" + "\n".join(f"{i}. {clean(x['q'])}" + "".join(
             f"\n    {'ABCD'[k]}) {clean(o['label'])}" + (f": {clean(o['note'])}" if o["note"] else "") for k, o in enumerate(x.get("options") or [])) for i, x in enumerate(xs, 1)))
-    parts.append("_Bu thread'e cevap yazın; herkes cevaplayınca iş kaldığı yerden devam eder._")
-    return "\n\n".join(parts)
+    return "\n\n".join(parts + ([end] if end else []))
+
+
+# ---- messages you send from a session (the slack-message skill; Enes's ask, Dec 2026): kept in the card's asks as via "you".
+# They never resume a session or hold back Claude's own rounds; the poll reads their threads until everyone asked has replied.
+
+def message_place(v, channel):
+    """Where a message goes: a channel ID, a message link, a "#name" you're in, or (empty) the card's own Slack place."""
+    if not channel:
+        return v.get("slack") or {}
+    if channel.startswith("#"):
+        c = next((c for c in slack_cmd("--channels") if c["name"] == channel[1:]), None)
+        return {"channel": c["id"], "thread": "", "name": channel} if c else {}
+    return slack_target(channel) or {}
+
+
+def message(short, j, show=False):
+    v = load().get(short)
+    if not v:
+        return {"error": f"#{short} isn't a card Dev Notch tracks: start it in Claude > Tasks first"}
+    if os.environ.get("DEV_NOTCH_UNATTENDED") and not show:
+        return {"error": "unattended sessions can't send messages: ask with the slack-ask skill"}
+    raw = [x for x in j.get("questions") or [] if isinstance(x, dict) and str(x.get("q") or "").strip()]
+    if bad := [x["to"] for x in raw if x.get("to") and not USER_ID.match(str(x["to"]))]:
+        return {"error": f"not Slack user IDs: {bad} (slack-todos.py --people CHANNEL lists them)"}
+    qs, summary, qr = [ask_question(x) for x in raw], str(j.get("summary") or "").strip()[:600], str(j.get("qr") or "")
+    if not qs and not summary or len(qs) > ASK_MAX:
+        return {"error": f"needs a summary or 1 to {ASK_MAX} questions"}
+    if qr and not re.match(r"https?://\S{1,500}$", qr):
+        return {"error": "qr must be an http(s) link"}
+    t = message_place(v, str(j.get("channel") or "").strip())
+    if not t.get("channel"):
+        return {"error": "no such channel, or the card has none: give channel as #name, an ID or a message link"}
+    text = ask_message(short, v, qs, summary, end="_Bu thread'e cevap yazabilirsiniz._" if qs else "")
+    where = t.get("link") or t.get("name") or t["channel"]
+    if show:
+        return {"where": where, "text": text, "qr": qr}
+    res = slack_cmd("--post", stdin={"channel": t["channel"], "thread": t.get("thread") or "", "text": text, "qr": qr})
+    a = {"wt": "", "via": "you", "summary": summary, "state": "waiting" if qs else "sent", "at": int(time.time()), "to": sorted({x["to"] for x in qs if x["to"]}), "questions": qs,
+         "channel": res["channel"], "ts": res["ts"], "thread": t.get("thread") or res["ts"], "link": res["link"]}
+
+    def add(s):
+        asks = s[short].setdefault("asks", [])
+        asks.append({**a, "n": len(asks) + 1})
+        return len(asks)
+    n = mutate(add)
+    log(f"#{short} sent your message on Slack: {res['link']}")
+    return {"ok": True, "n": n, "link": res["link"], **({"qr_error": res["qr_error"]} if res.get("qr_error") else {})}
+
+
+def message_replies(a):
+    """The replies to one of your messages, and whether it's answered: everyone asked replied (anyone but you, when nobody was named), or you wrote "devam"."""
+    r = slack_cmd("--replies", a["channel"], a["thread"])
+    got = [m for m in r["messages"] if float(m["ts"]) > float(a["ts"]) and not m["text"].startswith(nick())]
+    others = [m for m in got if m["user"] != r["me"]]
+    who = {m["user"] for m in got if m["user"] != r["me"] or m["text"].strip()}  # your own textless post is the QR code
+    go = any(m["user"] == r["me"] and re.match(r"\s*(devam|continue)\b", m["text"], re.I) for m in got)
+    return others, bool(go or (set(a["to"]) <= who if a["to"] else others))
+
+
+def my_messages(s, short, n=None):
+    return [a for a in (s.get(short) or {}).get("asks") or [] if a.get("via") == "you" and n in (None, a["n"])]
+
+
+def close_message(short, n, replies=0):
+    def done(s):
+        for a in my_messages(s, short, n):
+            if a["state"] == "waiting":
+                a.update(state="answered", answered=int(time.time()), replies=replies)
+                return True
+        return False
+    return mutate(done)
+
+
+def check_messages():
+    """Every poll, every card (done ones too): tell you once a message you sent is answered. Only the count is kept."""
+    for short in load():
+        for a in my_messages(load(), short):
+            if a["state"] != "waiting":
+                continue
+            try:
+                got, done = message_replies(a)
+            except Exception as e:
+                log(f"#{short} couldn't read the replies to your message: {e}")
+                continue
+            if done and close_message(short, a["n"], len(got)):
+                names = ", ".join(dict.fromkeys(m["name"] for m in got)) or "You"
+                log(f"#{short} your message {a['n']} was answered ({len(got)} replies)")
+                notify(f"#{short}: {names} replied to your Slack message", link=a["link"])
 
 
 def last_job(wt):
@@ -1371,7 +1468,7 @@ def slack_asks(short, v):
         f.rename(f.with_name(f"questions-{n}.json"))
         mutate(lambda s: s[short].setdefault("asks", []).extend(new))
         v = {**v, "asks": (v.get("asks") or []) + new}
-    waiting = [a for a in v.get("asks") or [] if a["state"] == "waiting"]
+    waiting = [a for a in v.get("asks") or [] if a["state"] == "waiting" and a.get("via") != "you"]
     for wt in dict.fromkeys(a["wt"] for a in waiting):
         rounds, ready = [], True
         for a in [a for a in waiting if a["wt"] == wt]:
@@ -2216,6 +2313,46 @@ def test_ask_question():
     assert "\n    A) Sabit: elle\n    B) İkisi" in m
 
 
+def test_message():
+    """A message you send: shown without posting, posted once, closed when everyone asked replied, and never a session started for it."""
+    g, calls, notes = globals(), [], []
+    keep = {k: g[k] for k in ("slack_cmd", "enqueue", "load", "mutate", "notify", "log")}
+    cards, replies = {"abcdEFGH": {"title": "T", "done": True, "worktree": "/nope", "slack": {"channel": "C0CCCCCCC", "thread": "", "name": "#x"}}}, []
+
+    def fake_slack(*a, stdin=None):
+        calls.append((a[0], stdin))
+        return {"--post": {"channel": "C0CCCCCCC", "ts": "100.000001", "link": "https://x/p1"}, "--channels": [{"id": "C0DDDDDDD", "name": "design"}],
+                "--replies": {"me": "U0MEMEMEM", "messages": replies}}[a[0]]
+    g.update(slack_cmd=fake_slack, load=lambda: json.loads(json.dumps(cards)), mutate=lambda fn: fn(cards), log=lambda m: None, notify=lambda m, **k: notes.append(m),
+             enqueue=lambda *a, **k: calls.append(("enqueue", a)))
+    was = os.environ.pop("DEV_NOTCH_UNATTENDED", None)
+    try:
+        j = {"summary": "Köşeler düzeldi", "qr": "http://192.168.1.2:3000/new", "questions": [{"to": "U0AAAAAAA", "q": "Tamam mı?"}]}
+        assert "<@U0AAAAAAA>" in message("abcdEFGH", j, True)["text"] and not calls
+        assert message("abcdEFGH", {**j, "channel": "#design"}, True)["where"] == "#design" and "error" in message("abcdEFGH", {**j, "channel": "#nope"}, True)
+        assert "error" in message("abcdEFGH", {**j, "questions": [{"to": "Ada", "q": "?"}]}) and "error" in message("zzzzzzzz", j) and "error" in message("abcdEFGH", {**j, "qr": "file:///x"})
+        os.environ["DEV_NOTCH_UNATTENDED"] = "1"
+        assert "error" in message("abcdEFGH", j)
+        del os.environ["DEV_NOTCH_UNATTENDED"]
+        assert not any(c[0] == "--post" for c in calls)
+        assert message("abcdEFGH", j) == {"ok": True, "n": 1, "link": "https://x/p1"} and [c[1]["qr"] for c in calls if c[0] == "--post"] == [j["qr"]]
+        a = cards["abcdEFGH"]["asks"][0]
+        replies += [{"user": "U0MEMEMEM", "name": "Me", "text": "", "ts": "100.000002"}, {"user": "U0BBBBBBB", "name": "Bo", "text": "hi", "ts": "100.000003"}]
+        check_messages()  # the QR picture and someone else's reply don't answer it
+        assert a["state"] == "waiting" and not notes
+        replies.append({"user": "U0AAAAAAA", "name": "Cleo", "text": "Evet", "ts": "100.000004"})
+        slack_asks("abcdEFGH", dict(cards["abcdEFGH"]))  # Claude's rounds leave it alone
+        assert a["state"] == "waiting"
+        check_messages()
+        check_messages()
+        assert a["state"] == "answered" and a["replies"] == 2 and len(notes) == 1 and "Cleo" in notes[0] and not any(c[0] == "enqueue" for c in calls)
+        assert message("abcdEFGH", {"summary": "Bilgi"})["n"] == 2 and cards["abcdEFGH"]["asks"][1]["state"] == "sent"
+    finally:
+        g.update(keep)
+        if was:
+            os.environ["DEV_NOTCH_UNATTENDED"] = was
+
+
 def test_notch_asks():
     """A card with no Slack channel: the questions wait in Dev Notch (never Slack), and --reply's answers resume the session once."""
     import tempfile
@@ -2394,6 +2531,7 @@ def test():
     test_review_done()
     test_ask_question()
     test_notch_asks()
+    test_message()
     test_split_asks()
     test_term_request()
     assert "error" in fetch_asset("https://evil.example/x.svg", "a.svg") and "error" in fetch_asset(FIGMA_ASSET + "x.svg", "../a.svg")
@@ -2520,6 +2658,15 @@ if __name__ == "__main__":
         elif "reply" in a:  # your answers to a round asked in Dev Notch: {answers: [str]} on stdin, in the questions' order
             n, ans = int(sys.argv[sys.argv.index("--reply") + 2]), json.loads(sys.stdin.read()).get("answers") or []
             print(json.dumps({"ok": bool(mutate(lambda s: reply(s, a["reply"], n, ans)))}))
+        elif "message" in a:
+            print(json.dumps(message(a["message"], json.loads(sys.stdin.read()), "--show" in sys.argv), ensure_ascii=False))
+        elif "replies" in a:
+            i = sys.argv.index("--replies") + 2
+            mine = my_messages(load(), a["replies"], int(sys.argv[i]) if len(sys.argv) > i else None)
+            got, done = message_replies(mine[-1]) if mine else ([], False)
+            print(json.dumps({"n": mine[-1]["n"], "done": done or mine[-1]["state"] == "answered", "link": mine[-1]["link"], "messages": got} if mine else {"error": "no such message on this card"}, ensure_ascii=False))
+        elif "close-message" in a:
+            print(json.dumps({"ok": bool(close_message(a["close-message"], int(sys.argv[sys.argv.index("--close-message") + 2])))}))
         elif "round" in a:
             mutate(lambda s: a["round"] in s and s[a["round"]].__setitem__("round_wanted", True))
             print(json.dumps({"ok": True}))

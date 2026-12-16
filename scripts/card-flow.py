@@ -1008,7 +1008,7 @@ def launch(v, wt, runner, ask="Read .card-flow/prompt.md in this folder and do w
         return subprocess.Popen([CLAUDE, "-p", ask, *SESSION_MODEL, "--output-format", "json", "--permission-mode", "acceptEdits", *(["--resume" if resume else "--session-id", sid] if sid else []),
                           "--allowedTools", "Skill", "Read", "Edit", "Write", "Glob", "Grep", "WebFetch", "Bash(yarn:*)", "Bash(npm run:*)", "Bash(npx:*)", "Bash(pnpm:*)",
                           "Bash(git diff:*)", "Bash(git status:*)", "Bash(git log:*)", "Bash(git show:*)", "Bash(git ls-tree:*)", "Bash(git ls-files:*)",
-                          "Bash(git rev-parse:*)", "Bash(git branch:*)", "Bash(git check-ignore:*)", "Bash(node:*)", "Bash(ls:*)", "Bash(mkdir:*)", *FIGMA_TOOLS, *git_ok, *tools,
+                          "Bash(git rev-parse:*)", "Bash(git branch:*)", "Bash(git check-ignore:*)", "Bash(git rm:*)", "Bash(node:*)", "Bash(ls:*)", "Bash(mkdir:*)", *FIGMA_TOOLS, *git_ok, *tools,
                           "--disallowedTools", *NO_AGENTS, "Bash(git checkout:*)", "Bash(git switch:*)", "Bash(git branch -d:*)", "Bash(git branch -D:*)", "Bash(git branch -m:*)", "Bash(git branch -M:*)", "Bash(git branch --delete:*)", "Bash(gh pr merge:*)", "Bash(gh pr review:*)", "Bash(gh pr close:*)", *([] if ship else ["Bash(git commit:*)", "Bash(git push:*)", "Bash(gh:*)"])],
                          cwd=wt, stdout=logf, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True, env={**os.environ, "PATH": node_path(wt)}).pid
     elif runner in ("terminal", "devnotch"):

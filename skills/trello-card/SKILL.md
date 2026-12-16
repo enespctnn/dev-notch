@@ -1,6 +1,6 @@
 ---
 name: trello-card
-description: Creates a Trello card on the team board with you as its member and the right labels, and gives back its task id as #<card id> (the card's 8-character short link), the id branches, commits and PR titles use. Can also start the card's branch in its repo (from a repo label, per your team settings). Use when asked to "open a Trello card", "kart aç", "create a task for X", or when another skill needs a card for its work. Not for jobs that already have a card.
+description: Creates a Trello card on the team board with you as its member and the right labels, and gives back its task id as #<card id> (the card's 8-character short link), the id branches, commits and PR titles use. Can also start the card's branch in its repo (from a repo label, per your team settings). Use when asked to "open a Trello card", "create a task for X", or when another skill needs a card for its work. Not for jobs that already have a card.
 ---
 
 # Create a Trello card
@@ -9,11 +9,13 @@ Cards are created with Dev Notch's `card-flow.py` (on the PATH; also `~/.local/b
 
 ## 1. Draft
 
-- **Title:** Turkish, plain, what the work is or what the user sees (e.g. "Kredi kartı listesinde banner linkleri çalışmıyor").
-- **Description:** Turkish. What and where, why it matters, and any links (Sentry, Figma, PR, Slack). Add a short "Teknik not" when a developer needs the cause or the plan.
-- **List:** `Sprint` unless told otherwise.
+Write the card in your team's language: the Language section of your team settings, `~/Library/Application Support/dev-notch/trello-card.md`, else English.
+
+- **Title:** plain, what the work is or what the user sees (e.g. "Banner links in the card list don't open").
+- **Description:** what and where, why it matters, and any links (Sentry, Figma, PR, Slack). Add a short "Technical note" when a developer needs the cause or the plan.
+- **List:** leave `list` out to use the first list picked in Dev Notch, unless told otherwise.
 - **Labels**, by exact name, from the Labels section of your team settings, `~/Library/Application Support/dev-notch/trello-card.md` (kept out of the repo). Pick the ones that fit; never invent one. With no settings file, use only labels the caller names.
-- **Checklist "Test"** (optional): steps a tester follows, in Turkish, no technical words, one check per item. Leave it out when the work isn't testable (use the Technical label).
+- **Checklist "Test"** (optional): steps a tester follows, no technical words, one check per item. Leave it out when the work isn't testable (use the Technical label).
 
 When someone is watching, show the draft and create it once they say yes. When the prompt says the run is unattended, create it without asking.
 
@@ -21,7 +23,7 @@ When someone is watching, show the draft and create it once they say yes. When t
 
 ```sh
 card-flow.py --new-card <<'EOF'
-{"name": "...", "desc": "...", "list": "Sprint", "labels": ["Frontend"],
+{"name": "...", "desc": "...", "labels": ["Frontend"],
  "url": "<optional link to attach>", "url_name": "<its name>",
  "checklists": [{"name": "Test", "items": ["...", "..."]}]}
 EOF

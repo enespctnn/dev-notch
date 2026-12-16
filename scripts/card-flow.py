@@ -459,9 +459,10 @@ def branches(repo, short):
 
 def new_card(spec):
     """Create a card on the board: {name, desc, list, labels: [names], url, checklists: [{name, items}]}; you are its member."""
-    _, board, _ = config()
+    _, board, picked = config()
     lists = {l["name"]: l["id"] for l in trello(f"boards/{board}/lists", fields="name")}
-    lid = lists.get(spec.get("list") or "Sprint") or fail(f"no list named {spec.get('list') or 'Sprint'}")
+    name = spec.get("list") or next((n for n in picked if n in lists), next(iter(lists), ""))  # none named: the first list picked in Settings, else the board's first
+    lid = lists.get(name) or fail(f"no list named {name}")
     labels = {l["name"].lower(): l["id"] for l in trello(f"boards/{board}/labels", fields="name", limit=1000) if l.get("name")}
     asked = spec.get("labels") or []
     c = trello("cards", "POST", idList=lid, name=spec["name"], desc=spec.get("desc", ""), pos="top",
@@ -501,6 +502,9 @@ def start(a):
         return start_locked(a)
 
 
+NO_HOOKS = ("-c", "core.hooksPath=/dev/null")  # a repo's post-checkout (husky running yarn install) fails under a job
+
+
 def start_locked(a):
     short, repo = a["start"], Path(a["repo"])
     if not (repo / ".git").exists():
@@ -518,11 +522,13 @@ def start_locked(a):
         fail(f"bad branch name {name}")
     wts = worktrees(repo)
     has = lambda ref: subprocess.run(["git", "-C", str(repo), "rev-parse", "--verify", "--quiet", ref], capture_output=True).returncode == 0
-    path = wts.get(name)
+    path, tip = wts.get(name), (load().get(short) or {}).get("from")
+    if path and Path(path, ".git").is_dir():  # the repo itself, not a worktree: a card's folder goes to the Trash once it's deployed
+        fail(f"{name} is checked out in {repo.name} itself: switch that folder to another branch first")
     if not path:
         path = str(repo.parent / f"{repo.name}-cards" / name.lstrip("#"))
         if has(f"refs/heads/{name}"):
-            git(repo, "worktree", "add", path, name)
+            git(repo, *NO_HOOKS, "worktree", "add", path, name)
         else:  # new branch: from its remote copy, the picked branch (for its -preview twin), or the repo's base
             if has(f"refs/remotes/origin/{name}"):
                 start_at = f"origin/{name}"
@@ -532,7 +538,13 @@ def start_locked(a):
                 start_at = f"origin/{info['base']}"
             else:
                 fail("couldn't find a base branch")
-            git(repo, "worktree", "add", "--no-track", "-b", name, path, start_at)
+            git(repo, *NO_HOOKS, "worktree", "add", "--no-track", "-b", name, path, start_at)
+            if start_at == f"origin/{info['base']}":
+                tip = git(path, "rev-parse", "HEAD").strip()  # no work yet: deploy_state doesn't take this commit for a merged task
+        deps = repo / "node_modules"
+        git_exclude(repo)
+        if deps.is_dir() and not (Path(path) / "node_modules").exists():
+            (Path(path) / "node_modules").symlink_to(deps)  # what the repo's checkout hook would have installed
     pushed = False
     if preview and not has(f"refs/remotes/origin/{name}"):
         git(path, "push", "-u", "origin", name)  # a pushed -preview branch is what makes Vercel build it
@@ -541,7 +553,7 @@ def start_locked(a):
         git_exclude(repo)
         (Path(path) / ".card-flow").mkdir(exist_ok=True)
         (Path(path) / ".card-flow/ask.md").write_text(a["ask"].strip() + "\n")
-    mutate(lambda s: s.__setitem__(short, {**s.get(short, {}), "title": a.get("title") or s.get(short, {}).get("title", ""), "repo": str(repo), "branch": name, "worktree": path,
+    mutate(lambda s: s.__setitem__(short, {**s.get(short, {}), "title": a.get("title") or s.get(short, {}).get("title", ""), "repo": str(repo), "branch": name, "worktree": path, "from": tip,
                                            "base": info["base"], "preview": preview, "automate": bool(a.get("automate")),
                                            "runner": a.get("runner") if a.get("runner") in RUNNERS else "app", "since": s.get(short, {}).get("since") or int(time.time()),
                                            "slack": slack_target(a["slack"]) if "slack" in a else s.get(short, {}).get("slack")}))
@@ -603,6 +615,8 @@ TRASH = HOME / ".Trash"
 
 def to_trash(p):
     dest = TRASH / f"{p.name}-{time.strftime('%Y%m%d-%H%M%S')}"
+    if dest.exists():  # two folders of one name in one second: the second would land inside the first
+        dest = TRASH / f"{dest.name}-{time.time_ns()}"
     TRASH.mkdir(exist_ok=True)
     shutil.move(str(p), dest)
     return dest
@@ -635,6 +649,11 @@ def copy_include(repo, wts):
                 shutil.copy2(repo / f, dst)
                 n += 1
     return n
+
+
+def main_repo(wt):
+    """The repo a worktree belongs to (the repo itself for its own folder)."""
+    return Path(run(wt, "git", "rev-parse", "--path-format=absolute", "--git-common-dir", timeout=30).strip()).parent
 
 
 def include_all():
@@ -673,11 +692,9 @@ def stop_card(short):
             if it.get("paused"):  # a frozen process gets the signal only once it runs again
                 stopped += end_session(it)
                 continue
-            try:
-                os.kill(it["pid"], 15)
+            if own_tree(it, notchdb.procs()):  # macOS reuses pids
+                send([it["pid"]], 15)
                 stopped += 1
-            except OSError:
-                pass
     mutate(lambda s: short in s and s[short].update(done=True, automate=False, stopped=int(time.time())))
     log(f"#{short} stopped: {stopped} session(s)")
     drain()
@@ -688,16 +705,22 @@ def git_ok(repo, *cmd):
     return subprocess.run(["git", "-C", str(repo), *cmd], capture_output=True).returncode == 0
 
 
+def git_try(repo, *cmd):
+    """git's answer, or "" when it fails."""
+    r = subprocess.run(["git", "-C", str(repo), *cmd], capture_output=True, text=True)
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
 def deploy_state(v):
     """Git's word on the card (Enes's pick, Dec 2026: removal waits for this, not for Trello): merged = its branch tip is in
     origin/<base>; deployed = it's in the production branch too (origin/HEAD, e.g. main); dirty = worktrees with changes."""
     repo, br = v["repo"], v["branch"]
-    sha = next((x for x in (run(repo, "git", "rev-parse", "-q", "--verify", f"{r}^{{commit}}").strip() for r in (f"refs/heads/{br}", f"refs/remotes/origin/{br}")) if x), "")
-    prod = (run(repo, "git", "symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD").strip() or "origin/main")
+    sha = next((x for x in (git_try(repo, "rev-parse", "-q", "--verify", f"{r}^{{commit}}") for r in (f"refs/heads/{br}", f"refs/remotes/origin/{br}")) if x), "")
+    prod = git_try(repo, "symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD") or "origin/main"
     base = f"origin/{v.get('base') or 'test'}"
     # a branch with no commits of its own still points at a base commit, which is "in" base and production too: merged means
     # its tip came in through a merge (a PR), not along base's own first-parent line
-    own = bool(sha) and sha not in run(repo, "git", "rev-list", "--first-parent", "--max-count=20000", base).split()
+    own = bool(sha) and sha != v.get("from") and sha not in run(repo, "git", "rev-list", "--first-parent", "--max-count=20000", base).split()
     merged = own and git_ok(repo, "merge-base", "--is-ancestor", sha, base)
     deployed = merged and git_ok(repo, "merge-base", "--is-ancestor", sha, prod)
     dirty = [w.name for w in card_wts(v["short"], v) if w.exists() and run(w, "git", "status", "--porcelain").strip()]
@@ -710,6 +733,8 @@ def purge_card(short, v):
     wts, repo = card_wts(short, v), v["repo"]
     if any(i["wt"] in {str(p) for p in wts} for i in qmut(lambda q: list(q["items"]))):
         return {"skipped": "a session is still queued or running"}
+    if any((w / ".git").is_dir() for w in wts):  # an older card whose branch was checked out in the repo itself
+        return {"skipped": "its folder is the repo itself, not a worktree"}
     moved = [str(to_trash(p)) for w in wts for p in (w, proj_dir(w)) if p.exists()]
     run(repo, "git", "worktree", "prune")
     kept, gone = [], []
@@ -732,13 +757,16 @@ def purge_due():
     The state is kept on the card (deploy) so the panel can say what it waits for."""
     flagged = {k: v for k, v in load().items() if v.get("purge") is not False}  # every task (Enes, Dec 2026); purge=off keeps one
     for repo in {v["repo"] for v in flagged.values()}:
-        run(repo, "git", "fetch", "-q", "--prune", "origin")
+        try:
+            run(repo, "git", "fetch", "-q", "--prune", "origin")
+        except Exception as e:  # moved or unreachable: the other repos' cards go on
+            log(f"{Path(repo).name} fetch failed: {str(e)[-160:]}")
     for short, v in flagged.items():
         try:
             d = deploy_state({**v, "short": short})
             mutate(lambda s: short in s and s[short].__setitem__("deploy", d))
-            if d["deployed"] and any(a["state"] == "waiting" for a in my_messages({short: v}, short)):
-                continue  # your message still waits for a reply, and it goes with the card
+            if d["deployed"] and any(a.get("state") == "waiting" for a in v.get("asks") or []):
+                continue  # a question or your message still waits for an answer, and it goes with the card
             if d["deployed"] and not d["dirty"]:
                 r = purge_card(short, v)
                 if r.get("ok"):
@@ -820,9 +848,9 @@ def poll_cards():
             except Exception as e:
                 log(f"#{short} Slack questions failed: {e}")
             try:  # the card's own work first: no PR yet and no task session started
-                if v.get("automate") and not v.get("task") and not open_pr(v):
-                    t = start_task(short, v)
-                    mutate(lambda s: s[short].update(task=t))
+                t0 = v.get("task") or {}
+                if v.get("automate") and not t0.get("qid") and not (t0.get("state") == "starting" and time.time() - t0["at"] < 600) and not open_pr(v):
+                    begin_task(short, v)
                     continue
                 if v.get("automate") and task_left_no_pr(v):  # nothing else moves the card: no PR, so no gate, no preview, no Not Approved
                     note = no_pr_needed(v)
@@ -834,8 +862,7 @@ def poll_cards():
                     tries = v["task"].get("tries", 1)
                     if tries < TASK_TRIES:
                         log(f"#{short} the task session ended without a PR: starting it again")
-                        t = {**start_task(short, v, retry=True), "tries": tries + 1}
-                        mutate(lambda s: s[short].update(task=t))
+                        begin_task(short, v, retry=True, tries=tries + 1)
                         continue
                     mutate(lambda s: s[short]["task"].update(state="no-pr"))
                     log(f"#{short} the task ended {tries} times without a PR; it's yours now")
@@ -938,9 +965,11 @@ def git_exclude(repo):
     common = Path(run(repo, "git", "rev-parse", "--git-common-dir").strip())
     ex = (common if common.is_absolute() else Path(repo) / common) / "info/exclude"
     ex.parent.mkdir(parents=True, exist_ok=True)
-    if ".card-flow/" not in (ex.read_text() if ex.exists() else ""):
+    have = (ex.read_text() if ex.exists() else "").split()
+    add = [x for x in (".card-flow/", "node_modules") if x not in have]  # node_modules: a "node_modules/" in .gitignore doesn't cover our symlink
+    if add:
         with open(ex, "a") as f:
-            f.write("\n.card-flow/\n")
+            f.write("\n" + "\n".join(add) + "\n")
 
 
 # How to fix the items and report back lives in the card-fix skill (skills/card-fix); the brief only says what to fix.
@@ -964,6 +993,7 @@ def link(src, dst):
 
 def install_skill():
     link(Path(__file__).resolve(), CLI)
+    link(Path(__file__).resolve().parent / "slack-todos.py", CLI.parent / "slack-todos.py")  # slack-message looks people up with it
     for old in (HOME / ".claude/skills").glob("*"):  # a skill that was renamed or removed here (muhobot became slack-assistant, Dec 2026)
         if old.is_symlink() and not old.exists() and str(os.readlink(old)).startswith(str(SKILLS)):
             old.unlink()
@@ -1015,13 +1045,13 @@ def term_request(cwd, title, src, cmd, d=None):
     return True
 
 
-def launch(v, wt, runner, ask="Read .card-flow/prompt.md in this folder and do what it says.", ship=False, tools=(), sid=None, resume=False):
+def launch(wt, runner, ask="Read .card-flow/prompt.md in this folder and do what it says.", ship=False, tools=(), sid=None, resume=False):
     """Start Claude Code in wt. ship: the session may commit, push and open the PR itself (the card's own task).
     tools: more allowed tools (the unattended Sentry fix runs card-flow.py to make its card and branch).
     The Claude app runner starts it headless too (no workspace-trust prompt, no Return to press); its row in Claude > Sessions opens it in the app."""
     install_skill()
     try:
-        copy_include(v.get("repo"), [wt])  # a fix worktree made this poll gets them before its session starts
+        copy_include(main_repo(wt), [wt])  # a fix worktree made this poll gets them before its session starts
     except Exception as e:
         log(f".worktreeinclude copy failed: {e}")
     if runner in ("background", "app"):
@@ -1054,10 +1084,10 @@ BOT_NOISE = ("vercel[bot]", "sonarqubecloud[bot]", "sonarcloud[bot]", "github-ac
 
 
 def follow_branch(short, v):
-    """A session (or you) moved the card's worktree to another #<short>-… branch and opened its PR from there (#p1iDQWjf: 7574
+    """A session (or you) moved the card's worktree to another #<short>-… branch and opened its PR from there (#Kp4sTnW2: 7574
     closed for 7583 on …-preview): the card follows the worktree, or its PR, reviews and deploy state stay on the dead branch."""
     if v.get("branch", "").endswith("-preview"):
-        v["preview"] = True  # moved by hand before follow_branch knew -preview (#p1iDQWjf)
+        v["preview"] = True  # moved by hand before follow_branch knew -preview (#Kp4sTnW2)
     try:
         b = run(v["worktree"], "git", "branch", "--show-current", timeout=10).strip()
     except Exception:
@@ -1282,6 +1312,12 @@ def slack_me():
 
 
 def slack_md(v, wt):
+    slack_where(v, wt)
+    with open(Path(wt) / ".card-flow/slack.md", "a") as f:
+        f.write(f"\nWrite the questions in {notchdb.lang()}.\n")
+
+
+def slack_where(v, wt):
     """.card-flow/slack.md for the session: where questions go and who it may ask (the slack-ask skill reads it)."""
     t, f = v.get("slack") or {}, Path(wt) / ".card-flow/slack.md"
     f.parent.mkdir(exist_ok=True)
@@ -1307,15 +1343,18 @@ def asking(v, wt):
     return (Path(wt) / ".card-flow/questions.json").exists() or any(a["wt"] == str(wt) and a["state"] == "waiting" for a in v.get("asks") or [])
 
 
-def ask_message(short, v, qs, summary="", end="_Bu thread'e cevap yazın; herkes cevaplayınca iş kaldığı yerden devam eder._"):
+def ask_message(short, v, qs, summary="", end=None):
     by = {}
+    if end is None:
+        end = notchdb.words("_Reply in this thread; the work goes on once everyone has answered._", "_Bu thread'e cevap yazın; herkes cevaplayınca iş kaldığı yerden devam eder._")
     for x in qs[:ASK_MAX]:
         by.setdefault(x["to"], []).append(x)
     clean = lambda t: str(t).replace("<!", "<\u200b!").strip()  # no @channel / @here from a session
     parts = [f"{nick()} · <https://trello.com/c/{short}|#{short} {clean(v.get('title', ''))}>" + (f"\n{clean(summary)[:600]}" if summary.strip() else "")]
     for to, xs in by.items():
         why = next((clean(x["why"]) for x in xs if x.get("why")), "")
-        head = f"<@{to}> {why + ' olduğun için ' if why else ''}bu sorular sana:" if to else "Sorular:"
+        head = (notchdb.words(f"<@{to}> these are for you{' (' + why + ')' if why else ''}:", f"<@{to}> {why + ' olduğun için ' if why else ''}bu sorular sana:")
+                if to else notchdb.words("Questions:", "Sorular:"))
         parts.append(head + "\n" + "\n".join(f"{i}. {clean(x['q'])}" + "".join(
             f"\n    {'ABCD'[k]}) {clean(o['label'])}" + (f": {clean(o['note'])}" if o["note"] else "") for k, o in enumerate(x.get("options") or [])) for i, x in enumerate(xs, 1)))
     return "\n\n".join(parts + ([end] if end else []))
@@ -1521,7 +1560,7 @@ def slack_asks(short, v):
         for x, _ in rounds:  # say so in the thread, or it looks stuck (Enes's ask, Dec 2026)
             if x.get("via") != "notch":
                 try:
-                    slack_cmd("--post", stdin={"channel": x["channel"], "thread": x["thread"], "text": f"{nick()} Cevaplar alındı, teşekkürler; kaldığım yerden devam ediyorum."})
+                    slack_cmd("--post", stdin={"channel": x["channel"], "thread": x["thread"], "text": f"{nick()} " + notchdb.words("Got the answers, thank you; carrying on.", "Cevaplar alındı, teşekkürler; kaldığım yerden devam ediyorum.")})
                 except Exception as e:
                     log(f"#{short} couldn't post the resume note: {e}")
         notify(f"#{short}: answers came {src}, Claude goes on")
@@ -1754,7 +1793,7 @@ def drain():
             try:
                 if it["runner"] in ("background", "app"):  # known now, so the panel can link the session before its first message
                     it["sid"] = it.get("resume") or str(uuid.uuid4())
-                it["pid"] = launch(None, Path(it["wt"]), it["runner"], it["ask"], it.get("ship", False), SENTRY_AUTO_TOOLS if it["kind"] == "sentry" else (),
+                it["pid"] = launch(Path(it["wt"]), it["runner"], it["ask"], it.get("ship", False), SENTRY_AUTO_TOOLS if it["kind"] == "sentry" else (),
                                    it.get("resume") or it.get("sid"), bool(it.get("resume")))
             except Exception as e:
                 log(f"couldn't start {it['label']}: {e}")
@@ -1909,6 +1948,28 @@ def start_task(short, v, retry=False):
     return {"runner": runner, "at": int(time.time()), "qid": qid}
 
 
+def begin_task(short, v, retry=False, **extra):
+    """start_task, once: the poll and --task (which the panel and the Slack assistant call right after --start) can both get here, and
+    two sessions would share a worktree. The claim is taken under the cards' lock; None when the other one has it."""
+    old = v.get("task") or {}
+
+    def claim(s):
+        t = (s.get(short) or {}).get("task") or {}
+        if short not in s or t.get("qid") != old.get("qid") or t.get("state") == "starting" and time.time() - t.get("at", 0) < 600:
+            return False
+        s[short]["task"] = {**t, "state": "starting", "at": int(time.time())}
+        return True
+    if not mutate(claim):
+        return None
+    try:
+        t = {**start_task(short, v, retry), **extra}
+    except BaseException:
+        mutate(lambda s: short in s and s[short].update(task=old or None))
+        raise
+    mutate(lambda s: short in s and s[short].update(task=t))
+    return t
+
+
 def start_round(short, v):
     n = (v.get("round") or {}).get("n", 0) + 1
     todo = [i for cl in trello(f"cards/{short}/checklists", checkItems="all", fields="name") for i in cl.get("checkItems", []) if needs_work(i)]
@@ -1988,6 +2049,8 @@ def step_group(short, v, key, g):
         if not verdict.get("pass"):
             notify(f"#{short}: the low-risk fixes failed review, so they weren't merged")
             return {"state": "review-failed", "findings": verdict.get("findings", [])}
+        return {"state": "reviewed"}  # saved before the merge: a push that fails is tried again without paying for the review again
+    if g["state"] == "reviewed":
         card_wt = Path(v["worktree"])
         try:
             run(card_wt, "git", "merge", "--no-ff", "-m", f"#{short}: merge low-risk fixes (round {v['round']['n']})", g["branch"])
@@ -1995,10 +2058,19 @@ def step_group(short, v, key, g):
             subprocess.run(["git", "-C", str(card_wt), "merge", "--abort"], capture_output=True)
             notify(f"#{short}: couldn't merge the low-risk fixes into {v['branch']}")
             return {"state": "merge-failed", "findings": [str(e)[-200:]]}
+        run(card_wt, "git", "fetch", "--quiet", "origin")
+        if git_ok(card_wt, "rev-parse", "-q", "--verify", f"refs/remotes/origin/{v['branch']}"):  # someone pushed, or pressed Update branch
+            try:
+                run(card_wt, "git", "merge", "--no-edit", f"origin/{v['branch']}")
+            except RuntimeError as e:
+                subprocess.run(["git", "-C", str(card_wt), "merge", "--abort"], capture_output=True)
+                notify(f"#{short}: {v['branch']} changed on GitHub and conflicts with the low-risk fixes, which are merged only on this Mac")
+                return {"state": "merge-failed", "findings": [str(e)[-200:]]}
         run(card_wt, "git", "push", "-u", "origin", v["branch"])  # testers check the pushed branch (its preview)
         tick(v, g["done"], g["items"])
+        pr = ensure_base_pr(short, v, v["round"]["n"])
         notify(f"#{short}: {len(g['done'])} low-risk fixes merged and pushed")
-        return {"state": "merged", "base_pr": ensure_base_pr(short, v, v["round"]["n"])}
+        return {"state": "merged", "base_pr": pr}
     if g["state"] == "committed" and key == "dev":
         run(Path(v["worktree"]), "git", "push", "-u", "origin", v["branch"])  # the PR's base must be on GitHub
         run(wt, "git", "push", "-u", "origin", g["branch"])
@@ -2044,6 +2116,9 @@ def advance(short, v):
             continue
         ch = step_group(short, v, key, g)
         if ch:
+            g.update(ch)
+            mutate(lambda s: s[short]["round"]["groups"][key].update(ch))
+        if ch.get("state") == "reviewed" and (ch := step_group(short, v, key, g)):
             g.update(ch)
             mutate(lambda s: s[short]["round"]["groups"][key].update(ch))
     if all(g["state"] in END for g in r.get("groups", {}).values()):
@@ -2149,6 +2224,8 @@ def test_purge():
         purge_due()
         assert "abcdEFGH" not in load() and not wt.exists() and not fx.exists()
 
+        assert purge_card("zzzz", {**v, "worktree": str(repo)}).get("skipped") and repo.exists(), "the repo itself never goes to the Trash"
+        assert not deploy_state({**v, "from": g(repo, "rev-parse", "origin/#abcdEFGH-t").strip()})["merged"], "a branch still at its start isn't merged work"
         heads = g(repo, "for-each-ref", "--format=%(refname:short)", "refs/heads/#abcdEFGH-*").split()
         assert heads == ["#abcdEFGH-fix-dev-1"], heads  # the pushed card branch went; the unpushed fix branch stayed
         assert len(list(TRASH.iterdir())) == 2
@@ -2275,7 +2352,8 @@ def test_include():
         (repo / "sub").mkdir()
         (repo / "sub/.env.test.local").write_text("T=1")
         (repo / "notes.local").write_text("n")  # included pattern doesn't match; untracked, not ignored
-        assert copy_include(repo, [wt, repo, Path(d) / "gone"]) == 2
+        assert main_repo(wt).resolve() == repo.resolve() == main_repo(repo).resolve()
+        assert copy_include(main_repo(wt), [wt, repo, Path(d) / "gone"]) == 2
         assert (wt / ".env.local").read_text() == "A=1" and (wt / "sub/.env.test.local").exists()
         assert not (wt / ".env.prod").exists() and not (wt / "notes.local").exists()
         (wt / ".env.local").write_text("mine")
@@ -2445,6 +2523,13 @@ def test_start_twice():
             o = start({"start": "abcdEFGH", "repo": str(repo), "ask": "Use the card-task skill. Also use the figma skill."})
             assert (Path(o["worktree"]) / ".card-flow/ask.md").read_text() == "Use the card-task skill. Also use the figma skill.\n"
             assert "ask" not in load()["abcdEFGH"]
+            global start_task
+            real, begun = start_task, []
+            start_task = lambda s, v, retry=False: begun.append(begin_task(s, v)) or {"qid": "q1", "at": 1}  # --task arrives while the poll starts it
+            try:
+                assert begin_task("abcdEFGH", load()["abcdEFGH"])["qid"] == "q1" and begun == [None] and load()["abcdEFGH"]["task"]["qid"] == "q1"
+            finally:
+                start_task = real
             sysctl = lambda n: 2 if "pressure" in n else 0
             assert busy_reason(0) is None or "CPU" in busy_reason(0)
             assert busy_reason(1) == "memory is under pressure"
@@ -2550,6 +2635,7 @@ def test_notify():
 
 
 def test():
+    notchdb.LANG = "Turkish"  # the strings below
     test_notify()
     test_taken()
     test_no_pr_needed()
@@ -2571,11 +2657,11 @@ def test():
     assert "error" in fetch_asset("https://evil.example/x.svg", "a.svg") and "error" in fetch_asset(FIGMA_ASSET + "x.svg", "../a.svg")
     assert "error" in fetch_asset(FIGMA_ASSET + "x@evil.example/a.svg", "a.svg")
     assert slug("Kredi kartı başvuru akışı: ÜRÜN listesi!") == "kredi-karti-basvuru-akisi-urun-listesi", slug("Kredi kartı başvuru akışı: ÜRÜN listesi!")
-    assert clean_title("#FseBs8qS: Kredi redesign", "FseBs8qS") == "Kredi redesign" and clean_title("Kredi", "FseBs8qS") == "Kredi"
-    assert branch_name("FseBs8qS", "Loan pages", False) == "#FseBs8qS-loan-pages"
-    assert branch_name("FseBs8qS", "Loan pages", True) == "#FseBs8qS-loan-pages-preview"
-    assert branch_name("FseBs8qS", "", True, "#FseBs8qS-x-preview") == "#FseBs8qS-x-preview"
-    assert branch_name("FseBs8qS", "", True, "#FseBs8qS-x") == "#FseBs8qS-x-preview"
+    assert clean_title("#Gh2jKm4N: Kredi redesign", "Gh2jKm4N") == "Kredi redesign" and clean_title("Kredi", "Gh2jKm4N") == "Kredi"
+    assert branch_name("Gh2jKm4N", "Loan pages", False) == "#Gh2jKm4N-loan-pages"
+    assert branch_name("Gh2jKm4N", "Loan pages", True) == "#Gh2jKm4N-loan-pages-preview"
+    assert branch_name("Gh2jKm4N", "", True, "#Gh2jKm4N-x-preview") == "#Gh2jKm4N-x-preview"
+    assert branch_name("Gh2jKm4N", "", True, "#Gh2jKm4N-x") == "#Gh2jKm4N-x-preview"
     assert status_of({"customFieldItems": [{"idValue": "b"}]}, {"a": "To Do", "b": "Not Approved"}) == "Not Approved"
     assert needs_work({"name": "Fix the logo", "state": "incomplete"})
     assert not needs_work({"name": "Fix the logo 👍", "state": "incomplete"})
@@ -2674,12 +2760,14 @@ if __name__ == "__main__":
             v = load().get(a["task"])
             if not v:
                 raise SystemExit(json.dumps({"error": "not watched"}))
-            t = start_task(a["task"], v)
-            was = (v.get("task") or {}).get("state")
-            if was in ("no-pr", "no-pr-needed"):
-                t["tries"] = TASK_TRIES  # started again by hand: one session, not another automatic retry (#x7ojeeQE ran 9, Dec 2026)
-            mutate(lambda s: s[a["task"]].update(task=t, **({"done": False, "automate": True} if was == "no-pr-needed" else {})))
-            print(json.dumps({"ok": True, **t}))
+            was, qid = (v.get("task") or {}).get("state"), (v.get("task") or {}).get("qid")
+            t = None
+            if not qid or not qmut(lambda q: any(i["id"] == qid for i in q["items"])):  # else the poll has started it already
+                # started again by hand: one session, not another automatic retry (a card ran 9, Dec 2026)
+                t = begin_task(a["task"], v, **({"tries": TASK_TRIES} if was in ("no-pr", "no-pr-needed") else {}))
+            if was == "no-pr-needed":
+                mutate(lambda s: s[a["task"]].update(done=False, automate=True))
+            print(json.dumps({"ok": True, **(t or load()[a["task"]].get("task") or {})}))
         elif "stop" in a:
             print(json.dumps(stop_card(a["stop"])))
         elif "to-preview" in a:
@@ -2725,6 +2813,11 @@ if __name__ == "__main__":
             poll()
         else:
             print(__doc__)
+    except FileNotFoundError as e:
+        if e.filename not in (GH, CLAUDE):
+            raise
+        print(json.dumps({"error": "The GitHub CLI (gh) isn't installed. Get it from cli.github.com or run: brew install gh" if e.filename == GH else "Claude Code (the claude CLI) isn't installed. Get it from claude.com/claude-code"}))
+        sys.exit(1)
     except urllib.error.HTTPError as e:
         print(json.dumps({"error": f"Trello said {e.code}: {e.read().decode(errors='replace')[:200]}"}))
         sys.exit(1)

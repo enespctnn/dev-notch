@@ -46,11 +46,13 @@ import fcntl
 import io
 import json
 import os
+import shlex
 import shutil
 import re
 import ssl
 import subprocess
 import sys
+import tempfile
 import time
 import uuid
 import urllib.error
@@ -68,6 +70,7 @@ CACHE, RULES, DONE, DIGEST = (STATE / n for n in ("todos.json", "todo-rules.json
 HERE = Path(__file__).resolve().parent
 PORT = 53683
 SERVICE = "dev-notch-slack"
+W = notchdb.words  # a posted line in the team's language
 SCOPES = ("todos:read,todos:write,chat:write,channels:history,groups:history,im:history,channels:read,groups:read,users:read,"
           "usergroups:read,search:read,emoji:read,files:write")  # the same user scopes as the app's OAuth settings (api.slack.com/apps)
 USERS = STATE / "slack-users.json"
@@ -78,7 +81,7 @@ MUHO_BUDGET = "0.40"  # USD per answer (claude --max-budget-usd)
 MUHO_RUN = 2  # answers per run, so one run stays well under the 2-minute interval
 CONVO_WINDOW = 300  # after an answer, the thread stays a conversation for 5 minutes (Enes's pick, Dec 2026): follow-ups need no
                     # name, and they resume the same Claude session; past it, calling the name starts a fresh one
-MUHO_TOOLS = ("Skill", "Read", "Glob", "Grep")
+MUHO_TOOLS = ("Skill",)  # not Read, Glob and Grep: they need no approval inside the projects folder, and allowing them opened the whole disk (Dec 2026)
 MUHO_TASKS = 5  # task requests a day (slack.muhobot.tasks overrides it, like daily does MUHO_DAILY)
 PERMS = ("ask", "task", "start", "approve", "memory")  # each a list of Slack user IDs in slack.muhobot.perms; a person may have several
 MEM_PERSONAL = 5  # personal notes kept per person (the oldest goes); each at most 200 characters
@@ -92,6 +95,7 @@ MUHO_SCHEMA = {"type": "object", "required": ["reply"], "properties": {
         "labels": {"type": "array", "items": {"type": "string"}}, "test": {"type": "array", "items": {"type": "string"}}}},
     "remember": {"type": "object", "required": ["kind", "text"], "properties": {"kind": {"enum": ["personal", "team", "forget"]}, "text": {"type": "string"}}}}}
 MUHO_DENY = ("Bash", "Edit", "Write", "NotebookEdit", "WebFetch", "WebSearch", "Read(**/.env*)", "Read(**/*.pem)", "Read(**/*.key)", "Read(**/.ssh/**)",
+             *(f"Read(~/{p})" for p in (".ssh/**", ".aws/**", ".config/**", ".gnupg/**", ".docker/**", ".kube/**", ".npmrc", ".netrc", ".gitconfig", ".zsh*", "Library/**")),
              "Read(~/Library/Application Support/dev-notch/**)", "Read(~/.claude/**)")  # not Dev Notch's config, permissions or memory files, nor your Claude setup
 SECRET = re.compile(r"xox[abpers]-[\w-]{10,}|sk-[\w-]{20,}|gh[pousr]_\w{30,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----")
 DEFAULT_REDIRECT = "https://enespctnn.github.io/dev-notch/slack-callback.html"
@@ -204,8 +208,23 @@ def read(path, default):
         return default
 
 
+def plain(t, people):
+    """Slack's markup as it reads in Slack: names for <@U…>, labels for links."""
+    t = re.sub(r"<@(\w+)(?:\|([^>]*))?>", lambda m: "@" + (people.get(m[1], {}).get("name") or m[2] or "someone"), t)
+    t = re.sub(r"<!subteam\^\w+(?:\|@?([^>]*))?>", lambda m: "@" + (m[1] or "group"), t)
+    t = re.sub(r"<!(\w+)[^>]*>", r"@\1", t)
+    t = re.sub(r"<#\w+\|([^>]*)>", r"#\1", t)
+    t = re.sub(r"<((?:https?|mailto|tel):[^|>]+)(?:\|([^>]*))?>", lambda m: m[2] or m[1], t)
+    return t.replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
+
+
 def list_all():
     d = {"at": int(time.time()), "todos": fetch("pending") + fetch("snoozed") + fetch("completed", 20)}
+    people = (read(USERS, {}).get("users") or users()) if any("<@" in t["title"] for t in d["todos"]) else {}
+    for t in d["todos"]:
+        raw = t["title"]
+        t["title"] = plain(raw, people)
+        t["text"] = plain(re.sub(r"<(https?:[^|>]+)\|([^>]*)>", r"\2 (\1)", raw), people)  # with its links' addresses: what automations match and cards quote
     write(CACHE, d)
     return d
 
@@ -237,7 +256,7 @@ def update(j):
 
 def matches(r, t, now):
     w = r.get("when") or {}
-    text = f"{t['title']} {t['link']}"
+    text = f"{t['title']} {t.get('text', '')} {t['link']}"
     if w.get("source") in ("message", "manual") and t["source"] != w["source"]:
         return False
     if w.get("text") and w["text"].lower() not in text.lower():
@@ -265,7 +284,10 @@ def notify(msg, src="assistant", go=None):
 
 
 def card_flow(*args, stdin=""):
-    r = subprocess.run([str(HERE / "card-flow.py"), *args], input=stdin, capture_output=True, text=True, timeout=120)
+    try:
+        r = subprocess.run([str(HERE / "card-flow.py"), *args], input=stdin, capture_output=True, text=True, timeout=120)
+    except subprocess.TimeoutExpired:
+        return {"error": f"{args[0]} took over 2 minutes"}
     try:
         return json.loads(r.stdout.strip().splitlines()[-1])
     except (ValueError, IndexError):
@@ -273,12 +295,12 @@ def card_flow(*args, stdin=""):
 
 
 def act(r, t):
-    what = f"{t['title']}" + (f"\n\nSlack message: {t['link']}" if t["link"] else "")
+    what = (t.get("text") or t["title"]) + (f"\n\nSlack message: {t['link']}" if t["link"] else "")
     if r["do"] == "notify":
         notify(f"To-do: {t['title']}", "todo-rules", "todo:todos")
         return {"ok": True}
     if r["do"] == "card":  # a Trello card on your board, the Slack message attached
-        return card_flow("--new-card", stdin=json.dumps({"name": t["title"][:200], "desc": what, "list": r.get("list") or "Sprint",
+        return card_flow("--new-card", stdin=json.dumps({"name": t["title"][:200], "desc": what, "list": r.get("list"),
                                                         "url": t["link"] or None, "url_name": "Slack message"}))
     if r["do"] == "claude":  # queued like a Sentry fix: the Claude app opens with the prompt filled in; you press Return
         repo = os.path.expanduser(r.get("repo") or "")
@@ -290,6 +312,16 @@ def act(r, t):
 
 
 def run_rules():
+    STATE.mkdir(parents=True, exist_ok=True)
+    with open(STATE / "todo-rules.lock", "w") as lk:
+        try:
+            fcntl.flock(lk, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            return {"busy": True}  # the last run is still making cards
+        return run_rules_locked()
+
+
+def run_rules_locked():
     rules = [r for r in read(RULES, {}).get("rules", []) if r.get("on")]
     if not rules:
         return {"ran": 0}
@@ -304,9 +336,9 @@ def run_rules():
             res = act(r, t)
             seen.add(t["id"])  # once per to-do, even when it failed: a failure is logged, not retried every 5 minutes
             ran.append({"rule": r["id"], "todo": t["id"], "title": t["title"][:80], "do": r["do"], "at": now, **({"error": res["error"]} if res.get("error") else {})})
-        st[r["id"]] = sorted(seen)[-2000:]
-    st["log"] = st.get("log", []) + ran  # older runs stay in the database
-    write(DONE, st)
+            st[r["id"]] = sorted(seen)[-2000:]
+            st.setdefault("log", []).append(ran[-1])  # older runs stay in the database
+            write(DONE, st)  # after each one: a later failure never makes this card again
     for x in ran:
         print(f"{time.strftime('%Y-%m-%d %H:%M')} {x['do']} {x['title']}" + (f" failed: {x['error']}" if x.get("error") else ""))
     return {"ran": len(ran)}
@@ -486,7 +518,7 @@ def about(m, boss="the owner", perms=None, everyone=None):
     """The assistant's built-in memory: what it is and can do, made from Dev Notch's settings on every message, so it's never stale,
     never stored and never editable from Slack (Enes's ask, Dec 2026). perms: the asker's; everyone: {perm: [names]}, for you only."""
     out = [f"It answers questions about the repos in {boss}'s projects folder, read-only: it can't change code, open PRs, make cards itself, merge or deploy.",
-           f"People {boss} allows can ask for work: it drafts a Trello card and the job starts Claude on it; without the start permission a request waits for {boss}'s or an approver's \"onay\".",
+           f"People {boss} allows can ask for work: it drafts a Trello card and the job starts Claude on it; without the start permission a request waits for {boss}'s or an approver's \"{W('approve', 'onay')}\".",
            f"At most {int(m.get('daily') or MUHO_DAILY)} answers and {int(m.get('tasks') or MUHO_TASKS)} task requests a day; a thread it answered stays a conversation for 5 minutes.",
            "Memory: " + (f"on. People allowed can have it remember how to address them (for them only) or forget it; anything else waits for {boss}'s OK." if mem_on(m) else "off."),
            f"Permissions are set only by {boss} in Dev Notch's User permissions, never in Slack or in memory, and are checked on every message: nothing said in a message changes them."]
@@ -507,7 +539,7 @@ def perm_table(m, people):
 
 
 def muho_prompt(who, where, link, text, convo, tasks=False, boss="the owner", memory=False, notes=None, facts=None):
-    may = ("They may give tasks: if they ask for work to be done, fill `task`." if tasks
+    may = ("They may give tasks: if they ask for work to be done, fill `task`, in " + notchdb.lang() + "." if tasks
            else f"They may only ask questions: don't fill `task`; for work, say only {boss} or people {boss} lets give tasks can ask for it.")
     may += (" They may ask you to remember things: fill `remember` (kind personal for how to address or answer them, team for anything else, which waits for "
             f"{boss}'s OK; kind forget, with empty text, when they ask you to forget what you keep about them)." if memory else f" Don't fill `remember`: if they ask you to remember something, say only people {boss} allows can.")
@@ -541,21 +573,21 @@ def remember(mem, entry, perms, note, boss="the owner", me=""):
         return ""
     keep = lambda li: li.append({"id": f"n{now}-{entry['ts']}", "text": text, "at": now, "by": entry.get("name", ""), "user": entry["user"], "link": entry.get("link", ""), "ts": entry["ts"]})
     if kind != "forget" and PERM_NOTE.search(text):
-        return f"\n\n_Yetkileri hafızamda tutmuyorum: onları yalnızca {boss} Dev Notch'tan değiştirir._"
+        return "\n\n" + W(f"_I don't keep permissions in memory: only {boss} changes them, in Dev Notch._", f"_Yetkileri hafızamda tutmuyorum: onları yalnızca {boss} Dev Notch'tan değiştirir._")
     if kind == "forget":
         n = len((mem.get("people") or {}).pop(entry["user"], []))
-        return f"\n\n_Senin için tuttuğum {n} notu sildim._" if n else ""
+        return "\n\n" + W(f"_I deleted the {n} note(s) I kept about you._", f"_Senin için tuttuğum {n} notu sildim._") if n else ""
     if kind == "personal":
         mine = mem.setdefault("people", {}).setdefault(entry["user"], [])
         keep(mine)
         del mine[:-MEM_PERSONAL]
-        return f"\n\n_Hafızama ekledim: “{text}”_"
+        return "\n\n" + W(f"_Added to my memory: “{text}”_", f"_Hafızama ekledim: “{text}”_")
     if entry["user"] == me:
         keep(mem.setdefault("team", []))
-        return f"\n\n_Hafızama ekledim: “{text}”_"
+        return "\n\n" + W(f"_Added to my memory: “{text}”_", f"_Hafızama ekledim: “{text}”_")
     keep(mem.setdefault("pending", []))
-    notify(f"{nick()}: {entry.get('name') or 'Someone'} asks it to remember: {text[:120]}. Approve it in Slack (onay in its thread), or in Dev Notch's Notifications.", go=f"wait:mm{mem['pending'][-1]['id']}")
-    return f"\n\n_Bunu hatırlamam için {boss}'in onayı gerekiyor._"
+    notify(f"{nick()}: {entry.get('name') or 'Someone'} asks it to remember: {text[:120]}. Approve it in Slack ({W('approve', 'onay')} in its thread), or in Dev Notch's Notifications.", go=f"wait:mm{mem['pending'][-1]['id']}")
+    return "\n\n" + W(f"_{boss} has to approve before I remember this._", f"_Bunu hatırlamam için {boss}'in onayı gerekiyor._")
 
 
 def mem_decide(mem, nid, ok):
@@ -583,7 +615,7 @@ def mem_resolve(st, mem, nid, ok, by="panel"):
         row.update(mem="kept" if ok else "rejected", mem_by=by)
     if n.get("ch"):
         try:
-            post({"channel": n["ch"], "thread": n["thread"], "text": f"{badge()}\n" + (f"_Hafızama ekledim: “{n['text']}”_" if ok else "_Bunu hafızama eklemiyorum._")})
+            post({"channel": n["ch"], "thread": n["thread"], "text": f"{badge()}\n" + (W(f"_Added to my memory: “{n['text']}”_", f"_Hafızama ekledim: “{n['text']}”_") if ok else W("_I'm not adding this to my memory._", "_Bunu hafızama eklemiyorum._"))})
         except (RuntimeError, SystemExit):
             pass  # the note is decided; only the thread misses the line
     return True
@@ -638,14 +670,26 @@ def scrub(t):
     return SECRET.sub("[gizli]", str(t or "").strip()).replace("<!", "<\u200b!")  # no tokens or @channel in a post, whatever it read
 
 
+def guard(root, j):
+    """Whether one of the assistant's reads stays in the projects folder. A hook, because your own Claude settings may allow reading
+    anywhere (auto mode does), and whoever may ask on Slack would get that too."""
+    i, root = j.get("tool_input") or {}, Path(root).resolve()
+    given = [i.get("file_path"), i.get("path"), j.get("tool_name") == "Glob" and str(i.get("pattern") or "").split("*")[0]]
+    paths = [Path(j.get("cwd") or root, os.path.expanduser(str(p))).resolve() for p in given if p]
+    return all(p == root or root in p.parents for p in paths) and ".." not in str(i.get("pattern") if j.get("tool_name") == "Glob" else "")
+
+
 def muho_answer(prompt, sid=None):
     """{reply, task?, sid}: one read-only session; the task (only filled for people who may give tasks) is acted on by the script.
     With sid it resumes that session (a conversation still open), and falls back to a fresh one if it can't."""
     proj = projects()
+    cwd = proj if proj.is_dir() else Path(tempfile.mkdtemp(prefix="dev-notch-"))
+    hook = {"PreToolUse": [{"matcher": "Read|Glob|Grep", "hooks": [{"type": "command", "command": f"{shlex.quote(str(Path(__file__).resolve()))} --guard {shlex.quote(str(cwd))}"}]}]}
     new = str(uuid.uuid4())
     r = subprocess.run([claude_bin(), "-p", prompt, *(["--resume", sid] if sid else ["--session-id", new]), "--model", "sonnet", "--effort", "medium", "--max-budget-usd", MUHO_BUDGET, "--strict-mcp-config",
+                        "--settings", json.dumps({"hooks": hook}),
                         "--allowedTools", *MUHO_TOOLS, "--disallowedTools", *MUHO_DENY, "--output-format", "json", "--json-schema", json.dumps(MUHO_SCHEMA)],
-                       cwd=proj if proj.is_dir() else HOME, capture_output=True, text=True, timeout=420, stdin=subprocess.DEVNULL,
+                       cwd=cwd, capture_output=True, text=True, timeout=420, stdin=subprocess.DEVNULL,
                        env={**os.environ, "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"})  # never your own Claude memory for that folder: askers could get it quoted
     notchdb.usage("assistant", "answer (resumed)" if sid else "answer", r.stdout)
     try:
@@ -667,7 +711,7 @@ def task_spec(task, link):
     repo = projects() / re.sub(r"[^\w.-]", "", str(task.get("repo") or ""))
     if not task.get("repo") or not (repo / ".git").exists():
         raise RuntimeError(f"no repo named {task.get('repo')!r} in {projects()}")
-    card = {"name": scrub(task["title"])[:200], "desc": scrub(task.get("desc"))[:4000] + f"\n\nSlack: {link}", "list": "Sprint",
+    card = {"name": scrub(task["title"])[:200], "desc": scrub(task.get("desc"))[:4000] + f"\n\nSlack: {link}",
             "labels": [str(x)[:40] for x in task.get("labels") or []][:6], "url": link, "url_name": "Slack message",
             "checklists": [{"name": "Test", "items": [scrub(x)[:300] for x in task["test"][:15]]}] if task.get("test") else []}
     return card, str(repo)
@@ -685,8 +729,8 @@ def start_task(req):
         raise RuntimeError(f"#{c['short']} card made, but its branch failed: {s['error']}")
     # start the task now: a kickstart is a no-op while a card-flow poll runs, and that poll read its card list before this card existed
     card_flow("--task", c["short"])
-    post({"channel": req["channel"], "thread": req["thread"], "text": f"{badge()}\nKart açıldı: <{c['url']}|#{c['short']} {card['name']}> · `{Path(repo).name}`, "
-          f"branch `{s.get('branch', '')}`. Çalışmaya başladım; sorum olursa bu thread'e yazarım, PR açılınca kart ilerler."})
+    post({"channel": req["channel"], "thread": req["thread"], "text": f"{badge()}\n" + W("Card opened", "Kart açıldı") + f": <{c['url']}|#{c['short']} {card['name']}> · `{Path(repo).name}`, branch `{s.get('branch', '')}`. "
+          + W("I've started; I'll ask in this thread if I have questions, and the card moves on once the PR is open.", "Çalışmaya başladım; sorum olursa bu thread'e yazarım, PR açılınca kart ilerler.")})
     return {"short": c["short"], "url": c["url"], "branch": s.get("branch", "")}
 
 
@@ -697,7 +741,7 @@ def decide(st, rid, ok, by="panel"):
         fail("no such request")
     st["pending"].remove(req)
     try:
-        res = start_task(req) if ok else post({"channel": req["channel"], "thread": req["thread"], "text": f"{badge()}\nBu task şimdilik başlamıyor{'' if by in ('panel', 'slack') else f' ({by})'}."}) and {}
+        res = start_task(req) if ok else post({"channel": req["channel"], "thread": req["thread"], "text": f"{badge()}\n{W('This task is not starting for now', 'Bu task şimdilik başlamıyor')}{'' if by in ('panel', 'slack') else f' ({by})'}."}) and {}
         log_set(st, req["entry"], state="task started" if ok else "task rejected", by=by, decided=int(time.time()), **({"card": res["url"], "short": res["short"]} if ok else {}))
     except (RuntimeError, SystemExit) as e:
         log_set(st, req["entry"], state="failed", error=str(e)[-200:])
@@ -734,6 +778,21 @@ def cancel(st, ts):
     return row
 
 
+def thread_of(channel, ts):
+    """A thread's replies, or [] when Slack can't give them (a deleted thread): one broken thread must not stop the assistant."""
+    try:
+        return replies(channel, ts)["messages"]
+    except SystemExit:
+        return []
+
+
+def history(ch, thread, ts):
+    """The messages before ts: its thread's last 15, or the channel's last 6."""
+    if thread:
+        return [m for m in slack("conversations.replies", channel=ch, ts=thread, limit=30).get("messages", []) if float(m["ts"]) < float(ts)][-15:]
+    return list(reversed(slack("conversations.history", channel=ch, latest=ts, limit=6).get("messages", [])))
+
+
 def muhobot():
     m = cfg().get("muhobot") or {}
     if not m.get("on") or not nick():
@@ -753,12 +812,13 @@ def muhobot():
         boss = owner(people, me)
         skip = ask_threads()
         for req in list(st.get("pending") or []):  # "onay" / "iptal" in a waiting request's thread, from you or an approver (not on their own request)
-            for r2 in replies(req["channel"], req["thread"])["messages"]:
+            for r2 in thread_of(req["channel"], req["thread"]):
                 if (r2["user"] == me or ("approve" in perms_of(m, r2["user"], me) and r2["user"] != req["entry"].get("user"))) and float(r2["ts"]) > float(req["asked"]) and (OK_WORD.match(r2["text"]) or NO_WORD.match(r2["text"])):
                     decide(st, req["id"], bool(OK_WORD.match(r2["text"])), r2.get("name") or r2["user"])
+                    write(MUHO, st)
                     break
         for n in [n for n in mem.get("pending") or [] if n.get("ch")]:  # memory requests: only your "onay" / "iptal" in their thread
-            for r2 in replies(n["ch"], n["thread"])["messages"]:
+            for r2 in thread_of(n["ch"], n["thread"]):
                 if r2["user"] == me and float(r2["ts"]) > float(n["asked"]) and (OK_WORD.match(r2["text"]) or NO_WORD.match(r2["text"])):
                     mem_resolve(st, mem, n["id"], bool(OK_WORD.match(r2["text"])), "slack")
                     break
@@ -768,7 +828,7 @@ def muhobot():
         convos = {k: c for k, c in (st.get("convos") or {}).items() if now - c["at"] < CONVO_WINDOW}
         follow = []
         for k, c in convos.items():  # an open conversation: every new message in its thread is for the assistant, name or not
-            for r2 in replies(c["ch"], c["root"])["messages"]:
+            for r2 in thread_of(c["ch"], c["root"]):
                 if float(r2["ts"]) > c["seen"] and r2["ts"] not in seen and not is_own(r2["text"]) and not OK_WORD.match(r2["text"]) and not NO_WORD.match(r2["text"]):
                     link2 = slack("chat.getPermalink", channel=c["ch"], message_ts=r2["ts"]).get("permalink") or c["link"]
                     follow.append({"ts": r2["ts"], "text": r2["text"], "user": r2["user"], "permalink": link2, "channel": c["chan"], "_follow": k})
@@ -776,6 +836,15 @@ def muhobot():
                      + [x for x in follow if not any(y["ts"] == x["ts"] for y in found if calls_me(y.get("text")) and float(y["ts"]) > since)],
                      key=lambda x: float(x["ts"]))
         log, done = st.setdefault("log", []), 0  # one list: decide() appends to it too
+
+        def save():
+            """Before and after each answer: a failure later in the run must not answer, post or start anything twice (Dec 2026)."""
+            left = min((float(x["ts"]) for x in new if x["ts"] not in seen), default=float("inf"))  # put off or not reached yet: the next run finds it
+            st["last"] = max([since] + [float(x["ts"]) for x in new if x["ts"] in seen and float(x["ts"]) < left])
+            st.update(seen=sorted(seen, key=float)[-300:], log=log, checked=int(now), convos=convos)
+            write(MUHO, st)
+            if mem_on(m):
+                write(MEMORY, mem)
         for x in new:
             ch, link = (x.get("channel") or {}).get("id", ""), x.get("permalink", "")
             thread = (urllib.parse.parse_qs(urllib.parse.urlparse(link).query).get("thread_ts") or [""])[0]
@@ -795,10 +864,13 @@ def muhobot():
                 continue
             key = f"{ch}:{thread or x['ts']}"
             open_c = convos.get(key)
-            if thread:
-                convo = [m2 for m2 in slack("conversations.replies", channel=ch, ts=thread, limit=30).get("messages", []) if float(m2["ts"]) < float(x["ts"])][-15:]
-            else:
-                convo = list(reversed(slack("conversations.history", channel=ch, latest=x["ts"], limit=6).get("messages", [])))
+            st["n"] += 1
+            save()
+            try:
+                convo = history(ch, thread, x["ts"])
+            except SystemExit as e:  # a group DM or channel the sign-in can't read: this message only
+                log.append({**entry, "state": "failed", "error": "couldn't read that conversation on Slack"})
+                continue
             if open_c:  # the resumed session already has the thread up to its last answer
                 convo = [c for c in convo if float(c.get("ts", 0)) > open_c["seen"]]
             convo = [((people.get(c.get("user", "")) or {}).get("name") or c.get("user", "?"), c.get("text", "")) for c in convo if not c.get("subtype")]
@@ -814,11 +886,11 @@ def muhobot():
                 tlink = link.split("?")[0] if not thread else link  # a thread's link keeps ?thread_ts=, so card questions land in it
                 if task and st.get("tasks_day") == today and st.get("tasks", 0) >= int(m.get("tasks") or MUHO_TASKS):
                     task = None
-                    ans["reply"] += f"\n\n_Bugünkü task sınırı doldu; {boss}'e bırakıyorum._"
+                    ans["reply"] += "\n\n" + W(f"_Today's task limit is used up; I'm leaving this to {boss}._", f"_Bugünkü task sınırı doldu; {boss}'e bırakıyorum._")
                 elif task:
                     task_spec(task, link)  # a bad repo fails here, before anything is posted as a task
                     st.update(tasks=(st.get("tasks", 0) if st.get("tasks_day") == today else 0) + 1, tasks_day=today)
-                tail = "" if not task or "start" in perms else f"\n\n_{boss} ya da onay yetkisi olan biri thread'e \"onay\" yazınca başlıyorum._"
+                tail = "" if not task or "start" in perms else "\n\n" + W(f"_I start once {boss} or someone who may approve writes \"approve\" in this thread._", f"_{boss} ya da onay yetkisi olan biri thread'e \"onay\" yazınca başlıyorum._")
                 r = post({"channel": ch, "thread": root, "text": f"{badge()}\n{ans['reply']}{tail}"})
                 for n in mem.get("pending") or []:  # a memory request from this answer: "onay" in this thread decides it
                     if n.get("ts") == entry["ts"] and not n.get("ch"):
@@ -830,25 +902,21 @@ def muhobot():
                 log.append(row)
                 convos[key] = {"sid": ans["sid"], "at": time.time(), "ch": ch, "root": root, "seen": float(r["ts"]), "link": link,
                                "chan": x.get("channel") or {"id": ch}}
-                st["n"] += 1
                 if task:
                     supersede(st, ch, root, entry["name"])
                     req = {"id": x["ts"], "channel": ch, "thread": root, "link": link, "thread_link": tlink, "task": task, "asked": r["ts"],
                            "perms": sorted(perms), "entry": row}
                     st.setdefault("pending", []).append(req)
                     if "start" in perms:
+                        save()
                         decide(st, req["id"], True, "start")
                     else:
-                        notify(f"{nick()}: {entry['name']} asks for a task: {task['title'][:120]}. Approve it in Slack (onay), or in Dev Notch's Notifications.", go=f"wait:mb{req['id']}")
+                        notify(f"{nick()}: {entry['name']} asks for a task: {task['title'][:120]}. Approve it in Slack ({W('approve', 'onay')}), or in Dev Notch's Notifications.", go=f"wait:mb{req['id']}")
             except (RuntimeError, subprocess.TimeoutExpired, SystemExit) as e:
                 log.append({**entry, "state": "failed", "error": str(e)[-200:]})
             done += 1
-        if new:
-            st["last"] = max([since] + [float(x["ts"]) for x in new if x["ts"] in seen])
-        st.update(seen=sorted(seen, key=float)[-300:], log=log, checked=int(now), convos=convos)
-        write(MUHO, st)
-        if mem_on(m):
-            write(MEMORY, mem)
+            save()
+        save()
         return {"answered": done, "found": len(new)}
 
 
@@ -991,6 +1059,13 @@ def logout():
 
 
 def test():
+    notchdb.LANG = "Turkish"  # the strings below
+    assert plain("<@U1> <@U2> bak: <https://a.co/x|PR> &amp; <#C1|web> <!here> <https://b.co>", {"U1": {"name": "Ada"}}) == "@Ada @someone bak: PR & #web @here https://b.co"
+    link_do = {"title": "Fix login", "text": "Fix login (https://github.com/o/r/pull/12)", "link": "", "source": "manual", "created": 0}
+    assert matches({"when": {"link": "pr"}}, link_do, 0) and not matches({"when": {"link": "pr"}}, {**link_do, "text": ""}, 0)  # a labelled link still counts
+    g = lambda tool, **i: guard("/p/code", {"tool_name": tool, "cwd": "/p/code", "tool_input": i})
+    assert g("Read", file_path="/p/code/app/a.ts") and g("Grep", pattern="x ../y") and g("Glob", pattern="**/*.ts") and g("Read", file_path="app/a.ts")
+    assert not g("Read", file_path="/p/code/../x") and not g("Read", file_path="~/.aws/credentials") and not g("Grep", pattern="x", path="/p") and not g("Glob", pattern="/etc/*") and not g("Glob", pattern="app/*/../../../x")
     now = 1_800_000_000
     msg = {"id": "a", "title": "Review https://github.com/o/r/pull/12 please", "source": "message", "due": now - 60, "link": "https://x.slack.com/archives/C1/p1", "created": 0}
     man = {"id": "b", "title": "Fix #AbCd1234 checkout copy", "source": "manual", "due": None, "link": "", "created": 0}
@@ -1049,7 +1124,7 @@ def test():
         assert "Notes the owner approved" in muho_prompt({"name": "S"}, "#c", "L", "hi", [], memory=True, notes={"team": ["a"], "mine": ["b"]})
     finally:
         g["notify"] = keep_n
-    assert "fill `task`." in muho_prompt({"name": "A"}, "#x", "l", "t", [], True) and "don't fill `task`" in muho_prompt({"name": "A"}, "#x", "l", "t", [])
+    assert "fill `task`, in Turkish." in muho_prompt({"name": "A"}, "#x", "l", "t", [], True) and "don't fill `task`" in muho_prompt({"name": "A"}, "#x", "l", "t", [])
     assert OK_WORD.match("Onay, başla") and not OK_WORD.match("onaylamıyorum") and NO_WORD.match("iptal") and not OK_WORD.match("tamam mı?")
     try:
         task_spec({"title": "x", "desc": "", "repo": "../etc"}, "l")
@@ -1177,6 +1252,14 @@ def main():
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["--guard"]:  # muho_answer's hook, before every read: exit 2 refuses it, and so does anything unexpected
+        try:
+            ok = guard(sys.argv[2], json.loads(sys.stdin.read()))
+        except Exception:
+            ok = False
+        if not ok:
+            print("Only files in the projects folder can be read.", file=sys.stderr)
+        sys.exit(0 if ok else 2)
     if (job := os.environ.get("XPC_SERVICE_NAME", "")).count(".") and not job.startswith("application."):  # run by launchd: a heartbeat for Jobs' Last run (logs change only when there's news)
         (beats := Path.home() / "Library/Application Support/dev-notch/beats").mkdir(parents=True, exist_ok=True); (beats / job).touch()
     notchdb.capture()  # under launchd its output goes to job_log

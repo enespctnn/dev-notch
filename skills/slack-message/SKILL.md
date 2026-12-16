@@ -1,6 +1,6 @@
 ---
 name: slack-message
-description: Sends a Slack message as the user's Dev Notch assistant (the name they gave it, e.g. Muhobot) about a Trello card, from an interactive session, and tracks the replies on the card - with people tagged, questions with choices, and a QR code for a link such as a local dev server. Use when the user says "use Muhobot to ask/tell ...", "send a message to #channel", "ask <person> if the task is done", or "did they reply?" while working on a card. Not for unattended sessions: they ask with slack-ask.
+description: Sends a Slack message as the user's Dev Notch assistant (the name they gave it) about a Trello card, from an interactive session, and tracks the replies on the card - with people tagged, questions with choices, and a QR code for a link such as a local dev server. Use when the user says "use <the assistant's name> to ask/tell ...", "send a message to #channel", "ask <person> if the task is done", or "did they reply?" while working on a card. Not for unattended sessions: they ask with slack-ask.
 ---
 
 # Send a message about a card, and track the replies
@@ -13,14 +13,14 @@ Dev Notch's `card-flow.py` posts it with the user's own Slack sign-in, after the
 2. **Channel:** what the user said, as `#name`, a channel ID or a message link (it then goes in that thread). Leave it out to use the card's own channel.
 3. **People:** Slack user IDs only. `.card-flow/slack.md` in the worktree may list them; otherwise `slack-todos.py --channels` gives the channel's ID and `slack-todos.py --people <channel ID>` its members. Two people fit the name: ask which one.
 4. **A link in the message:** check it opens and shows the change. A dev server's `localhost` only works on this Mac: use the Wi-Fi address (`ipconfig getifaddr en0`) when they're on the same network, else a Vercel preview that has the change. Put it in the text, and in `qr` if the user wants a QR code.
-5. Write the JSON to a file in your scratch folder, in the team's language (usually Turkish), short and plain:
+5. Write the JSON to a file in your scratch folder, in the team's language (the Language section of `~/Library/Application Support/dev-notch/trello-card.md`, else English), short and plain:
 
 ```json
 {"summary": "<one or two sentences: what was done>",
  "channel": "#design",
  "qr": "http://192.168.1.20:3000/new",
  "questions": [{"to": "U0123ABCD", "why": "<their role>", "q": "<the question, with the link>",
-                "options": [{"label": "Evet, tamam"}, {"label": "Hayır, düzeltme gerekiyor", "note": "Kısaca yazar mısın?"}]}]}
+                "options": [{"label": "Yes, done"}, {"label": "No, needs a fix", "note": "Say what in a line"}]}]}
 ```
 
    `why`, `options`, `channel` and `qr` are optional. Leave `questions` out for a plain announcement; nothing waits for a reply then.

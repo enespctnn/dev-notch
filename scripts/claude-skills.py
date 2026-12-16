@@ -65,6 +65,11 @@ def front(path):
                         break
                     block.append(nxt.strip())
                 v = " ".join(b for b in block if b)
+            if v[:1] == v[-1:] == '"':  # YAML's double quotes escape as JSON's do
+                try:
+                    v = json.loads(v)
+                except ValueError:
+                    pass
             meta[k.group(1)] = v.strip("'\"")
     return meta, text.count("\n") + 1
 
@@ -260,7 +265,7 @@ def ask(items):
         "id": {"type": "string"}, "verdict": {"type": "string", "enum": VERDICTS}, "reason": {"type": "string"}, "with": {"type": "string"}},
         "required": ["id", "verdict", "reason"]}}}, "required": ["items"]}
     cmd = [str(CLAUDE), "-p", "--model", "sonnet", "--effort", "medium", "--tools", "", "--strict-mcp-config", "--no-session-persistence",
-           "--settings", json.dumps({"disableAllHooks": True}), "--output-format", "json", "--json-schema", json.dumps(schema)]
+           "--settings", json.dumps({"disableAllHooks": True}), "--output-format", "json", "--json-schema", json.dumps(schema), "--max-budget-usd", "1"]  # usually about $0.20
     r = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=900)
     notchdb.usage("skills-review", "weekly review", r.stdout)
     if r.returncode != 0:
@@ -285,8 +290,15 @@ def review(items, weekly):
     if weekly and last.get("hash") == h:
         print(time.strftime("%F %T"), "nothing changed since the last review: skipped", file=sys.stderr)
         return
-    found, cost = ask(items)
+    if weekly and NOW - last.get("tried_at", 0) < 3 * DAY:
+        print(time.strftime("%F %T"), "the last review failed under 3 days ago: skipped", file=sys.stderr)
+        return
     STATE.mkdir(parents=True, exist_ok=True)
+    try:
+        found, cost = ask(items)
+    except Exception:  # a failed call may have cost something too: not again every day
+        REVIEW.write_text(json.dumps({**last, "tried_at": int(NOW)}, indent=1))
+        raise
     REVIEW.write_text(json.dumps({"reviewed_at": int(NOW), "hash": h, "cost": cost, "items": found}, indent=1))
     print(time.strftime("%F %T"), f"reviewed {len(items)} items: {len(found)} flagged, ${cost:.3f}", file=sys.stderr)
 

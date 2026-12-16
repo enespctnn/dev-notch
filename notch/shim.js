@@ -15,6 +15,7 @@
   const desktop = Object.freeze({
     native: true,
     resources: window.__pcRes || "", // the app bundle's Resources: bundled page and bin/ scripts
+    label: window.__pcLabel || "", // this build's login item, which Open at login edits
     nativeMode: () => call("mode"),
     cursor: (on) => call("cursor", { on }),
     clipImage: (png) => call("clipImage", { png }), // png: base64; Dev Notch only

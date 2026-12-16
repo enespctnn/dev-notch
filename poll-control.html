@@ -30,7 +30,7 @@ button:hover{background:color-mix(in srgb,var(--card2),var(--ink) 12%)}
 ::-webkit-scrollbar-thumb{background-color:var(--sb,color-mix(in srgb,var(--mute) 45%,transparent));border:3px solid transparent;background-clip:padding-box;border-radius:10px}
 ::-webkit-scrollbar-thumb:hover{background-color:var(--sbh,var(--mute))}
 button:disabled{opacity:.45;cursor:default}
-button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}tr[tabindex]:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
 a{color:inherit;text-decoration:none}
 a:hover{text-decoration:underline;text-underline-offset:3px}
 
@@ -92,7 +92,7 @@ html.open:not(.window) .full-only>*:not(#awake):not([data-hk=spotify]),html.open
 .pbar .pz{flex:none;min-height:0;align-items:center}.pedit.editing .pbar .pz{min-width:48px}.pbar .pz[data-z=right]{justify-content:flex-end}.poff{flex-wrap:wrap;background:var(--card2);min-height:40px;padding:4px}
 .dragon .pz{outline:1px dashed var(--line)}.pz.over{background:rgba(255,255,255,.08)}
 .pchip{display:flex;flex-direction:column;align-items:center;gap:3px;background:transparent;padding:4px 6px;border-radius:7px;cursor:grab;min-height:0;touch-action:none}
-.pchip *{pointer-events:none}.pchip:hover{background:rgba(255,255,255,.06)}.pchip .pv{display:flex;align-items:center;height:20px;overflow:hidden}
+.pchip *{pointer-events:none}.pchip:hover{background:rgba(255,255,255,.06)}.pchip .pv{display:flex;align-items:center;height:20px;overflow:hidden}.pchip .pv:has(.wbell){overflow:visible}
 .pchip .pn{font-size:10px;color:var(--mute);white-space:nowrap}.poff .pchip{flex-direction:row;background:var(--card);padding:4px 9px}.poff .pchip .pn{font-size:11.5px;color:var(--ink)}
 .pchip.dragging{position:relative;z-index:5;cursor:grabbing;background:var(--card2);box-shadow:0 6px 18px rgba(0,0,0,.5);will-change:transform}
 .pgap{border-radius:7px;background:rgba(215,119,87,.25);flex:none}
@@ -155,7 +155,7 @@ html:not(.open):not(.window) #pdot,html:not(.open):not(.window) #sum{display:non
 .cs{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.cs:first-of-type{border-top:0}
 .cs .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .set{display:flex;flex-direction:column}
-.sin{background:var(--card2);border:0;border-radius:8px;min-height:28px;padding:5px 9px;color:var(--ink);user-select:text;font:inherit;font-size:12.5px;width:240px;outline:none;resize:vertical}
+.sin{background:var(--card2);border:0;border-radius:8px;min-height:28px;padding:5px 9px;color:var(--ink);user-select:text;font:inherit;font-size:12.5px;width:240px;outline:none}textarea.sin{resize:vertical}
 .srow.col{flex-direction:column;align-items:stretch;gap:8px}
 .settabs{align-self:flex-start}.seg.wrap{flex-wrap:wrap}.set .srow .name{font-weight:500}.set>.set .srow:first-child{border-top:1px solid var(--line)}
 .sline{display:flex;gap:6px;align-items:center}.sline .sin{flex:1}
@@ -174,7 +174,7 @@ html:not(.open):not(.window) #pdot,html:not(.open):not(.window) #sum{display:non
 label.frow{cursor:pointer}label.frow input[type=checkbox]{width:15px;height:15px;margin:0;accent-color:var(--acc,var(--on))}
 .frow>.fmsg{flex-basis:100%;margin:0;font-size:11.5px}.fmsg.err{color:var(--bad)}.fmsg.warn{color:var(--warn)}.fmsg.ok{color:var(--mute)}.frow.bad .sin{border-color:var(--bad)}
 .fmsg [data-fix]{color:inherit;text-decoration:underline;cursor:pointer;background:none;padding:0;min-height:0;font:inherit}
-.cb{position:relative;display:block}.t .tact{display:flex;gap:6px;justify-content:flex-end}.srow:has(>.mblim,>#mb-every){flex-wrap:wrap}.srow:has(>.mblim,>#mb-every)>div{flex:1 1 240px;min-width:0}.mblim,#mb-every{flex:none;margin-left:auto}.mblim label{display:inline-flex;align-items:center;gap:6px;color:var(--mute);font-size:12px}#mb-today:empty{display:none}#mb-today{margin-bottom:12px}.tag.live{color:var(--ok,#2bac76);background:color-mix(in srgb,var(--ok,#2bac76) 16%,transparent);font-size:10.5px;padding:0 6px;border-radius:999px;vertical-align:1px}.mbmadd{margin-top:8px}.t .mbmi{width:100%;min-width:220px}#mb-mem .savebar{margin:8px 0 0!important;position:static}.mbbox{margin-bottom:18px}.mbq{margin:0;padding:6px 10px;border-left:2px solid var(--line);color:var(--mute);font-size:12.5px;line-height:1.45;white-space:pre-wrap;word-break:break-word}.mbsact{justify-content:flex-start!important;flex-wrap:wrap;margin-top:4px}.mbsact .sp{flex:1}.mbh{margin:4px 2px 8px;padding:0 2px;font-size:12px;font-weight:600;color:var(--mute)}#mb-pend:not(:empty){margin-bottom:16px}
+.cb{position:relative;display:block}.t .tact{display:flex;gap:6px;justify-content:flex-end}.srow:has(>.mblim,>#mb-every,>.sline>.rm){flex-wrap:wrap}.srow:has(>.mblim,>#mb-every,>.sline>.rm)>div{flex:1 1 240px;min-width:0}.mblim,#mb-every,.srow>.sline:has(>.rm){flex:none;margin-left:auto}.srow .meta{overflow-wrap:anywhere}.mblim label{display:inline-flex;align-items:center;gap:6px;color:var(--mute);font-size:12px}#mb-today:empty{display:none}#mb-today{margin-bottom:12px}.tag.live{color:var(--ok,#2bac76);background:color-mix(in srgb,var(--ok,#2bac76) 16%,transparent);font-size:10.5px;padding:0 6px;border-radius:999px;vertical-align:1px}.mbmadd{margin-top:8px}.t .mbmi{width:100%;min-width:220px}#mb-mem .savebar{margin:8px 0 0!important;position:static}.mbbox{margin-bottom:18px}.mbq{margin:0;padding:6px 10px;border-left:2px solid var(--line);color:var(--mute);font-size:12.5px;line-height:1.45;white-space:pre-wrap;word-break:break-word}.mbsact{justify-content:flex-start!important;flex-wrap:wrap;margin-top:4px}.mbsact .sp{flex:1}.mbh{margin:4px 2px 8px;padding:0 2px;font-size:12px;font-weight:600;color:var(--mute)}#mb-pend:not(:empty){margin-bottom:16px}
 .mbrf{display:grid;grid-template-columns:200px 1fr;gap:12px;align-items:start}.mbroles{display:flex;flex-direction:column;gap:6px}
 .mbrole{display:block;text-align:left;width:100%;cursor:pointer;padding:9px 10px;border-radius:var(--r);background:var(--card);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);font:inherit}
 .mbrole:is(:hover,.hov){background:var(--card2)}.mbrole.on{box-shadow:inset 0 0 0 1px var(--acc);background:color-mix(in srgb,var(--acc) 18%,var(--card))}
@@ -223,7 +223,7 @@ select.fsel,select.sin,.meta select{-webkit-appearance:none;appearance:none;padd
 .savebar .sp{flex:1}.savebar .n{color:var(--bad)}.savebar.flash{animation:sbflash .5s}@keyframes sbflash{30%{background:color-mix(in srgb,var(--warn) 30%,var(--card))}}
 .snext{margin:6px 0 0;padding:6px 9px;border-radius:6px;font-size:11.5px;background:color-mix(in srgb,var(--acc,#0a84ff) 10%,transparent);border:1px solid color-mix(in srgb,var(--acc,#0a84ff) 30%,transparent)}.snext.warn{background:none;border-color:var(--warn);color:var(--warn)}
 /* choices (Dec 2026, Enes's pick B): a checkbox per item for "pick any", a radio button for "pick one"; no bubbles */
-.og{display:flex;flex-wrap:wrap;align-items:center;gap:2px 16px}.og.col{flex-direction:column;align-items:stretch;gap:0}
+.og{display:flex;flex-wrap:wrap;align-items:center;gap:2px 16px}.og.col{flex-direction:column;align-items:stretch;gap:0}.og.col>*{min-width:0;max-width:100%}.og.col .ob{white-space:normal;overflow-wrap:anywhere}
 .ob{background:none;border:0;border-radius:0;min-height:26px;padding:3px 0;display:inline-flex;align-items:center;gap:8px;font-weight:400;text-align:left;min-width:0;color:var(--ink)}
 .ob::before{content:"";flex:none;width:15px;height:15px;box-sizing:border-box;border:1.5px solid var(--mute);border-radius:50%;transition:border .15s,background-color .15s}
 .ob.c::before{border-radius:4px}
@@ -310,7 +310,7 @@ pre{margin:0;padding:10px 12px;border-radius:10px;background:#0e0e10;font:11.5px
 .vct td.vcm,.vct th.vcm{width:28px;position:relative;text-align:right;padding-right:2px;white-space:nowrap}.vct td.vcm>button{display:inline-grid;vertical-align:middle}.vct td.vcm .ib svg{width:14px;height:14px}.vct .dots{font-size:16px;line-height:1;width:26px;height:24px;min-height:24px;letter-spacing:1px}
 .inbox{position:absolute;display:flex;flex-direction:column;padding:4px;border-radius:10px;background:var(--card2);box-shadow:0 0 0 1px var(--line),0 8px 24px #0008;right:12px;left:auto;top:calc(var(--ph,34px) + 4px);width:370px;max-height:360px;overflow:auto;z-index:30;gap:2px}.inbox h5{margin:4px 8px 6px;font-size:12px;display:flex;justify-content:space-between}.inbox h5 span{color:var(--mute);font-weight:400}
 .wi{display:grid;grid-template-columns:18px 1fr auto;gap:8px;align-items:start;padding:7px 8px;border-radius:8px}.wi:is(:hover,.hov){background:color-mix(in srgb,var(--ink) 7%,transparent)}.wi>svg{width:16px;height:16px;margin-top:1px}.wi b{display:block;font-weight:500;font-size:12px}.wi small{display:block;color:var(--mute);font-size:11px;margin-top:1px}.wi .bt{display:flex;gap:4px}
-.wbell{position:relative}.wbell svg{width:16px;height:16px}.wbell em{position:absolute;right:-7px;top:-5px;min-width:14px;height:14px;border-radius:7px;background:var(--bad);color:#fff;font:600 9px/14px -apple-system,sans-serif;font-style:normal;text-align:center;padding:0 3px}
+.quiet em{background:#636366!important}.pi.quiet b{opacity:.6}.dndm{display:inline-flex;flex:none}.dndm .ib.on{color:var(--acc)}.dndm .vmenu button{display:flex;width:100%;color:var(--ink)}.dndm .vmenu button i{margin-left:auto;padding-left:16px;font-style:normal;color:var(--mute);font-variant-numeric:tabular-nums}.inbox h5{align-items:center;gap:8px;position:relative;flex-wrap:wrap}.inbox h5>span:first-of-type{margin-left:auto}.inbox .dndm:has(.vmenu){display:contents}.inbox .dndm .vmenu{position:static;flex:0 0 100%;box-shadow:none;background:var(--card);margin-top:2px}.dndl{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:8px;background:color-mix(in srgb,var(--acc) 16%,transparent)}.dndl>svg{width:16px;height:16px;flex:none}.dndl>span{flex:1;min-width:0}.dndl b{display:block;font-size:12.5px;font-weight:600}.dndl small{display:block;color:var(--mute);font-size:11.5px}.inbox .dndl{margin:0 4px 4px}.fc.dndq{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:flex-start;width:auto}.fc.dndq select{width:auto}.dndr{display:inline-flex;align-items:center;gap:6px}.sin.dndt{width:62px;text-align:center}.wbell{position:relative}.wbell svg{width:16px;height:16px}.wbell em{position:absolute;right:-7px;top:-5px;min-width:14px;height:14px;border-radius:7px;background:var(--bad);color:#fff;font:600 9px/14px -apple-system,sans-serif;font-style:normal;text-align:center;padding:0 3px}
 /* Notifications (Dec 2026, Enes's pick B): sources on the left, feed on the right; the bar's arrival chip and hover preview */
 .nsplit{display:grid;grid-template-columns:176px minmax(0,1fr);gap:12px;align-items:start}.nfeed{display:flex;flex-direction:column;gap:8px;min-width:0}
 .nsrc{display:flex;flex-direction:column;gap:2px;padding:6px;border-radius:8px;background:var(--card);box-shadow:0 0 0 1px var(--line);position:sticky;top:0}
@@ -320,10 +320,10 @@ pre{margin:0;padding:10px 12px;border-radius:10px;background:#0e0e10;font:11.5px
 .fchk.nsf{margin:6px 0 0;padding:8px 8px 4px;border-top:1px solid var(--line);font-size:11.5px;white-space:normal}.nsf input{flex:none}.nsf span{min-width:0}.nsi:is(:hover,.hov){background:color-mix(in srgb,var(--ink) 6%,transparent)}.nsi.on{background:var(--card2)}.nsi.on svg{color:var(--ink)}
 .strip.nlv{flex-direction:column;align-items:stretch;gap:6px;padding:8px 12px;min-height:40px;border-radius:8px;background:var(--card);box-shadow:0 0 0 1px var(--line)}.nlr{display:flex;align-items:center;gap:10px;min-height:24px}.nlr .sp{flex:1}.nlv b{font-size:13px}.nlv .og{display:flex;gap:12px}.nlv small{color:var(--mute)}
 #nt td.x{white-space:normal}#nt tr.r td:last-child{text-align:right;width:1%;white-space:nowrap}#nt td.tm{width:1%}
-.nrow{display:grid;grid-template-columns:7px 16px minmax(0,1fr);gap:8px;align-items:start}.nrow .ji svg{margin:1px 0 0}.ntx{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35}.ntx small{display:block}
+.nrow{display:grid;grid-template-columns:7px 16px minmax(0,1fr);gap:8px;align-items:start}.nrow .ji svg{margin:1px 0 0}.ntx{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35}.ntx small{display:block}.t .x small.wsub{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 tr[data-nid] .ndot{width:7px;height:7px;border-radius:50%;margin-top:5px;background:transparent}tr[data-nid].unread .ndot{background:var(--acc,#0a84ff)}tr[data-nid]:not(.unread) .ntx{color:var(--mute)}
 .tab .rbd{position:absolute;right:0;top:0;min-width:14px;height:14px;border-radius:7px;background:var(--bad);color:#fff;font:600 9px/14px -apple-system,sans-serif;font-style:normal;text-align:center;padding:0 3px}.tab .rbd:empty{display:none}
-.wi.nw b{font-weight:400}.nact{white-space:nowrap}.nact .nseen,.inbox .nseen{vertical-align:middle;margin-right:4px}.inbox .nall{align-self:center;margin:4px 0 2px}
+.wi.nw b{font-weight:400}.nact{white-space:nowrap}.nact .nseen,.inbox .nseen{display:inline-grid;vertical-align:middle}.nact .nseen:last-child{margin-left:2px}.nlr :is(b,span){white-space:nowrap}.nlr b{overflow:hidden;text-overflow:ellipsis}.nlr .ib{flex:none}#jobs .jdis{margin-left:auto;flex:none}#jobs .jt>div{min-width:0}.inbox .nall{align-self:center;margin:4px 0 2px}
 #ptip.pv{white-space:normal;width:320px;padding:8px 10px;display:flex;flex-direction:column;gap:4px}#ptip.pv h6{margin:2px 0 0;font-size:10.5px;color:var(--mute);font-weight:500;text-transform:uppercase;letter-spacing:.04em}
 #ptip.pv p{margin:0;display:flex;gap:6px;align-items:center}#ptip.pv p span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ptip.pv p i{font-style:normal;color:var(--mute);font-size:10.5px}#ptip.pv svg{width:12px;height:12px;flex:none}#ptip.pv small{color:var(--mute);font-size:10.5px}
 .nsw{margin-bottom:5px;position:relative}.nsw::after{content:"";position:absolute;left:4px;right:4px;bottom:-4px;border-top:1px solid var(--line)}.nsi.nsw em.c{background:var(--acc);color:#fff;border-radius:8px;padding:0 6px}
@@ -553,7 +553,7 @@ input[type=range]{width:100%;margin:0;accent-color:var(--on);height:4px}
 .t td{padding:7px 8px;border-top:1px solid var(--line);vertical-align:middle;white-space:nowrap}
 .t th:first-child,.t td:first-child{padding-left:12px}.t th:last-child,.t td:last-child{padding-right:12px}
 .t .num{text-align:right;font-variant-numeric:tabular-nums}.t th.num,.t th.tm{text-align:right}.t td.tm{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums;font-size:12px}.t .dim{color:var(--mute)}
-.t .x{width:100%;max-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+#cf-list .t .x{min-width:130px}.t .x{width:100%;max-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:500}
 .t .x small{display:block;font-weight:400;color:var(--mute);font-size:11.5px;overflow:hidden;text-overflow:ellipsis}
 .t tr.r{cursor:pointer}.t tr.r:hover>td{background:#ffffff06}
 /* every hover fades in and out instead of snapping (an element's own transition rule still wins) */
@@ -593,7 +593,7 @@ button,a,.chip,.qo,.ni,.rc,.crow,.pchip,.ic,.ib,.vswb,.t tr.r>td,.t th[data-sort
 [data-v=vercel] #vcv .cltabs{background:var(--card);border:1px solid var(--line);border-radius:6px}[data-v=vercel] #vcv .cltabs .chip{border-radius:4px}
 :root:is(.open,.window)[data-v=sentry] #notch,#settings [data-theme=sentry]{--bg:#1a141f;--ink:#ebe6ef;--mute:#9386a0;--dim:#5e5268;--line:#342a3e;--card:#231c2b;--card2:#2d2436;--acc:#6c5fc7;--sb:#6c5fc788;--sbh:#8b7fe0;--on:#2ba185;--bad:#f55459;--r:8px;font-family:Rubik,-apple-system,"SF Pro Text",sans-serif}
 [data-v=sentry] #sentry :has(> table.t){border:1px solid var(--line)}[data-v=sentry] #sentry .t tr.gh th{background:#2a2133}
-.t td small.blk{display:block;color:var(--mute);font-size:11px}#sentry .snam{position:relative}#sentry .snwarn{flex-basis:100%;display:flex;align-items:center;gap:10px}#sentry .snmenu{min-width:240px;max-width:min(300px,calc(100vw - 32px));}#sentry .snmenu.l{left:0;right:auto}#sentry .snmenu{padding:8px 12px;gap:6px}#sentry .snmenu .meta{margin:0;white-space:normal;font-size:11.5px}#sentry .snmenu .ob{padding:5px 0;min-height:26px}
+.t td small.blk{display:block;max-width:120px;overflow:hidden;text-overflow:ellipsis;color:var(--mute);font-size:11px}#sentry .snam{position:relative}#sentry .snwarn{flex-basis:100%;display:flex;align-items:center;gap:10px}#sentry .snmenu{min-width:240px;max-width:min(300px,calc(100vw - 32px));}#sentry .snmenu.l{left:0;right:auto}#sentry .snmenu{padding:8px 12px;gap:6px}#sentry .snmenu .meta{margin:0;white-space:normal;font-size:11.5px}#sentry .snmenu .ob{padding:5px 0;min-height:26px}
 :is(#sentry,#seo) .snfx{background:none;border:0;padding:0;display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;font:inherit;color:inherit}:is(#sentry,#seo) .snfx small{color:var(--mute);font-size:11px}:is(#sentry,#seo) .snfx:is(:hover,.hov) .st{text-decoration:underline}
 [data-v=sentry] #sentry .go,[data-v=sentry] #sentry .chip[aria-pressed=true],[data-v=sentry] .tab[aria-selected=true]{background:var(--acc);color:#fff}
 /* OpenSEO: its own dark "optic" look (app.openseo.so, Dec 2026): blue-black ground, glass slabs with a lit top edge, blue #2f6ee5, Instrument Sans */
@@ -660,9 +660,9 @@ th .jlx span{top:8px;transform:translateX(-50%);font-size:10.5px}th .jlx .jnow{t
 .sst.sacct{min-height:42px;margin-bottom:4px}.sacct span small{display:block;color:var(--mute);font-size:11px;font-weight:400}
 .acav{border-radius:50%;flex:none;object-fit:cover;background:linear-gradient(135deg,#5e5ce6,#bf5af2);display:inline-grid;place-items:center;color:#fff;font-weight:700;font-style:normal}
 .acav.s{width:26px;height:26px;font-size:10px}.acav.l{width:56px;height:56px;font-size:19px}.acav.xs{width:18px;height:18px;font-size:8px}
-.acprof{display:flex;align-items:center;gap:14px;margin:2px 0 14px}.acprof>div{flex:1;min-width:0}.acprof b{display:block;font-size:16px}.acprof small{display:block;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.acbtns{display:flex;gap:6px;margin-top:8px}
+.acprof{display:flex;align-items:center;gap:14px;margin:2px 0 14px}.acprof>div{flex:1;min-width:0}.acprof b{display:block;font-size:16px}.acprof small{display:block;color:var(--mute);font-size:12px;overflow-wrap:anywhere}.acbtns{display:flex;gap:6px;margin-top:8px}
 .acchip{display:inline-flex;align-items:center;gap:5px;background:var(--card2);border-radius:20px;padding:2px 9px 2px 3px;font-size:12px;margin:2px 0 2px 4px}
-.acst{font-size:12px;color:var(--mute);white-space:nowrap}.acst i{width:7px;height:7px;border-radius:50%;background:var(--on);display:inline-block;margin-right:5px}.acst i.w{background:var(--warn)}
+.acst{font-size:12px;color:var(--mute);white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}.acst+.sm{flex:none}.acst i{width:7px;height:7px;border-radius:50%;background:var(--on);display:inline-block;margin-right:5px}.acst i.w{background:var(--warn)}
 .acico{width:16px;height:16px;border-radius:4px;flex:none;display:grid;place-items:center;font-size:9px;font-weight:800;color:#fff}
 /* the window (Dec 2026): the panel is drawn for 680, so the notch never meets these widths. Wide windows keep forms and
    Settings at a reading width (System Settings, GitHub's settings) while tables and lists use the room; narrow ones fold
@@ -671,8 +671,8 @@ th .jlx span{top:8px;transform:translateX(-50%);font-size:10.5px}th .jlx .jnow{t
 @media (max-width:600px){.window .view#settings{grid-template-columns:40px minmax(0,1fr)}.window .sst{justify-content:center;padding:0}.window .sst span,.window .setside .ssep{display:none}
   .window .nsplit{grid-template-columns:40px minmax(0,1fr)}.window .nsi{justify-content:center;padding:0}.window .nsi :is(span,em){display:none}
   .window .mbrf{grid-template-columns:minmax(0,1fr)}
-  /* switchers wrap onto a second row instead of running off the edge; the bar and header previews shrink to fit */
-  .window .cltabs{flex-wrap:wrap;border-radius:14px}.window .pbar{zoom:.65}.window .frow>.fc{flex-basis:100%;width:auto}}.sst:is(:hover,.hov){background:var(--card)}.sst[aria-selected=true]{background:var(--card2)}
+  /* switchers wrap onto a second row instead of running off the edge */
+  .window .cltabs{flex-wrap:wrap;border-radius:14px}.window .frow>.fc{flex-basis:100%;width:auto}.window .jset .frow>.fc{flex-basis:auto}.window .nsrc .nsh{display:none}}.sst:is(:hover,.hov){background:var(--card)}.sst[aria-selected=true]{background:var(--card2)}
 .sst .si{flex:none;width:18px;height:18px;display:grid;place-items:center;font-style:normal}.sst .si svg{width:16px;height:16px}
 #settings .card.set[data-theme]{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
 #settings [data-theme] .sin,#settings [data-theme] .fsel,#settings [data-theme] select{background:var(--card);border:1px solid var(--line)}
@@ -706,9 +706,9 @@ th .jlx span{top:8px;transform:translateX(-50%);font-size:10.5px}th .jlx .jnow{t
 [data-v=todo] .tab[aria-selected=true],[data-v=todo] #todo .cltabs .chip[aria-selected=true]{background:var(--acc);color:#fff}[data-v=todo] #todo .cltabs .chip[aria-selected=true] .cn{color:#fff}
 [data-v=todo] #todo .cltabs{background:var(--card);border:1px solid var(--line);border-radius:6px}[data-v=todo] #todo .cltabs .chip{border-radius:4px}
 [data-v=todo] #vtitle{font-weight:900}[data-v=todo] #vtitle::before{content:"";display:inline-block;width:17px;height:17px;margin-right:8px;vertical-align:-2px;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='none'><g fill='%2336c5f0' transform='rotate(0 12 12)'><rect x='8.5' y='2' width='4' height='10' rx='2'/><rect x='3' y='8' width='4.6' height='4' rx='2'/></g><g fill='%232eb67d' transform='rotate(90 12 12)'><rect x='8.5' y='2' width='4' height='10' rx='2'/><rect x='3' y='8' width='4.6' height='4' rx='2'/></g><g fill='%23ecb22e' transform='rotate(180 12 12)'><rect x='8.5' y='2' width='4' height='10' rx='2'/><rect x='3' y='8' width='4.6' height='4' rx='2'/></g><g fill='%23e01e5a' transform='rotate(270 12 12)'><rect x='8.5' y='2' width='4' height='10' rx='2'/><rect x='3' y='8' width='4.6' height='4' rx='2'/></g></svg>") center/contain no-repeat}
-[data-v=cal] #vtitle::before{content:"";display:inline-block;width:17px;height:17px;margin-right:8px;vertical-align:-2px;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect x='2' y='3' width='20' height='19' rx='3' fill='%23fff'/><path d='M2 6a3 3 0 013-3h14a3 3 0 013 3v3H2z' fill='%231a73e8'/><text x='12' y='19.5' font-size='9' font-family='Arial' font-weight='700' text-anchor='middle' fill='%231a73e8'>31</text></svg>") center/contain no-repeat}
+[data-v=cal] #vtitle::before{content:"";display:inline-block;width:17px;height:17px;margin-right:8px;vertical-align:-2px;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><path fill='%23fff' d='M152.6 47.4H47.4v105.2h105.2z'/><path fill='%231a73e8' d='M69 129c-4-2.600-6.700-6.500-8.200-11.600l9.200-3.800c.8 3.200 2.200 5.600 4.300 7.300 2 1.800 4.500 2.600 7.500 2.600s5.500-.9 7.700-2.700 3.200-4.100 3.200-6.900c0-2.900-1.100-5.200-3.400-7s-5.100-2.800-8.500-2.800h-5.300v-9h4.800c2.900 0 5.300-.8 7.300-2.400s3-3.700 3-6.500c0-2.400-.9-4.400-2.700-5.800s-4-2.200-6.800-2.200c-2.700 0-4.800.7-6.400 2.100a13 13 0 00-3.500 5.300l-9-3.700c1.200-3.400 3.400-6.400 6.600-9s7.300-3.900 12.300-3.900c3.700 0 7 .7 10 2.100a17 17 0 017 6c1.600 2.500 2.500 5.300 2.500 8.500s-.8 6-2.300 8.200a16 16 0 01-5.800 5.100v.6a18 18 0 017.400 5.700c1.900 2.600 2.800 5.600 2.800 9.200s-.9 6.800-2.700 9.600-4.300 5-7.500 6.600a24 24 0 01-10.800 2.400c-4.600 0-8.900-1.300-12.700-4zM125 83.700l-10 7.300-5-7.600 18-13h6.900v61.200H125z'/><path fill='%23ea4335' d='M152.600 200l47.400-47.400h-47.400z'/><path fill='%2334a853' d='M47.400 152.600V200h105.200v-47.400z'/><path fill='%234285f4' d='M15.800 0C7.100 0 0 7.100 0 15.800v136.800h47.400V47.400h105.200V0z'/><path fill='%23188038' d='M0 152.600v31.600c0 8.700 7.100 15.800 15.800 15.800h31.600v-47.400z'/><path fill='%23fbbc04' d='M152.600 47.400v105.200H200V47.400z'/><path fill='%231967d2' d='M200 47.400V15.800C200 7.100 192.900 0 184.200 0h-31.600v47.400z'/></svg>") center/contain no-repeat}
 [data-v=seo] #vtitle::before{content:"";display:inline-block;width:17px;height:17px;margin-right:8px;vertical-align:-2px;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='%23e9edf1' d='M12 1.8l4.6 5.4h-2.3l4.4 5.2h-2.4l4.3 5.1H13.3V22h-2.6v-4.5H3.4l4.3-5.1H5.3l4.4-5.2H7.4z'/></svg>") center/contain no-repeat}
-#set-slots .og{flex:none;flex-wrap:nowrap}#set-slots .ob{white-space:nowrap}#settings [data-theme=claude] button.go{background:transparent;border:1px solid var(--acc);color:var(--acc)}
+#set-slots{flex-direction:column;align-items:flex-start}#set-slots .og{flex:none;flex-wrap:nowrap}#set-slots .ob{white-space:nowrap}#settings [data-theme=claude] button.go{background:transparent;border:1px solid var(--acc);color:var(--acc)}
 [data-v=claude] #claude,[data-v=usage] #usage,#settings [data-theme=claude]{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12px}:is([data-v=claude],[data-v=usage]) #vtitle::before{content:"✻ ";color:var(--acc)}
 :is(#claude,#usage) .t{font-size:11.5px}:is(#claude,#usage) :has(> table.t){border:1px solid #d7775766}:is(#claude,#usage) .t td{border-top-style:dashed}:is(#claude,#usage) .t tr.gh th{color:var(--acc)}
 :is(#claude,#usage) .cltabs{background:transparent;border:1px solid #333;border-radius:4px}:is(#claude,#usage) .cltabs .chip{border-radius:3px}:is(#claude,#usage) .cltabs .chip[aria-selected=true]{background:var(--acc);color:#000}
@@ -751,7 +751,7 @@ th .jlx span{top:8px;transform:translateX(-50%);font-size:10.5px}th .jlx .jnow{t
       <button class="tab" role="tab" data-v="todo" title="Slack" aria-label="Slack"><svg class="slk" viewBox="0 0 24 24" stroke="none" aria-hidden="true"><g fill="#36c5f0" transform="rotate(0 12 12)"><rect x="8.5" y="2" width="4" height="10" rx="2"/><rect x="3" y="8" width="4.6" height="4" rx="2"/></g><g fill="#2eb67d" transform="rotate(90 12 12)"><rect x="8.5" y="2" width="4" height="10" rx="2"/><rect x="3" y="8" width="4.6" height="4" rx="2"/></g><g fill="#ecb22e" transform="rotate(180 12 12)"><rect x="8.5" y="2" width="4" height="10" rx="2"/><rect x="3" y="8" width="4.6" height="4" rx="2"/></g><g fill="#e01e5a" transform="rotate(270 12 12)"><rect x="8.5" y="2" width="4" height="10" rx="2"/><rect x="3" y="8" width="4.6" height="4" rx="2"/></g></svg><span class="tl">Slack</span><span class="n" id="n-td"></span></button>
       <button class="tab" role="tab" data-v="sentry" title="Sentry" aria-label="Sentry" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h3.5a6 6 0 00-3-5"/><path d="M8.5 20h3a11 11 0 00-5.5-9.5L12 4l9 16h-4"/></svg><span class="tl">Sentry</span><span class="n" id="n-sn"></span></button>
       <button class="tab" role="tab" data-v="seo" title="OpenSEO" aria-label="OpenSEO" hidden><svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M12 1.8l4.6 5.4h-2.3l4.4 5.2h-2.4l4.3 5.1H13.3V22h-2.6v-4.5H3.4l4.3-5.1H5.3l4.4-5.2H7.4z"/></svg><span class="tl">OpenSEO</span><span class="n" id="n-seo"></span></button>
-      <button class="tab" role="tab" data-v="cal" title="Calendar" aria-label="Calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M8 14h3v3H8z"/></svg><span class="tl">Calendar</span><span class="n" id="n-cal"></span></button>
+      <button class="tab" role="tab" data-v="cal" title="Calendar" aria-label="Calendar"><svg aria-hidden="true" viewBox="0 0 200 200"><path fill="#fff" d="M152.6 47.4H47.4v105.2h105.2z"/><path fill="#1a73e8" d="M69 129c-4-2.600-6.700-6.500-8.200-11.600l9.200-3.800c.8 3.200 2.200 5.600 4.300 7.300 2 1.800 4.500 2.600 7.500 2.600s5.500-.9 7.700-2.700 3.200-4.100 3.200-6.900c0-2.900-1.100-5.200-3.400-7s-5.100-2.800-8.500-2.800h-5.300v-9h4.800c2.900 0 5.300-.8 7.300-2.400s3-3.700 3-6.500c0-2.400-.9-4.400-2.700-5.800s-4-2.200-6.800-2.200c-2.700 0-4.800.7-6.400 2.100a13 13 0 00-3.500 5.300l-9-3.700c1.200-3.400 3.400-6.400 6.600-9s7.300-3.900 12.300-3.900c3.700 0 7 .7 10 2.100a17 17 0 017 6c1.600 2.500 2.500 5.300 2.500 8.500s-.8 6-2.300 8.200a16 16 0 01-5.800 5.100v.6a18 18 0 017.400 5.700c1.900 2.600 2.800 5.600 2.800 9.200s-.9 6.800-2.700 9.600-4.300 5-7.500 6.600a24 24 0 01-10.800 2.400c-4.600 0-8.900-1.300-12.700-4zM125 83.700l-10 7.300-5-7.600 18-13h6.900v61.200H125z"/><path fill="#ea4335" d="M152.600 200l47.400-47.400h-47.400z"/><path fill="#34a853" d="M47.400 152.600V200h105.200v-47.400z"/><path fill="#4285f4" d="M15.800 0C7.100 0 0 7.100 0 15.800v136.800h47.400V47.400h105.200V0z"/><path fill="#188038" d="M0 152.600v31.600c0 8.700 7.100 15.800 15.800 15.800h31.600v-47.400z"/><path fill="#fbbc04" d="M152.600 47.400v105.200H200V47.400z"/><path fill="#1967d2" d="M200 47.400V15.800C200 7.100 192.900 0 184.200 0h-31.600v47.400z"/></svg><span class="tl">Calendar</span><span class="n" id="n-cal"></span></button>
       <button class="tab" role="tab" data-v="claude" title="Claude" aria-label="Claude"><svg class="clawd" viewBox="0 -1 18 12" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><g class="cb"><rect x="3" y="0" width="1.02" height="2.02"/><rect x="3" y="2" width="1.02" height="2.02"/><rect x="4" y="0" width="1.02" height="2.02"/><rect x="5" y="0" width="1.02" height="2.02"/><rect x="4" y="2" width="1.02" height="2.02"/><rect x="6" y="0" width="1.02" height="2.02"/><rect x="7" y="0" width="1.02" height="2.02"/><rect x="6" y="2" width="1.02" height="2.02"/><rect x="7" y="2" width="1.02" height="2.02"/><rect x="8" y="0" width="1.02" height="2.02"/><rect x="9" y="0" width="1.02" height="2.02"/><rect x="8" y="2" width="1.02" height="2.02"/><rect x="9" y="2" width="1.02" height="2.02"/><rect x="10" y="0" width="1.02" height="2.02"/><rect x="11" y="0" width="1.02" height="2.02"/><rect x="10" y="2" width="1.02" height="2.02"/><rect x="11" y="2" width="1.02" height="2.02"/><rect x="12" y="0" width="1.02" height="2.02"/><rect x="13" y="0" width="1.02" height="2.02"/><rect x="13" y="2" width="1.02" height="2.02"/><rect x="14" y="0" width="1.02" height="2.02"/><rect x="14" y="2" width="1.02" height="2.02"/><rect x="1" y="4" width="1.02" height="2.02"/><rect x="2" y="4" width="1.02" height="2.02"/><rect x="3" y="4" width="1.02" height="2.02"/><rect x="3" y="6" width="1.02" height="2.02"/><rect x="4" y="4" width="1.02" height="2.02"/><rect x="5" y="4" width="1.02" height="2.02"/><rect x="4" y="6" width="1.02" height="2.02"/><rect x="5" y="6" width="1.02" height="2.02"/><rect x="6" y="4" width="1.02" height="2.02"/><rect x="7" y="4" width="1.02" height="2.02"/><rect x="6" y="6" width="1.02" height="2.02"/><rect x="7" y="6" width="1.02" height="2.02"/><rect x="8" y="4" width="1.02" height="2.02"/><rect x="9" y="4" width="1.02" height="2.02"/><rect x="8" y="6" width="1.02" height="2.02"/><rect x="9" y="6" width="1.02" height="2.02"/><rect x="10" y="4" width="1.02" height="2.02"/><rect x="11" y="4" width="1.02" height="2.02"/><rect x="10" y="6" width="1.02" height="2.02"/><rect x="11" y="6" width="1.02" height="2.02"/><rect x="12" y="4" width="1.02" height="2.02"/><rect x="13" y="4" width="1.02" height="2.02"/><rect x="12" y="6" width="1.02" height="2.02"/><rect x="13" y="6" width="1.02" height="2.02"/><rect x="14" y="4" width="1.02" height="2.02"/><rect x="15" y="4" width="1.02" height="2.02"/><rect x="14" y="6" width="1.02" height="2.02"/><rect x="16" y="4" width="1.02" height="2.02"/></g><g class="l1"><rect x="4" y="8" width="1.02" height="2.02"/><rect x="11" y="8" width="1.02" height="2.02"/></g><g class="l2"><rect x="6" y="8" width="1.02" height="2.02"/><rect x="13" y="8" width="1.02" height="2.02"/></g></svg><span class="tl">Claude</span><span class="n" id="n-cl"></span></button>
       <button class="tab" role="tab" data-v="usage" title="Usage" aria-label="Usage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="tl">Usage</span><span class="n"></span></button>
       <button class="tab" role="tab" data-v="inbox" hidden title="Notifications" aria-label="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21a2 2 0 004 0"/></svg><em class="rbd" id="n-nt"></em></button>
@@ -947,10 +947,16 @@ let CFG = {}, PREFIX = "app.devnotch.", PORTA = null, SENTRY = null, SEO = null,
 // jobs that ship with Dev Notch: they can be switched off or edited, never removed. Everyone gets cleanup, skills-review and card-flow (Enes, Dec 2026).
 let BUILTIN = new Set();
 const exHome = (p) => String(p || "").replace(/^~(?=\/|$)/, home);
-const saveConfig = () => sh(`mkdir -p ${q(CONFIG().replace(/\/[^/]+$/, ""))} && printf '%s\\n' ${q(JSON.stringify(CFG, null, 2))} > ${q(CONFIG())}`);
+// written beside the file, then renamed: the scripts read these at any moment, and a half-written one looked empty to them (Dec 2026)
+const putFile = (path, text) => sh(`mkdir -p ${q(path.replace(/\/[^/]+$/, ""))} && t=${q(path)}.$$.tmp && printf '%s\\n' ${q(text)} > "$t" && mv -f "$t" ${q(path)}`);
+const saveConfig = () => putFile(CONFIG(), JSON.stringify(CFG, null, 2));
+const jarr = (t) => { try { const a = JSON.parse(t); return Array.isArray(a) ? a : []; } catch { return []; } }; // a script's list; its {"error"} reads as none
+// false when config.json is there but can't be read: it's never replaced with a first launch's defaults
 async function loadConfig() {
-  try { CFG = JSON.parse(await desktop.fs.readFile(CONFIG(), "utf8")); } catch { CFG = null; }
-  if (!CFG || typeof CFG !== "object") { // first launch: take the usual projects folder, if there is one
+  let got = null; try { got = JSON.parse(await desktop.fs.readFile(CONFIG(), "utf8")); } catch {}
+  if ((!got || typeof got !== "object") && (await desktop.fs.exists(CONFIG()))) return false;
+  CFG = got;
+  if (!CFG) { // first launch: take the usual projects folder, if there is one
     const r = await sh(`for d in Developer Projects projects code src VsCode; do [ -d ${q(home)}/"$d" ] && { echo "~/$d"; break; }; done`);
     CFG = { projects: r.out.trim() || "~/Developer", repos: [], setup: true }; // setup: the first-run screen shows until Start (renderSetup)
     await saveConfig();
@@ -964,9 +970,10 @@ async function loadConfig() {
   PROJ = exHome(CFG.projects || "~/Developer").replace(/\/+$/, "");
   PORTA = CFG.porta?.project && /^[\w.-]+\/[\w.-]+$/.test(CFG.porta.repo || "") ? CFG.porta : null;
   // the scripts: config's folder, else beside the page (a source build), else in the app (the download). The first that has them, so
+  // (notchdb.py, not card-flow.py: the latter is linked into ~/.local/bin on its own, so a folder with it may have nothing else)
   // neither a source build (no Resources/bin) nor a stale config.bin leaves every script "No such file or directory"
   const here = decodeURIComponent(location.pathname).replace(/\/[^/]*$/, ""), bins = [exHome(CFG.bin), `${here}/scripts`, desktop.resources && `${desktop.resources}/bin`, `${home}/.local/bin`].filter(Boolean);
-  BIN = (await sh(`for d in ${bins.map(q).join(" ")}; do [ -x "$d/card-flow.py" ] && { echo "$d"; break; }; done`)).out.trim() || bins[0];
+  BIN = (await sh(`for d in ${bins.map(q).join(" ")}; do [ -x "$d/notchdb.py" ] && { echo "$d"; break; }; done`)).out.trim() || bins[0];
   const c = await sh(`for p in ${[exHome(CFG.claude), `${home}/.local/bin/claude`, "/opt/homebrew/bin/claude", "/usr/local/bin/claude", `${home}/.claude/local/claude`].filter(Boolean).map(q).join(" ")} "$(command -v claude)"; do [ -x "$p" ] && { echo "$p"; break; }; done`);
   CLAUDE = c.out.trim();
 }
@@ -978,7 +985,7 @@ const ensureBuiltinJobs = () => Promise.all([
   tabOn("merge") && ensureJob("automerge", "automerge.py", [], { StartInterval: 60 }, "automerge", false), // free (gh + Trello); wakes every minute, each automation checks on its own schedule
   tabOn("todo") && CFG.slack && ensureJob("todo-rules", "slack-todos.py", ["--rules"], { StartInterval: 300 }, "todo-rules", false), // free; runs while any automation is on
   ensureJob("card-flow", "card-flow.py", ["--poll"], { StartInterval: 120 }, "card-flow", true), // free; has nothing to do until a Trello board is picked
-  CFG.slack?.muhobot?.on && ensureJob("muhobot", "slack-todos.py", ["--muhobot"], { StartInterval: mbEvery() }, "muhobot", true), // Claude per answer; only while it's on, not listed in Jobs
+  tabOn("todo") && CFG.slack?.muhobot?.on && ensureJob("muhobot", "slack-todos.py", ["--muhobot"], { StartInterval: mbEvery() }, "muhobot", true), // Claude per answer; only while it's on, not listed in Jobs
   tabOn("todo") && CFG.slack && ensureJob("todo-digest", "slack-todos.py", ["--digest"], { StartCalendarInterval: { Hour: 9, Minute: 0 } }, "todo-digest", false),
   ...Object.keys(OPT_JOBS).map(ensureOpt),
   sh(`${q(`${BIN}/card-flow.py`)} --install-skills`), // links Dev Notch's skills (card-fix, sentry-fix) into ~/.claude/skills
@@ -997,14 +1004,18 @@ async function ensureOpt(n) {
 async function ensureJob(name, file, args, sched, logName, load) {
   const label = `${PREFIX}${name}`, plist = `${home}/Library/LaunchAgents/${label}.plist`, script = `${BIN}/${file}`;
   const cur = await sh(`plutil -extract ProgramArguments.0 raw ${q(plist)}`);
-  const iv = sched.StartInterval && (await sh(`plutil -extract StartInterval raw ${q(plist)}`)).out.trim();
-  if (cur.code === 0 && iv && iv !== String(sched.StartInterval)) await sh(`plutil -replace StartInterval -integer ${sched.StartInterval} ${q(plist)} && launchctl bootout gui/${uid}/${label} 2>/dev/null && launchctl bootstrap gui/${uid} ${q(plist)}`); // only a loaded job is reloaded; an older plist (card-flow had 300)
+  const iv = ["muhobot", "automerge"].includes(name) && (await sh(`plutil -extract StartInterval raw ${q(plist)}`)).out.trim();
+  if (cur.code === 0 && iv && iv !== String(sched.StartInterval)) await sh(`plutil -replace StartInterval -integer ${sched.StartInterval} ${q(plist)} && launchctl bootout gui/${uid}/${label} 2>/dev/null && launchctl bootstrap gui/${uid} ${q(plist)}`); // only a loaded job is reloaded; the other jobs' schedules are yours to change in Jobs
+  if (cur.code === 0 && GH_DIR) { // gh lives where launchd's PATH doesn't look (volta, asdf…): a job made before it was found needs it too
+    const p = (await sh(`plutil -extract EnvironmentVariables.PATH raw ${q(plist)}`)).out.trim();
+    if (p && !p.split(":").includes(GH_DIR)) await sh(`plutil -replace EnvironmentVariables.PATH -string ${q(`${p}:${GH_DIR}`)} ${q(plist)} && launchctl bootout gui/${uid}/${label} 2>/dev/null && launchctl bootstrap gui/${uid} ${q(plist)}`);
+  }
   // plutil -replace on an array index inserts, so a moved app left [new, old, args…]: remove first, and drop such a leftover
   const stale = cur.code === 0 && (await sh(`plutil -extract ProgramArguments.1 raw ${q(plist)}`)).out.trim().endsWith(`/${file}`);
   if (cur.code === 0 && cur.out.trim() === script && !stale) return;
   if (cur.code === 0) return sh(`${stale ? `plutil -remove ProgramArguments.1 ${q(plist)} && ` : ""}plutil -remove ProgramArguments.0 ${q(plist)} && plutil -insert ProgramArguments.0 -string ${q(script)} ${q(plist)} && { launchctl bootout gui/${uid}/${label} 2>/dev/null && launchctl bootstrap gui/${uid} ${q(plist)}; }`);
   if (!(await desktop.fs.exists(script).catch(() => false))) return;
-  const path = [CLAUDE && CLAUDE.replace(/\/[^/]+$/, ""), "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin"].filter(Boolean).join(":");
+  const path = [CLAUDE && CLAUDE.replace(/\/[^/]+$/, ""), "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin", GH_DIR].filter(Boolean).join(":");
   const log = `${home}/Library/Logs/${logName}.log`;
   const cfg = { Label: label, ProgramArguments: [script, ...args], ...sched, EnvironmentVariables: { PATH: path }, StandardOutPath: log, StandardErrorPath: log };
   const r = await sh(`mkdir -p ${q(home + "/Library/LaunchAgents")} && printf %s ${q(JSON.stringify(cfg))} > ${q(plist)} && plutil -convert xml1 ${q(plist)}${load ? ` && launchctl bootstrap gui/${uid} ${q(plist)}` : ""}`);
@@ -1103,6 +1114,7 @@ Object.defineProperty(HTMLElement.prototype, "html", { set(v) {
   const sec = this.closest("section[data-view]");
   if (sec && (sec.hidden || parked) && LAZY.has(sec.dataset.view)) { if (this.firstChild) this.replaceChildren(); this._h = undefined; return; } // a closed tab: drawn when opened
   if (sec) FILLED.add(this);
+  v = String(v).replace(/<tr class="(?=(?:jr |skr |cr )?r[ "$])/g, '<tr tabindex="0" class="'); // rows open with Enter too
   if (this._h === v) return;
   this._h = v;
   if (!this.firstChild) { this.innerHTML = v; return; }
@@ -1149,6 +1161,7 @@ const onFilter = (e) => {
 document.addEventListener("input", onFilter); document.addEventListener("change", onFilter);
 const onSort = (h) => { const [v, k] = h.dataset.sort.split(":"), [sk, d] = sortOf(v); SORT[v] = [k, sk === k ? -d : 1]; store.set(`pc-s-${v}`, JSON.stringify(SORT[v])); RERENDER[v]?.(); };
 document.addEventListener("click", (e) => { const h = e.target.closest("th[data-sort]"); if (h) onSort(h); });
+document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches?.("tr[tabindex]")) { e.preventDefault(); e.target.click(); } });
 document.addEventListener("keydown", (e) => { const h = e.target.closest?.("th[data-sort]"); if (h && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); onSort(h); } });
 const ago = (t) => { const m = Math.round((Date.now() - new Date(t)) / 60000); return m < 1 ? "now" : m < 60 ? `${m}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`; };
 // a tab's own state (its sub-pane, filters, sorts, last tab) isn't kept: every tab opens fresh (Dec 2026, Enes). Layout and choices stay.
@@ -1157,7 +1170,7 @@ try { for (const k of Object.keys(localStorage)) if (EPHEMERAL.test(k)) localSto
 const store = { get: (k) => { if (EPHEMERAL.test(k)) return null; try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { if (EPHEMERAL.test(k)) return; try { localStorage.setItem(k, v); } catch {} } };
 const svg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const I = { mug: svg('<path d="M3 12h12v4a5 5 0 01-5 5H8a5 5 0 01-5-5z"/><path d="M15 13.5h1.5a2.5 2.5 0 010 5H15"/><g class="steam"><path d="M6.5 11c-1.8-1.8 1.8-3.2 0-5s1.8-3 0-4.5"/><path d="M11.5 11c-1.8-1.8 1.8-3.2 0-5s1.8-3 0-4.5"/></g>'), pause: svg('<rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor"/>'), prev: svg('<path d="M19 5L9 12l10 7z" fill="currentColor"/><path d="M5 5v14"/>'), next: svg('<path d="M5 5l10 7-10 7z" fill="currentColor"/><path d="M19 5v14"/>'), vol: svg('<path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9a4 4 0 010 6"/>'), x: svg('<path d="M6 6l12 12M18 6L6 18"/>'), play: svg('<path d="M7 4l13 8-13 8z" fill="currentColor"/>'), up: svg('<path d="M12 19V5M5 12l7-7 7 7"/>'), log: svg('<path d="M4 6h16M4 12h16M4 18h10"/>'), open: svg('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/>'), share: svg('<path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/>'), qr: svg('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>'), copy: svg('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>'), phone: svg('<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>'), stop: svg('<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>'), redo: svg('<path d="M21 12a9 9 0 11-3-6.7L21 8M21 3v5h-5"/>'), back: svg('<path d="M15 5l-7 7 7 7"/>') };
-let desktop = null, uid = "", home = "", PRE = "", ip = "", awake = [], jobs = [], devs = [], busy = false;
+let desktop = null, uid = "", home = "", PRE = "", GH_DIR = "", ip = "", awake = [], jobs = [], devs = [], busy = false;
 const SOLO = location.hash === "#cleanup";
 let mode = "window"; // "notch" or "window"; decided on load and kept, since changing window options reloads the page
 
@@ -1200,7 +1213,7 @@ let catFrames = null;
 const CAT = () => (catFrames ??= CAT_SEQ.map(([dy, eye, ms]) => ({ icon: catIcon(dy, eye), ms })));
 const sh = async (cmd, timeout = 20000) => {
   const r = await desktop.childProcess.exec(PRE + cmd, { timeout });
-  return { out: r.stdout, err: r.stderr, code: r.code };
+  return { out: r.stdout, err: r.stderr, code: r.code ?? 124 }; // null: it ran out of time
 };
 let toastT = 0;
 const say = (t, bad = false) => { const el = $("toast"); el.textContent = t; el.title = t; el.className = `toast show${bad ? " bad" : ""}`; clearTimeout(toastT); toastT = setTimeout(() => (el.className = "toast"), 4000); };
@@ -1377,7 +1390,7 @@ const TABS = {
 };
 // the background jobs only that product uses: installing creates them (switched off), uninstalling stops them and trashes
 // their plists. Its settings, sign-ins and rules stay, so installing again picks up where it was.
-const PRODUCT_JOBS = { cal: ["calendar-brief"], merge: ["automerge"], todo: ["todo-rules", "todo-digest"], sentry: ["sentry-rank"] };
+const PRODUCT_JOBS = { cal: ["calendar-brief"], merge: ["automerge"], todo: ["todo-rules", "todo-digest", "muhobot"], sentry: ["sentry-rank"] };
 let tabCfg = null; try { tabCfg = JSON.parse(store.get("pc-tabs")); } catch {}
 if (!tabCfg?.on) tabCfg = { on: Object.keys(TABS) }; // every product starts installed; uninstall any in its own Settings section
 tabCfg.on = tabCfg.on.map((k) => (k === "notes" ? "todo" : k)); // To-dos replaced Notes (Dec 2026)
@@ -1458,10 +1471,10 @@ function pillItem(k) {
   if (k === "wait") {
     // a bell and a count, not a preview of the first item (Enes's ask, Dec 2026)
     const bell = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21a2 2 0 004 0"/></svg>`;
-    const c = bellN();
-    return n(c, bell, c ? `${c} new or waiting on you` : "Nothing new");
+    const c = bellN(), d = dnd();
+    return n(c, d ? MOON : bell, `${c ? `${c} new or waiting on you` : "Nothing new"}${d ? ` · ${dndText(d)}` : ""}`).replace('class="pi', `class="${d ? "quiet " : ""}pi`);
   }
-  if (k === "jobs") { const on = jobs.filter((j) => j.loaded).length; const bad = $("pdot").classList.contains("bad"); return `<span class="pi${bad ? " bad" : ""}" title="${on} of ${jobs.length} jobs on${bad ? ", one failed" : ""}">${railIcon("jobs")}<b>${on}/${jobs.length}</b></span>`; }
+  if (k === "jobs") { const mine = jobs.filter(inJobs), on = mine.filter((j) => j.loaded).length; const bad = $("pdot").classList.contains("bad"); return `<span class="pi${bad ? " bad" : ""}" title="${on} of ${mine.length} jobs on${bad ? ", one failed" : ""}">${railIcon("jobs")}<b>${on}/${mine.length}</b></span>`; }
   if (k === "cal") { const x = calNext(), now = Date.now() / 1000; return x ? n(x.start <= now ? "now" : calIn(x.start - now), railIcon("cal"), `${x.title} ${x.start <= now ? "is on now" : `at ${calT(x.start)}`}`) : n(0, railIcon("cal"), "No more meetings today"); }
   if (k === "servers") return n(devs.length, railIcon("dev"), `${devs.length} dev server${devs.length === 1 ? "" : "s"} running`);
   if (k === "awake") return `<button class="cup" data-act="awake" role="switch" aria-checked="${awake.length > 0}" aria-label="Keep awake" title="Keep awake ${awake.length ? "on: click to turn off" : "off: click to turn on"}">${I.mug}</button>`;
@@ -1597,7 +1610,7 @@ function collapse(now = false) {
   clearTimeout(closeT);
   if (mode !== "notch" || !isOpen) return;
   // keep it open while a menu or field inside has focus; leaving the window (blur) closes it
-  if (!now && document.activeElement?.matches("select,input:not([type=range]):not([type=checkbox])")) return;
+  if (!now && document.activeElement?.matches("select,textarea:not(.xterm-helper-textarea),input:not([type=range]):not([type=checkbox])")) return;
   isOpen = false;
   const shut = () => {
     if (isOpen) return; // hovered again while the QR window or a sheet was fading out
@@ -1608,9 +1621,9 @@ function collapse(now = false) {
 }
 // Closing the notch closes what floats over it (QR window, toast, menus, a row's sheet) and empties the open tab, so a
 // closed notch holds no drawn lists; expand() draws it again from what's loaded. A tab with unsaved changes is kept.
-const keepTab = () => !LAZY.has(view) || !!document.querySelector(`section[data-view="${view}"] .savebar`) || (view === "merge" && relDirty(relForm));
+const keepTab = () => !LAZY.has(view) || !!document.querySelector(`section[data-view="${view}"] .savebar`) || (view === "merge" && (relDirty(relForm) || amPane === "new" && !!amQ)) || (view === "claude" && !!cfQ.open); // a quiz under way too
 function unfloat() {
-  let fading = hideQr(); clearTimeout(toastT); $("toast").className = "toast"; spMenu(false); vcMenu = ""; snMenu = false; jlMenus(); jlTip(null);
+  let fading = hideQr(); clearTimeout(toastT); $("toast").className = "toast"; spMenu(false); vcMenu = ""; snMenu = false; dndMenu = ""; jlMenus(); jlTip(null);
   waitInbox(false); for (const m of document.querySelectorAll("#notch .vmenu:not(.jm .vmenu)")) m.remove(); // Jobs' two menus are markup, jlMenus hides them
   if (!keepTab()) for (const r of document.querySelectorAll("#notch tr.dx")) { // the sheet goes now; park() drops its state
     if (calm()) { r.classList.remove("dx"); continue; }
@@ -1682,12 +1695,13 @@ async function dbCards() {
   if (m !== cardsDbAt) try { cardsDb = JSON.parse((await DB("--cards")).out) || {}; cardsDbAt = m; } catch {}
   return cardsDb;
 }
-// Mark as viewed (Enes's ask, Dec 2026): a wait that only tells you something (a PR opened) leaves the bell once viewed;
-// questions and requests stay until they're answered
+// Dismissing a wait (Enes's asks, Dec 2026): anything but a question or request for you (those are answered, rejected or gone on from)
 const waitSeen = new Set(JSON.parse(store.get("pc-wait-seen") || "[]"));
-const viewable = (x) => !x.qs && !x.act;
+const viewable = (x) => !x.qs && !x.no;
 const SEEN_SVG = svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>');
 const seenBtn = (attr, id) => `<button class="ib nseen" ${attr}="${esc(id)}" title="Mark as viewed" aria-label="Mark as viewed">${SEEN_SVG}</button>`;
+// Dismiss (Enes's ask, Dec 16, 2026): a notification is deleted; a wait leaves the bell
+const dropBtn = (attr, id) => `<button class="ib nseen" ${attr}="${esc(id)}" title="Dismiss" aria-label="Dismiss">${I.x}</button>`;
 async function loadWaits() {
   const rd = async (n) => { try { return JSON.parse(await desktop.fs.readFile(TD_FILE(n), "utf8")); } catch { return {}; } };
   const [cards, mb, mem] = await Promise.all([dbCards(), rd("muhobot.json"), rd("assistant-memory.json")]), w = [], done = [], now = Date.now() / 1000;
@@ -1711,30 +1725,31 @@ async function loadWaits() {
     if (c.pr && c.pr_at && now - c.pr_at < 86400) w.push({ id: `pr${k}`, rank: 3, at: c.pr_at, icon: "merge", where: "the pull request", chip: `#${k.slice(0, 5)} · PR`,
       title: `#${k} opened a pull request`, sub: c.pr.replace("https://github.com/", ""), link: c.pr });
   }
-  for (const id of waitSeen) if (!w.some((x) => x.id === id)) waitSeen.delete(id);
+  if (Object.keys(cards).length) for (const id of waitSeen) if (!w.some((x) => x.id === id)) waitSeen.delete(id); // not after a failed read
   store.set("pc-wait-seen", JSON.stringify([...waitSeen]));
   if (Object.keys(cards).length) { for (const id in waDraft) if (!w.some((x) => x.id === id)) delete waDraft[id]; waKeep(); } // answered elsewhere; a failed read keeps them
   waDone = done; waits = w.filter((x) => !waitSeen.has(x.id)).sort((a, b) => a.rank - b.rank || (b.at || 0) - (a.at || 0));
   if ($("mb-pend")) $("mb-pend").html = mbWaiting();
   renderPill(); renderNotes(); if (document.querySelector("#notch .inbox")) waitInbox(true);
 }
-const waitBell = () => `<button class="ib wbell" data-wait title="Click for all notifications · ${bellN() ? `${waits.length} waiting for you, ${unseen().length} new` : "Nothing new"}" aria-label="Waiting for you: ${waits.length}, new: ${unseen().length}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21a2 2 0 004 0"/></svg>${bellN() ? `<em>${bellN()}</em>` : ""}</button>`;
+const waitBell = () => `<button class="ib wbell${dnd() ? " quiet" : ""}" data-wait title="Click for all notifications · ${bellN() ? `${waits.length} waiting for you, ${unseen().length} new` : "Nothing new"}" aria-label="Waiting for you: ${waits.length}, new: ${unseen().length}${dnd() ? ", Do Not Disturb is on" : ""}">${dnd() ? MOON : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21a2 2 0 004 0"/></svg>`}${bellN() ? `<em>${bellN()}</em>` : ""}</button>`;
 function waitInbox(show) {
   let m = document.querySelector("#notch .inbox");
   if (!show) { inboxHover = false; markSeen(inboxNew); inboxNew = []; return m?.remove(); }
   if (!m) { m = document.createElement("div"); m.className = "inbox"; m.setAttribute("data-keep", ""); m.setAttribute("role", "dialog"); m.setAttribute("aria-label", "Waiting for you"); $("notch").append(m); }
   const news = unseen().slice(0, 8);
   inboxNew = [...new Set([...inboxNew, ...news.map((n) => n.id)])]; // what it showed counts as seen once it closes
-  m.innerHTML = `<h5>Waiting for you <span>${waits.length + news.length || ""}</span></h5>${!waits.length && !news.length ? `<p class="meta" style="margin:4px 8px 8px">Nothing right now. Claude's questions for you, task requests from Slack, Slack questions waiting on replies, tasks that ended without a PR, new pull requests and new notifications show up here.</p>`
+  m.innerHTML = `<h5>Waiting for you <span>${waits.length + news.length || ""}</span>${dndBtn("inbox")}</h5>${dndLine()}${!waits.length && !news.length ? `<p class="meta" style="margin:4px 8px 8px">Nothing right now. Claude's questions for you, task requests from Slack, Slack questions waiting on replies, tasks that ended without a PR, new pull requests and new notifications show up here.</p>`
     : waits.map((x) => `<div class="wi wo" data-wid="${esc(x.id)}">${railIcon(x.icon)}<span><b>${esc(waTitle(x))}</b><small>${esc(x.qs ? x.card || x.sub : x.sub)}</small></span><span class="bt">${waBtns(x)}</span></div>`).join("")}`;
-  m.insertAdjacentHTML("beforeend", `${news.length ? `<h5>New</h5>${news.map((n) => `<div class="wi nw" data-nid="${esc(n.id)}">${noteIcon(n)}<span><b>${esc(n.text)}</b><small>${esc(noteSrcName(n.src))} · ${ago(n.at * 1000)}</small></span><span class="bt">${seenBtn("data-nseen", n.id)}${noteBtn(n)}</span></div>`).join("")}` : ""}<button class="sm nall" data-nall>All notifications</button>`);
+  m.insertAdjacentHTML("beforeend", `${news.length ? `<h5>New</h5>${news.map((n) => `<div class="wi nw" data-nid="${esc(n.id)}">${noteIcon(n)}<span><b>${esc(n.text)}</b><small>${esc(noteSrcName(n.src))} · ${ago(n.at * 1000)}</small></span><span class="bt">${noteBtn(n)}${dropBtn("data-ndrop", n.id)}</span></div>`).join("")}` : ""}<button class="sm nall" data-nall>All notifications</button>`);
 }
 document.addEventListener("click", (e) => {
   if (e.target.closest("#notch .inbox")) inboxHover = false; // a click inside a hover preview keeps it open
-  const sn = e.target.closest("[data-nseen],[data-wseen]");
+  const sn = e.target.closest("[data-nseen],[data-wseen],[data-ndrop]");
   if (sn) {
     e.stopImmediatePropagation();
     if (sn.dataset.wseen) { waitSeen.add(sn.dataset.wseen); store.set("pc-wait-seen", JSON.stringify([...waitSeen])); waits = waits.filter((x) => x.id !== sn.dataset.wseen); renderPill(); }
+    else if (sn.dataset.ndrop) dropNotes([sn.dataset.ndrop]);
     else markSeen([sn.dataset.nseen]);
     if (document.querySelector("#notch .inbox")) waitInbox(true);
     return;
@@ -1764,7 +1779,7 @@ function waArmed(k) { // two presses: the first one arms it for 4 s
 function waBtns(x, full) {
   if (x.qs) return `<button class="sm go" data-wgo="${esc(x.id)}">Answer</button>`;
   if (waBusy.has(x.id)) return `<button class="sm" disabled>Working…</button>`;
-  return `${viewable(x) ? seenBtn("data-wseen", x.id) : ""}${x.link && (full || !x.req) ? `<button class="sm" data-wopen="${esc(x.link)}">${x.req ? "Open in Slack" : "Open"}</button>` : ""}${x.no && full ? waTwo(`no:${x.id}`, "Reject", "Press again", `data-wno="${esc(x.id)}"`) : ""}${x.act ? `<button class="sm go" data-wact="${esc(x.id)}">${esc(x.act[0])}</button>` : ""}`;
+  return `${x.link && (full || !x.req) ? `<button class="sm" data-wopen="${esc(x.link)}">${x.req ? "Open in Slack" : "Open"}</button>` : ""}${x.no && full ? waTwo(`no:${x.id}`, "Reject", "Press again", `data-wno="${esc(x.id)}"`) : ""}${x.act ? `<button class="sm go" data-wact="${esc(x.id)}">${esc(x.act[0])}</button>` : ""}${viewable(x) ? dropBtn("data-wseen", x.id) : ""}`;
 }
 const waLinks = (x) => `<button class="sm" data-wopen="https://trello.com/c/${esc(x.short)}">Trello</button>${https(x.pr) ? `<button class="sm" data-wopen="${esc(x.pr)}">Pull request</button>` : ""}<button class="sm" data-wtask="${esc(x.short)}">Task</button>`;
 function waSheet(x) {
@@ -1780,15 +1795,15 @@ function waSheet(x) {
 }
 function waitPane() {
   const dx = (id, body) => (waOpen === id ? `<tr class="dx" data-key="d${esc(id)}"><td colspan="3"><div class="jx">${body}</div></td></tr>` : "");
-  const row = (id, icon, t, sub, at, btns, body) => `<tr class="r" data-key="${esc(id)}" data-wrow="${esc(id)}"><td class="x"><span class="ji">${railIcon(icon)}</span>${esc(t)}<small>${esc(sub)}</small></td><td class="tm">${at ? ago(at * 1000) : ""}</td><td class="nact"><span class="tact">${btns}</span></td></tr>${dx(id, body)}`;
-  const box = (h, c1, c2, rows) => `<h5 class="mbh">${h}</h5><div class="mbbox"><table class="t"><thead><tr><th>${c1}</th><th class="tm">${c2}</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
+  const row = (id, icon, t, sub, at, btns, body) => `<tr class="r" data-key="${esc(id)}" data-wrow="${esc(id)}"><td class="x"><span class="ji">${railIcon(icon)}</span>${esc(t)}<small class="wsub">${esc(sub)}</small></td><td class="tm">${at ? ago(at * 1000) : ""}</td><td class="nact"><span class="tact">${btns}</span></td></tr>${dx(id, body)}`;
+  const box = (h, c1, c2, rows) => `${h && `<h5 class="mbh">${h}</h5>`}<div class="mbbox"><table class="t"><thead><tr><th>${c1}</th><th class="tm">${c2}</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
   // what was decided: your answers to Claude, then the Slack assistant's requests approved or rejected (here or with "onay" in Slack)
   const done = [...waDone.map((x) => ({ id: x.id, at: x.at, html: () => row(x.id, "claude", `#${x.short}: ${x.reply.find((t) => t.trim())?.split("\n")[0] || "went on without answers"}`, `${x.qs.length} question${x.qs.length === 1 ? "" : "s"} · ${x.sent ? "sent, Claude goes on at the next check" : x.card || ""}`, x.at, "",
       `<div class="wsum"><p class="meta">${esc(x.card || "")}</p><span class="bt">${waLinks(x)}</span></div>${x.qs.map((y, i) => `<div class="wsq"><p class="ntfull">${esc(y.q)}</p>${x.reply[i]?.trim() ? mbQuote(x.reply[i]) : `<p class="meta">Left unanswered</p>`}</div>`).join("")}`) })),
     ...mbLog.filter((x) => (x.decided && x.by !== "start") || ["kept", "rejected"].includes(x.mem)).map((x) => { const id = `wl${x.ts}`, what = x.mem ? (x.mem === "kept" ? "Note kept" : "Note not kept") : MB_ST[x.state]?.[0] || x.state;
       return { id, at: x.decided || x.at, html: () => row(id, "todo", `${what}: ${x.task || x.text || ""}`, `Asked by ${x.name || x.user || "someone"}`, x.decided || x.at, "", `${mbQuote(x.text)}<span class="tact mbsact"><span class="sp"></span>${https(x.card) ? `<button class="sm" data-wopen="${esc(x.card)}">Card</button>` : ""}${https(x.reply || x.link) ? `<button class="sm" data-wopen="${esc(x.reply || x.link)}">Open in Slack</button>` : ""}</span>`) }; })]
     .sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 20);
-  return (waits.length ? box("Waiting for you", "Request", "Asked", waits.map((x) => row(x.id, x.icon, waTitle(x), x.qs ? x.card || x.sub : x.sub, x.at, waBtns(x, !!x.req).replace(/<button[^>]*data-wopen[^>]*>Open in Slack<\/button>/, ""), waSheet(x))))
+  return (waits.length ? box("", "Request", "Asked", waits.map((x) => row(x.id, x.icon, waTitle(x), x.qs ? x.card || x.sub : x.sub, x.at, waBtns(x, !!x.req).replace(/<button[^>]*data-wopen[^>]*>Open in Slack<\/button>/, ""), waSheet(x))))
     : `<p class="msg">Nothing waits for you. Claude's questions, requests from your Slack assistant, Slack questions waiting on replies, tasks that ended without a PR and new pull requests show up here.</p>`)
     + (done.length ? box("Answered", "What you said", "When", done.map((x) => x.html())) : "");
 }
@@ -1852,8 +1867,57 @@ let notes = [], noteAt = 0, notesBooted = false, noteSrc = "all", tipNew = [], i
 const noteSeen = new Set(JSON.parse(store.get("pc-note-seen") || "[]"));
 const unseen = () => notes.filter((n) => !noteSeen.has(n.id));
 const bellN = () => waits.length + unseen().length;
+// Do Not Disturb (Enes's pick A, Dec 2026, design/dnd-options.html): no banners for a while; new ones wait on the bell. config.json
+// dnd: {on, until: ms or 0 for "until I turn it off", quiet: {on, days: all|wkd, from, to}, skip: the end of quiet hours you ended early, meet}
+const MOON = svg('<path d="M20 14.5A8 8 0 119.5 4a6.5 6.5 0 0010.5 10.5z"/>');
+// when the quiet hours that cover now end (ms), or 0. They belong to the day they start on: weekdays 19:00-09:00 includes Saturday morning
+function quietEnd(x, now) {
+  if (!x?.on) return 0;
+  const at = (back, t) => { const d = new Date(now); d.setDate(d.getDate() - back); d.setHours(+t.slice(0, 2), +t.slice(3), 0, 0); return d; };
+  for (const back of [0, 1]) {
+    const a = at(back, x.from), b = at(back, x.to); if (b <= a) b.setDate(b.getDate() + 1);
+    if ((x.days !== "wkd" || ![0, 6].includes(a.getDay())) && +a <= now && now < +b) return +b;
+  }
+  return 0;
+}
+{ const x = { on: true, days: "wkd", from: "19:00", to: "09:00" }, d = (day, h) => +new Date(2026, 11, day, h); // Dec 18, 2026 is a Friday
+  console.assert(quietEnd(x, d(18, 20)) === d(19, 9) && quietEnd(x, d(19, 8)) === d(19, 9) && !quietEnd(x, d(19, 20)) && !quietEnd(x, d(18, 12)) && quietEnd({ ...x, from: "12:00", to: "13:00" }, +new Date(2026, 11, 18, 12, 30)) === d(18, 13), "quietEnd"); }
+const quietCfg = () => ({ on: false, days: "all", from: "19:00", to: "09:00", ...(CFG?.dnd?.quiet || {}) });
+// null, or {until: ms, 0 = until turned off; quiet: true when quiet hours did it}
+function dnd(now = Date.now()) {
+  const d = CFG?.dnd || {}, end = quietEnd(quietCfg(), now);
+  if (d.on && (!d.until || d.until > now)) return { until: d.until && Math.max(d.until, end) };
+  return end && !(d.skip >= end) ? { until: end, quiet: true } : null;
+}
+const dndText = (d) => `${d.quiet ? "Quiet hours" : "Do Not Disturb"}${d.until ? ` until ${whenAt(d.until).replace("today ", "")}` : " is on"}`;
+const dndTimes = () => [["30", "For 30 minutes", Date.now() + 18e5], ["60", "For 1 hour", Date.now() + 36e5], ["tom", "Until tomorrow", untilOf("tomorrow")], ["inf", "Until I turn it off", 0]];
+let dndMenu = "", dndWas = null;
+const dndSave = (patch) => { const was = CFG.dnd; return optimistic("dnd", () => { CFG.dnd = { ...(was || {}), ...patch }; }, async () => !(await saveConfig()).code, () => { CFG.dnd = was; }, dndDraw); };
+const dndOn = (k) => dndSave({ on: true, until: dndTimes().find(([x]) => x === k)[2] });
+const dndOff = () => dndSave({ on: false, until: 0, skip: quietEnd(quietCfg(), Date.now()) }); // ends these quiet hours too; the next ones start as usual
+function dndDraw() {
+  dndWas = JSON.stringify(dnd()); renderPill(); renderNotes(); renderNotifySet(); setTray();
+  if (document.querySelector("#notch .inbox")) waitInbox(true);
+}
+// the moon with its menu: in the Notifications strip and in the bell's list
+function dndBtn(where) {
+  const d = dnd(), open = dndMenu === where;
+  return `<span class="jm dndm"><button class="ib${d ? " on" : ""}" data-dnd="menu" data-k="${where}" aria-haspopup="menu" aria-expanded="${open}" title="${d ? dndText(d) : "Do Not Disturb"}" aria-label="Do Not Disturb">${MOON}</button>${open ? `<span class="vmenu" role="menu">${d ? `<button role="menuitem" data-dnd="off">Turn off</button>` : ""}${dndTimes().map(([k, t, at]) => `<button role="menuitem" data-dnd="on" data-k="${k}">${t}${at ? `<i>${new Date(at).toTimeString().slice(0, 5)}</i>` : ""}</button>`).join("")}<button role="menuitem" data-dnd="set">Quiet hours…</button></span>` : ""}</span>`;
+}
+const dndLine = () => { const d = dnd(); return d ? `<div class="dndl">${MOON}<span><b>${dndText(d)}</b><small>No banners; new ones wait here</small></span><button class="sm" data-dnd="off">Turn off</button></div>` : ""; };
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-dnd]"), was = dndMenu;
+  if (!b) { if (dndMenu) { dndMenu = ""; dndDraw(); } return; }
+  e.stopImmediatePropagation(); inboxHover = false; dndMenu = "";
+  const a = b.dataset.dnd;
+  if (a === "menu") { dndMenu = was === b.dataset.k ? "" : b.dataset.k; return dndDraw(); }
+  if (a === "set") { waitInbox(false); showView("settings"); return showSetTab("notify"); }
+  a === "off" ? dndOff() : dndOn(b.dataset.k);
+}, true);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && dndMenu) { e.stopPropagation(); const k = dndMenu; dndMenu = ""; dndDraw(); document.querySelector(`[data-dnd="menu"][data-k="${k}"]`)?.focus(); } }, true);
 async function loadNotes() {
   if (!desktop?.fs) return;
+  if (JSON.stringify(dnd()) !== dndWas) dndDraw(); // it began or ran out
   const st = await desktop.fs.stat(NOTE_STAMP()).catch(() => null);
   if (st && st.mtimeMs === noteAt) return;
   noteAt = st?.mtimeMs || -1;
@@ -1864,18 +1928,31 @@ async function loadNotes() {
     const r = await DB(`--notes-trim ${Math.floor(mon / 1000)}`, JSON.stringify([...noteSeen]));
     if (!r.code) { noteAt = 0; return loadNotes(); }
   }
-  let got; try { got = JSON.parse((await DB("--notes 500")).out); } catch { return; }
+  let got; try { got = JSON.parse((await DB("--notes 500")).out); } catch { noteAt = 0; return; } // tried again at the next look
   const had = new Set(notes.map((n) => n.id));
-  notes = got.filter((n) => n?.id && n.text);
+  notes = got.filter((n) => n?.id && n.text && !noteGone.has(n.id));
   const fresh = notesBooted ? notes.filter((n) => !had.has(n.id) && !noteSeen.has(n.id)) : [];
   notesBooted = true;
   // new lines go to macOS's own notifications, top right like Slack's, not the bar: a flash chip widened the bar (Enes's ask, Dec 2026)
-  if (fresh.length && !isOpen && !document.hasFocus() && desktop?.notify) for (const n of fresh.slice(0, 3)) desktop.notify(n.id, noteSources().find((x) => x.k === n.src)?.name || n.src, n.text).catch(() => {});
+  // a source on Bell only never shows one; Do Not Disturb lets only a meeting about to start through
+  const loud = fresh.filter((n) => noteLv(n.src) === "app" && (!dnd() || (String(n.go || "").startsWith("cal:") && CFG?.dnd?.meet !== false)));
+  if (loud.length && !isOpen && !document.hasFocus() && desktop?.notify) for (const n of loud.slice(0, 3)) desktop.notify(n.id, noteSources().find((x) => x.k === n.src)?.name || n.src, n.text).catch(() => {});
   noteBadge(); renderPill(); renderNotes();
   if (document.querySelector("#notch .inbox")) waitInbox(true);
 }
 const clearDay = () => (Number.isInteger(CFG?.notify_clear_day) ? CFG.notify_clear_day : 1);
 const clearDayMs = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() - clearDay() + 7) % 7)); return +d; }; // the last clearing day, today included
+// dismissed: deleted here at once and from the database; a job warning takes its job's failure or late mark with it
+const noteGone = new Set();
+async function dropNotes(ids) {
+  const list = notes.filter((n) => ids.includes(n.id)); if (!list.length) return;
+  for (const n of list) { noteGone.add(n.id); if (n.src === "jobs" && /^jobs:/.test(n.go || "")) jobAck(n.go.slice(5), n.at * 1000 + 999); }
+  notes = notes.filter((n) => !noteGone.has(n.id)); if (noteGone.has(ntOpen)) ntOpen = "";
+  jobShow(); noteBadge(); renderPill(); renderNotes();
+  if (!(await DB("--notes-drop", JSON.stringify(list.map((n) => n.id)))).code) return;
+  for (const n of list) noteGone.delete(n.id);
+  noteAt = 0; say("Couldn't dismiss it", true); await loadNotes();
+}
 function noteBadge() { if ($("n-nt")) $("n-nt").textContent = unseen().length || ""; }
 function markSeen(ids) {
   ids = ids.filter((id) => !noteSeen.has(id)); if (!ids.length) return;
@@ -1886,7 +1963,7 @@ function markSeen(ids) {
 }
 // what a notification's button does: go is "cards:<short>", "todo:<pane>", "jobs:<label>" or "clean"
 const noteAct = (n) => { const k = (n.go || "").split(":")[0]; return { cards: "Open task", wait: /^wait:nq/.test(n.go) ? (waits.some((x) => `wait:${x.id}` === n.go) ? "Answer" : "Open task") : "Open request", todo: n.go === "todo:act" ? "Open Activity" : "Open to-dos", jobs: "Open job", clean: "Cleanup now", cal: n.go === "cal" ? "Open Calendar" : "Open meeting", merge: n.go === "merge:rel" ? "Open Releases" : "Open in Pull requests" }[k] || (https(n.link) ? "Open" : ""); };
-const noteBtn = (n) => (noteAct(n) ? `<button class="sm" data-ngo="${esc(n.id)}">${noteAct(n)}</button>` : "");
+const noteBtn = (n, full) => { const a = noteAct(n); return a ? `<button class="sm" data-ngo="${esc(n.id)}" title="${a}">${full ? a : a.replace(/^Open .*/, "Open")}</button>` : ""; }; // a row says Open, its sheet says what
 async function noteGo(n) {
   markSeen([n.id]); waitInbox(false);
   const i = (n.go || "").indexOf(":"), k = i < 0 ? n.go : n.go.slice(0, i), a = i < 0 ? "" : n.go.slice(i + 1);
@@ -1925,7 +2002,7 @@ async function noteJobs(list) {
   if (ch) store.set("pc-note-jobs", JSON.stringify(last));
 }
 async function jobDone(j, k) {
-  let text = `${k} finished`, go = `jobs:${j.label}`;
+  let text = `${JOB_TITLE[k] || k} finished`, go = `jobs:${j.label}`;
   const wrote = j.lastLog > (j.beat || 0) + 1000; // the log changed after the run began: it has news
   if (j.cleaner) {
     try { const r = JSON.parse(await desktop.fs.readFile(CLEAN(), "utf8")), kb = (r.items || []).reduce((t, i) => t + (i.kb || 0), 0);
@@ -1939,12 +2016,13 @@ async function jobDone(j, k) {
 // the sources: Everything, the scripts' own, then every job Dev Notch made (card-flow's lines come as Claude tasks)
 function noteSources() {
   const out = [{ k: "all", name: "Everything", icon: railIcon("inbox") }, ...Object.entries(NOTE_SRC).map(([k, [name, ic]]) => ({ k, name, icon: railIcon(ic) })),
-    ...jobs.filter((j) => !NOTE_QUIET.has(jobName(j)) && !NOTE_SRC[jobName(j)]).map((j) => ({ k: jobName(j), name: jobName(j).replace(/^claude-/, ""), icon: jobIcon(j), job: true }))];
+    ...jobs.filter((j) => !NOTE_QUIET.has(jobName(j)) && !NOTE_SRC[jobName(j)]).map((j) => ({ k: jobName(j), name: JOB_TITLE[jobName(j)] || jobName(j).replace(/^claude-/, ""), icon: jobIcon(j), job: true }))];
   for (const n of notes) if (!out.some((s) => s.k === n.src)) out.push({ k: n.src, name: n.src, icon: railIcon("jobs") });
   return out;
 }
+const GEAR = document.querySelector('.tab[data-v="settings"] svg').outerHTML;
 const WAIT_SVG = svg('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>');
-const NOTE_LV = [["off", "Off"], ["app", "In Dev Notch"]];
+const NOTE_LV = [["off", "Off"], ["bell", "Bell only"], ["app", "Bell and banner"]]; // Enes's pick, Dec 2026 (design/dnd-options.html)
 function renderNotes() {
   if (view !== "inbox") return;
   const srcs = noteSources(), wait = noteSrc === "wait", cur = wait ? { k: "wait" } : srcs.find((x) => x.k === noteSrc) || srcs[0];
@@ -1952,20 +2030,20 @@ function renderNotes() {
     return `<button class="nsi${x.k === cur.k ? " on" : ""}" data-nsrc="${esc(x.k)}" title="${esc(x.name)}" role="option" aria-selected="${x.k === cur.k}">${x.icon}<span>${esc(x.name)}</span><em${c ? ' class="c"' : ""}>${c || (x.k !== "all" && noteLv(x.k) === "off" ? "off" : "")}</em></button>`; };
   const js = srcs.filter((x) => x.job), own = srcs.filter((x) => !x.job);
   $("nt-src").html = `<button class="nsi nsw${wait ? " on" : ""}" data-nsrc="wait" title="Waiting for you" role="option" aria-selected="${wait}">${WAIT_SVG}<span>Waiting for you</span><em${waits.length ? ' class="c"' : ""}>${waits.length || ""}</em></button>` + own.map(item).join("") + (js.length ? `<div class="nsh">Jobs</div>${js.map(item).join("")}` : "");
-  $("nt-lv").hidden = wait;
-  if (wait) { $("nt-bar").html = ""; $("nt").html = waitPane(); return; }
+  const tools = `${dndBtn("strip")}<button class="ib" data-nset title="Notification settings" aria-label="Notification settings">${GEAR}</button></div>${dndLine()}`;
+  if (wait) { $("nt-lv").html = `<div class="nlr"><b>Waiting for you</b><span>${waits.length || "Nothing right now"}</span><span class="sp"></span>${tools}`; $("nt-bar").html = ""; $("nt").html = waitPane(); return; }
   const mine = notes.filter((n) => cur.k === "all" || n.src === cur.k), list = mine.filter((n) => found("inbox", n.text, noteSrcName(n.src)));
   const nNew = mine.filter((n) => !noteSeen.has(n.id)).length;
   // two rows: the source and its count with Mark all read, then (not for Everything) how it notifies you
-  $("nt-lv").html = `<div class="nlr"><b>${esc(cur.name)}</b><span>${nNew ? `${nNew} new` : "All seen"}${cur.k !== "all" ? ` · ${esc((NOTE_LV.find(([v]) => v === noteLv(cur.k)) || NOTE_LV[0])[1])}` : ""}</span><span class="sp"></span>${nNew ? `<button class="sm" data-nread>Mark all read</button>` : ""}<button class="sm" data-nset>Settings</button></div>`;
+  $("nt-lv").html = `<div class="nlr"><b>${esc(cur.name)}</b><span>${nNew ? `${nNew} new` : "All seen"}${cur.k !== "all" && noteLv(cur.k) !== "app" ? ` · ${NOTE_LV.find(([v]) => v === noteLv(cur.k))?.[1]}` : ""}</span><span class="sp"></span>${nNew ? `<button class="sm" data-nread>Mark all read</button>` : ""}${list.length ? waTwo("nclear", list.length === mine.length ? "Dismiss all" : `Dismiss these ${list.length}`, "Press again", "data-nclear", "") : ""}${tools}`;
   fbar("nt-bar", "inbox", fq("inbox"), mine.length);
   const day = (n) => { const t = new Date(); t.setHours(0, 0, 0, 0); return n.at * 1000 >= +t ? "today" : n.at * 1000 >= +t - 86400000 ? "yday" : "older"; };
-  const row = (n) => `<tr class="r${noteSeen.has(n.id) ? "" : " unread"}" data-key="${esc(n.id)}" data-nid="${esc(n.id)}"><td class="x"><div class="nrow"><span class="ndot"></span><span class="ji">${noteIcon(n)}</span><span class="ntx" title="${esc(n.text)}">${esc(n.text)}${cur.k === "all" ? `<small>${esc(noteSrcName(n.src))}</small>` : ""}</span></div></td><td class="tm">${ago(n.at * 1000)}</td><td class="nact">${noteSeen.has(n.id) ? "" : seenBtn("data-nseen", n.id)}${noteBtn(n)}</td></tr>`
+  const row = (n) => `<tr class="r${noteSeen.has(n.id) ? "" : " unread"}" data-key="${esc(n.id)}" data-nid="${esc(n.id)}"><td class="x"><div class="nrow"><span class="ndot"></span><span class="ji">${noteIcon(n)}</span><span class="ntx" title="${esc(n.text)}">${esc(n.text)}${cur.k === "all" ? `<small>${esc(noteSrcName(n.src))}</small>` : ""}</span></div></td><td class="tm">${ago(n.at * 1000)}</td><td class="nact">${noteSeen.has(n.id) ? "" : seenBtn("data-nseen", n.id)}${noteBtn(n)}${dropBtn("data-ndrop", n.id)}</td></tr>`
     + (ntOpen === n.id ? `<tr class="dx" data-key="d${esc(n.id)}"><td colspan="3"><p class="ntfull">${esc(n.text)}</p><div class="ukv"><span>From</span>${esc(noteSrcName(n.src))}<span>When</span>${new Date(n.at * 1000).toLocaleString()} · ${ago(n.at * 1000)}
       <span>Notifies</span>${esc((NOTE_LV.find(([v]) => v === noteLv(n.src)) || NOTE_LV[0])[1])}</div>
-      <div class="jbtns">${noteBtn(n)}${https(n.link) && noteAct(n) !== "Open" ? `<button class="sm" data-nlink="${esc(n.link)}">Open on GitHub</button>` : ""}<span style="flex:1"></span>${noteSeen.has(n.id) ? "" : `<button class="sm" data-nseen="${esc(n.id)}">Mark as viewed</button>`}<button class="sm" data-nset>Notification settings</button></div></td></tr>` : "");
+      <div class="jbtns">${noteBtn(n, true)}${https(n.link) && noteAct(n) !== "Open" ? `<button class="sm" data-nlink="${esc(n.link)}">Open on GitHub</button>` : ""}<span style="flex:1"></span>${noteSeen.has(n.id) ? "" : `<button class="sm" data-nseen="${esc(n.id)}">Mark as viewed</button>`}<button class="sm" data-ndrop="${esc(n.id)}">Dismiss</button><button class="sm" data-nset>Notification settings</button></div></td></tr>` : "");
   $("nt").html = !mine.length ? `<p class="msg">${cur.k === "all" ? "No notifications yet. Claude tasks, the Slack assistant, to-do automations and the jobs you switch on here show up as they happen."
-      : noteLv(cur.k) === "off" ? `${esc(cur.name)} doesn't notify you. Pick In Dev Notch to keep a line here${cur.job ? " each time it finishes" : ""}.` : `Nothing from ${esc(cur.name)} yet.`}</p>`
+      : noteLv(cur.k) === "off" ? `${esc(cur.name)} doesn't notify you. Pick Bell only or Bell and banner in Settings to keep a line here${cur.job ? " each time it finishes" : ""}.` : `Nothing from ${esc(cur.name)} yet.`}</p>`
     : !list.length ? `<p class="msg">Nothing matches the search.</p>`
     : `<table class="t"><thead><tr><th>Notification</th><th class="tm">When</th><th><span class="sr">Actions</span></th></tr></thead>${grouped("inbox", list, day, [["today", "Today"], ["yday", "Yesterday"], ["older", "Earlier"]], 3, row)}</table>`;
 }
@@ -1976,13 +2054,20 @@ function renderNotifySet() {
   const lv = (k) => `<div class="fc og" role="radiogroup" aria-label="Notify">${NOTE_LV.map(([v, t]) => ob("r", `data-nset-lv="${esc(k)}:${v}"`, noteLv(k) === v, t)).join("")}</div>`;
   const row = (k, name, hint) => `<div class="frow"><div class="fl"><b>${esc(name)}</b><small>${esc(hint)}</small></div>${lv(k)}</div>`;
   const js = jobs.filter((j) => !NOTE_QUIET.has(jobName(j)) && !NOTE_SRC[jobName(j)]);
-  el.html = `<p class="meta nsetp">Off keeps nothing; In Dev Notch keeps a line on the bell and flashes new ones in the notch bar.</p>`
+  const d = dnd(), x = quietCfg(), tin = (k, l) => `<input class="sin dndt" data-dq="${k}" value="${esc(x[k])}" aria-label="${l}" spellcheck="false" autocomplete="off" ${x.on ? "" : "disabled"}>`;
+  el.html = fsec("Do Not Disturb", frow("Right now", d ? `${dndText(d)}: no banners, new ones wait on the bell` : "Stops banners for a while; new ones wait on the bell", d ? `<button class="sm" data-dnd="off">Turn off</button>`
+      : `<select class="fsel" data-dq="now" aria-label="Do Not Disturb"><option value="">Off</option>${dndTimes().map(([k, t]) => `<option value="${k}">${t}</option>`).join("")}</select>`)
+      + frow("Quiet hours", "Turns it on by itself at these times", `${ob("c", "data-dqon", x.on, "On")}<select class="fsel" data-dq="days" aria-label="Days" ${x.on ? "" : "disabled"}><option value="all">Every day</option><option value="wkd" ${x.days === "wkd" ? "selected" : ""}>Weekdays</option></select><span class="dndr">${tin("from", "Starts")}–${tin("to", "Ends")}</span>`, null, "dndq")
+      + frow("Meeting reminders", "Still show a banner 2 minutes before a meeting", ob("c", "data-dqmeet", CFG?.dnd?.meet !== false, "Come through")))
+    + `<p class="meta nsetp">Off keeps nothing. Bell only keeps a line on the bell. Bell and banner also shows it as a macOS notification.</p>`
     + fsec("Dev Notch", Object.entries(NOTE_SRC).map(([k, [name]]) => row(k, name, NOTE_HINT[k] || "")).join(""))
     + (js.length ? fsec("Jobs", js.map((j) => row(jobName(j), jobName(j).replace(/^claude-/, ""), j.interval ? "When a run has news" : "When it finishes")).join("")) : "")
     + fsec("Keeping", `<div class="frow"><div class="fl"><b>Clear viewed weekly</b><small>Every ${DAYS[clearDay()]}, notifications you saw before then are deleted; new ones stay</small></div><div class="fc og nsetday">${ob("c", "data-nset-clear", CFG?.notify_clear !== false, "On")}<select data-nset-day aria-label="Clearing day" ${CFG?.notify_clear === false ? "disabled" : ""}>${DAYS.map((d, i) => `<option value="${i}"${i === clearDay() ? " selected" : ""}>${d}</option>`).join("")}</select></div></div>`);
 }
 document.addEventListener("click", async (e) => {
-  const b = e.target.closest("[data-nset-lv],[data-nset-clear]"); if (!b || !CFG) return;
+  const b = e.target.closest("[data-nset-lv],[data-nset-clear],[data-dqon],[data-dqmeet]"); if (!b || !CFG) return;
+  if ("dqon" in b.dataset) return dndSave({ quiet: { ...quietCfg(), on: !quietCfg().on }, skip: 0 });
+  if ("dqmeet" in b.dataset) return dndSave({ meet: CFG.dnd?.meet === false });
   if (b.dataset.nsetLv) {
     const [k, v] = b.dataset.nsetLv.split(":"), was = noteLv(k);
     return optimistic(`nlv:${k}`, () => { CFG.notify = { ...(CFG.notify || {}), [k]: v }; }, async () => !(await saveConfig()).code, () => { CFG.notify = { ...(CFG.notify || {}), [k]: was }; }, () => { renderNotifySet(); renderNotes(); });
@@ -1991,6 +2076,13 @@ document.addEventListener("click", async (e) => {
   optimistic("nclear", () => { CFG.notify_clear = on; }, async () => !(await saveConfig()).code, () => { CFG.notify_clear = !on; }, renderNotifySet);
 });
 document.addEventListener("change", (e) => {
+  const dq = CFG && e.target.dataset?.dq;
+  if (dq === "now") return e.target.value && dndOn(e.target.value);
+  if (dq) {
+    const v = dq === "days" ? e.target.value : parseTime(e.target.value), x = { ...quietCfg(), [dq]: v };
+    if (!v || x.from === x.to) { e.target.value = quietCfg()[dq]; return say(v ? "Start and end can't be the same" : "Write a time like 19:00", true); }
+    e.target.value = v; return dndSave({ quiet: x, skip: 0 });
+  }
   if (!e.target.matches?.("[data-nset-day]") || !CFG) return;
   const v = +e.target.value, was = CFG.notify_clear_day;
   store.set("pc-note-clear", String(Date.now())); // a new day starts counting from now, not from the last clearing
@@ -2000,8 +2092,9 @@ document.addEventListener("change", (e) => {
 // the bell's preview in the closed bar: what waits on you, then what's new (what it shows is seen once it closes)
 function notePreview() {
   const news = unseen().slice(0, 4), w = waits.slice(0, 3); tipNew = news.map((n) => n.id);
-  if (!w.length && !news.length) return "<small>Nothing new · click for all notifications</small>";
-  return `${w.length ? `<h6>Waiting for you · ${waits.length}</h6>${w.map((x) => `<p>${railIcon(x.icon)}<span>${esc(x.title)}</span></p>`).join("")}` : ""}${news.length ? `<h6>New · ${unseen().length}</h6>${news.map((n) => `<p>${noteIcon(n)}<span>${esc(n.text)}</span><i>${ago(n.at * 1000)}</i></p>`).join("")}` : ""}<small>Click for all notifications</small>`;
+  const d = dnd(), q = d ? `<h6>${dndText(d)}</h6>` : "";
+  if (!w.length && !news.length) return q + "<small>Nothing new · click for all notifications</small>";
+  return q + `${w.length ? `<h6>Waiting for you · ${waits.length}</h6>${w.map((x) => `<p>${railIcon(x.icon)}<span>${esc(x.title)}</span></p>`).join("")}` : ""}${news.length ? `<h6>New · ${unseen().length}</h6>${news.map((n) => `<p>${noteIcon(n)}<span>${esc(n.text)}</span><i>${ago(n.at * 1000)}</i></p>`).join("")}` : ""}<small>Click for all notifications</small>`;
 }
 // the open header's bell shows its list on hover and hides it when the pointer leaves; a click keeps it open
 function bellHover(on) {
@@ -2017,6 +2110,7 @@ document.addEventListener("click", async (e) => {
   if (e.target.closest("[data-nall]")) { waitInbox(false); noteSrc = "all"; showView("inbox"); return renderNotes(); }
   const sr = e.target.closest("[data-nsrc]"); if (sr) { noteSrc = sr.dataset.nsrc; waOpen = ""; renderNotes(); if (noteSrc === "wait") loadDecided(); return subTab(); }
   if (e.target.closest("[data-nread]")) return markSeen(notes.filter((n) => noteSrc === "all" || n.src === noteSrc).map((n) => n.id));
+  if (e.target.closest("[data-nclear]")) { if (waArmed("nclear")) dropNotes(notes.filter((n) => (noteSrc === "all" || n.src === noteSrc) && found("inbox", n.text, noteSrcName(n.src))).map((n) => n.id)); return; }
   if (e.target.closest("[data-nset]")) { showView("settings"); return showSetTab("notify"); }
   const nl = e.target.closest("[data-nlink]"); if (nl && https(nl.dataset.nlink)) return sh(`open ${q(nl.dataset.nlink)}`);
   const tr = e.target.closest("#nt tr.r[data-nid]"); if (tr && !e.target.closest("button")) { ntOpen = ntOpen === tr.dataset.nid ? "" : tr.dataset.nid; markSeen([tr.dataset.nid]); renderNotes(); requestAnimationFrame(fitH); }
@@ -2026,7 +2120,7 @@ function tipFor(k) {
   if (k === "awake") return `Keep awake is ${awake.length ? "on" : "off"} · click to turn it ${awake.length ? "off" : "on"}`;
   if (k === "wait") return waits.length ? `${waits.length} thing${waits.length > 1 ? "s" : ""} waiting on you · click for all notifications` : "Nothing is waiting on you";
   const t = $("pl").querySelector(`[data-pk="${k}"] [title]`)?.title || $("pright").querySelector(`[data-pk="${k}"] [title]`)?.title || PILL_ITEMS[k];
-  return `${t} · click to open ${{ claude: "Claude", tasks: "Tasks", jobs: "Jobs", servers: "Servers" }[k]}`;
+  return `${t} · click to open ${{ claude: "Claude", tasks: "Tasks", jobs: "Jobs", servers: "Servers", cal: "Calendar" }[k]}`;
 }
 let tipK = "";
 function showTip(el) {
@@ -2275,16 +2369,17 @@ function schedFromUI(j, box, act, btn) {
 }
 async function setSchedule(job, sc) {
   const P = q(job.path), off = (k) => `{ plutil -remove ${k} ${P} 2>/dev/null; true; }`;
-  const edit = sc.interval ? `${off("StartCalendarInterval")} && plutil -replace StartInterval -integer ${sc.interval} ${P}`
-    : sc.times ? `${off("StartInterval")} && plutil -replace StartCalendarInterval -json ${q(JSON.stringify(writeCal(sc.times, job.extra)))} ${P}`
+  const was = job.interval || job.times?.length ? "" : `${off("RunAtLoad")} && `; // it ran only at login
+  const edit = sc.interval ? `${was}${off("StartCalendarInterval")} && plutil -replace StartInterval -integer ${sc.interval} ${P}`
+    : sc.times ? `${was}${off("StartInterval")} && plutil -replace StartCalendarInterval -json ${q(JSON.stringify(writeCal(sc.times, job.extra)))} ${P}`
     : `${off("StartInterval")} && ${off("StartCalendarInterval")} && plutil -replace RunAtLoad -bool true ${P}`;
   const reload = job.loaded ? ` && { launchctl bootout gui/${uid}/${q(job.label)}; launchctl bootstrap gui/${uid} ${P}; }` : "";
   const r = await sh(edit + reload);
-  if (r.code !== 0) return say(`Couldn't change the schedule: ${(r.err || r.out).trim().slice(0, 140)}`, true);
+  if (r.code !== 0) { say(`Couldn't change the schedule: ${(r.err || r.out).trim().slice(0, 140)}`, true); return false; }
   Object.assign(job, { interval: sc.interval || 0, times: sc.times || [], extra: sc.times ? job.extra : [] });
   say(`${jobName(job)} now runs ${schedText(job)}`);
   renderJobs();
-  setTimeout(fast, 500);
+  setTimeout(fast, 500); return true;
 }
 // plist contents by path, kept until the file changes: most refreshes then cost one `launchctl list` for every job
 const plistCache = new Map();
@@ -2314,16 +2409,19 @@ let lastReview = 0; // claude.json reviewed_at, for the cleanup job's line
 // each job's newest log line from dev-notch.db (job_log), read again only when the database changed (its file or WAL moved)
 let jobLogs = {}, jobRuns = {}, jobLogsAt = 0;
 const dbAt = async () => { const f = TD_FILE("dev-notch.db"); return Math.max(...(await Promise.all([f, `${f}-wal`].map((x) => desktop.fs.stat(x).then((s) => s.mtimeMs, () => 0))))); };
+// a script's last line is often its JSON result: say its error in words, and nothing when it only says it worked
+const noteWords = (t) => (!/^\s*\{/.test(t || "") ? t || "" : (t.match(/"error": ?"((?:[^"\\]|\\.)*)/)?.[1] || "").replace(/\\(.)/g, "$1")).replace(/<?urlopen error |\[Errno 8\][^>]*>?/g, (x) => (x.includes("Errno") ? "no internet connection" : ""));
 async function loadJobLogs() {
   const m = await dbAt();
   if (m === jobLogsAt) return;
   try {
     const d = JSON.parse((await DB("--jobs")).out); jobLogs = d.logs || {}; jobLogsAt = m;
-    jobRuns = Object.fromEntries(Object.entries(d.runs || {}).map(([k, l]) => [k, l.map(([at, ms, code, n, note, end]) => ({ at: at * 1000, end: (end || at) * 1000, ms: ms == null ? null : ms / n, code, n, note }))]));
+    jobRuns = Object.fromEntries(Object.entries(d.runs || {}).map(([k, l]) => [k, l.map(([at, ms, code, n, note, end]) => ({ at: at * 1000, end: (end || at) * 1000, ms: ms == null ? null : ms / n, code, n, note: noteWords(note) }))]));
+    for (const l of Object.values(jobLogs)) l.text = noteWords(l.text);
   } catch {}
 }
 // an interval job whose heartbeat is three runs overdue has stopped running (asleep Macs catch up within one interval)
-const jobLate = (j) => j.loaded && j.interval && j.beat && Date.now() - Math.max(j.beat, jobOnAt()[j.label] || 0) > 3 * j.interval * 1000 + 60000;
+const jobLate = (j) => jobAcks()[j.label] > j.beat ? false : j.loaded && j.interval && j.beat && Date.now() - Math.max(j.beat, jobOnAt()[j.label] || 0) > 3 * j.interval * 1000 + 60000;
 const jobName = (j) => j.label.slice(PREFIX.length) || j.label;
 /* scheduled Claude prompts: launchd jobs <prefix>claude-<name> that run  zsh -c '…' claude-task REPO PROMPT CLAUDE -p --model M …
    so everything about them lives in the plist itself; the prompt is a file in dev-notch/tasks. Listed in Jobs (Dec 2026; was Claude > Scheduled). */
@@ -2360,6 +2458,7 @@ async function saveScript(j, v) {
   const P = q(j.path), reload = j.loaded ? ` && { launchctl bootout gui/${uid}/${q(j.label)}; launchctl bootstrap gui/${uid} ${P}; }` : "";
   const r = await sh(`plutil -replace ProgramArguments -json ${q(JSON.stringify(scriptArgs(v.repo, v.cmd)))} ${P}${reload}`);
   if (r.code) say(`Couldn't save it: ${(r.err || r.out).trim().slice(0, 140)}`, true);
+  return !r.code;
 }
 $("ss-newb").onclick = async () => { $("ss-new").hidden = false; $("ss-newb").hidden = true; if (!$("ss-repo").options.length) await fillRepoSelect($("ss-repo"), "pc-sc-repo"); $("ss-name").focus(); };
 $("ss-cancel").onclick = () => { $("ss-new").hidden = true; $("ss-newb").hidden = false; };
@@ -2372,7 +2471,7 @@ async function saveTask(j, v) {
   const P = q(j.path), reload = j.loaded ? ` && { launchctl bootout gui/${uid}/${q(j.label)}; launchctl bootstrap gui/${uid} ${P}; }` : "";
   const r = await sh(`printf '%s\n' ${q((v.prompt || "").trim())} > ${q(t.prompt)} && plutil -replace ProgramArguments -json ${q(JSON.stringify(taskArgs(t)))} ${P}${reload}`);
   say(r.code === 0 ? `${jobName(j).replace(/^claude-/, "")} saved` : `Couldn't save it: ${(r.err || r.out).trim().slice(0, 140)}`, r.code !== 0);
-  setTimeout(fast, 300);
+  setTimeout(fast, 300); return !r.code;
 }
 async function createTask(name, repo, prompt, mode, model) {
   const slug = name.toLowerCase().normalize("NFKD").replace(/[^\w]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
@@ -2450,7 +2549,19 @@ const jobTitle = (j) => JOB_TITLE[jobName(j)] || jobName(j).replace(/^(claude|sc
 const runsOf = (j) => jobRuns[jobName(j)] || [];
 const lastRun = (j) => runsOf(j).filter((r) => r.code != null).pop();
 // failed: its last recorded run, or launchd's exit code for a job with no history yet; a stopped run (-1) isn't a failure
-const jobBad = (j) => { const r = lastRun(j); return r ? r.code > 0 : !!(j.exit && j.exit !== "0" && !/never/.test(j.exit)); };
+const jobFailed = (j) => { const r = lastRun(j); return r ? r.code > 0 : !!(j.exit && j.exit !== "0" && !/never/.test(j.exit)); };
+// dismissed (Enes's ask, Dec 16, 2026: a failure stayed red until the next good run): pc-job-ack keeps when, per job. The next failure shows
+// again; a job that runs every few minutes has to work once in between, or it would be back in two minutes
+const jobAcks = () => JSON.parse(store.get("pc-job-ack") || "{}");
+const jobAck = (label, at) => { const a = jobAcks(); store.set("pc-job-ack", JSON.stringify({ ...a, [label]: Math.max(a[label] || 0, at) })); };
+const ackedFail = (t, r, runs, fast, ran) => !!t && (!r ? ran <= t : fast ? !runs.some((x) => x.code === 0 && x.end > t) : r.at <= t);
+const jobBad = (j) => jobFailed(j) && !ackedFail(jobAcks()[j.label], lastRun(j), runsOf(j), often(j), j.beat || j.lastLog || 0);
+const jobShow = () => { jobDial(jobs.filter(inJobs)); renderJobs(); setSummary(); };
+function jobDismiss(list) { // the job's mark and its warnings on the bell
+  const go = new Set(list.map((j) => `jobs:${j.label}`)); for (const j of list) jobAck(j.label, Date.now());
+  jobShow(); dropNotes(notes.filter((n) => n.src === "jobs" && go.has(n.go)).map((n) => n.id));
+}
+console.assert(ackedFail(5, { at: 4 }, [], false) && !ackedFail(5, { at: 6 }, [], false) && ackedFail(5, { at: 9 }, [{ code: 1, at: 9, end: 9 }], true) && !ackedFail(5, { at: 9 }, [{ code: 0, at: 7, end: 7 }], true), "ackedFail");
 const runLen = (ms) => { const s = Math.round(ms / 1000); return s < 1 ? "under 1 s" : s < 60 ? `${s} s` : s < 3600 ? `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ""}` : `${Math.floor(s / 3600)} h ${Math.floor(s / 60) % 60} min`; };
 // the usual length: the median of the successful runs, once there are 5
 function usual(l) { const a = l.filter((r) => r.code === 0 && r.ms != null).map((r) => r.ms).sort((x, y) => x - y); return a.length >= 5 ? a[a.length >> 1] : 0; }
@@ -2472,7 +2583,7 @@ const jobOnAt = () => JSON.parse(store.get("pc-job-on") || "{}");
 const dueFrom = (j) => Math.max(histFrom(), j.setAt || 0, jobOnAt()[j.label] || 0);
 function missed(j) { // the latest due time, when nothing ran for it (the Mac was off)
   if (!j.loaded || j.interval || j.state === "running" || dueFrom(j) === Infinity) return 0;
-  const d = dues(j, dueFrom(j), Date.now() - 600000).pop(); return d && !d.run ? d.at : 0;
+  const d = dues(j, dueFrom(j), Date.now() - 600000).pop(); return d && !d.run && !(d.at <= jobAcks()[j.label]) ? d.at : 0;
 }
 console.assert(usual([1, 2, 3, 4, 90].map((ms) => ({ ms, code: 0 }))) === 3 && !usual([{ ms: 1, code: 0 }]), "usual");
 { const d = (h, m = 0) => +new Date(2026, 11, 16, h, m), x = dues({ times: [{ d: "all", t: "03:00" }] }, +new Date(2026, 11, 14, 12), d(12), [{ at: d(8, 52) }]); console.assert(x.length === 2 && !x[0].run && x[1].run.at === d(8, 52), "dues: a 03:00 run that slept until 08:52"); }
@@ -2489,7 +2600,7 @@ async function loadSleeps() {
 // pausing: the job is switched off and config.json's paused.<label> says until when; a later look switches it back on
 let jlSpan = 12, jlSeen = {}, jlEnterT = 0;
 const pausedTo = (j) => (j.loaded ? 0 : CFG?.paused?.[j.label]?.until || 0);
-const untilOf = (how) => { if (how === "hour") return Date.now() + 36e5; const d = new Date(); d.setDate(d.getDate() + 1); return d.setHours(8, 0, 0, 0); };
+const untilOf = (how) => { if (how === "hour") return Date.now() + 36e5; const d = new Date(); if (d.getHours() >= 4) d.setDate(d.getDate() + 1); return d.setHours(8, 0, 0, 0); }; // past midnight, "tomorrow" is this morning
 async function jobSwitched(list, on) { // switched by hand: no pause left over, and earlier due times don't count as missed
   if (on) store.set("pc-job-on", JSON.stringify({ ...jobOnAt(), ...Object.fromEntries(list.map((j) => [j.label, Date.now()])) }));
   if (!list.some((j) => CFG?.paused?.[j.label])) return;
@@ -2572,7 +2683,7 @@ function jobLane(j, now, a, b) {
     for (const r of fin) { const l = bands[bands.length - 1]; if (l && r.at - l.b < gap) { l.b = Math.max(l.b, r.end); l.n += r.n; } else bands.push({ a: Math.max(a, r.at), b: r.end, n: r.n }); }
     h += bands.map((x) => `<i class="bd" data-key="b${Math.round(x.a / 6e4)}" style="left:${pc(x.a)}%;width:${pc(x.b) - pc(x.a)}%;--d:${Math.round(pc(x.a) * 6)}ms" ${jtip(`${day(x.a)} to ${day(x.b)}`, `${x.n} runs, every ${human(j.interval)}`)}></i>`).join("");
     if (j.loaded) h += `<i class="bd f" data-key="bf" style="left:${pc(now)}%;right:0;--d:300ms" ${jtip(`Every ${human(j.interval)}`)}></i>`;
-    h += fin.filter((r) => r.note || r.code).map((r) => at(r.at, r.code > 0 ? "bad" : "s", `r${r.at}`, jtip(`${day(r.at)} · ${runLen(r.ms || 0)}`, r.note || runWord(r)))).join("");
+    h += fin.filter((r) => r.at >= a && (r.note || r.code)).map((r) => at(r.at, r.code > 0 ? "bad" : "s", `r${r.at}`, jtip(`${day(r.at)} · ${runLen(r.ms || 0)}`, r.note || runWord(r)))).join("");
   } else {
     const from = Math.max(a, dueFrom(j)), late = j.interval || from === Infinity ? [] : dues(j, from, now - 120000);
     for (const d of late) {
@@ -2581,7 +2692,7 @@ function jobLane(j, now, a, b) {
       const slept = sleeps.some(([x, y]) => x <= d.at && y >= d.at);
       h += at(d.at, "m", `d${d.at}`, jtip(`Due ${day(d.at)}`, d.run ? `${slept ? "The Mac was asleep: ran" : "Ran"} ${day(d.run.at)}` : slept ? "Didn't run: the Mac was asleep" : "Didn't run: the Mac or the job was off")) + (d.run ? `<i class="jlate" data-key="l${d.at}" style="left:${pc(d.at)}%;width:${pc(d.run.at) - pc(d.at)}%"></i>` : "");
     }
-    h += fin.map((r) => at(r.at, `${r.code > 0 ? "bad" : r.code < 0 ? "h" : ""}${seen && r.at > seen ? " new" : ""}`, `r${r.at}`, jtip(`${day(r.at)}${r.ms == null ? "" : ` · ${runLen(r.ms)}`}`, r.note || runWord(r)))).join("");
+    h += fin.filter((r) => r.at >= a).map((r) => at(r.at, `${r.code > 0 ? "bad" : r.code < 0 ? "h" : ""}${seen && r.at > seen ? " new" : ""}`, `r${r.at}`, jtip(`${day(r.at)}${r.ms == null ? "" : ` · ${runLen(r.ms)}`}`, r.note || runWord(r)))).join("");
     // before the history began launchd only knows the last run
     if (!runsOf(j).length && j.lastLog >= a) h += at(j.lastLog, "h", "last", jtip(`${day(j.lastLog)}`, "Ran before the history began"));
     const plan = !j.loaded ? [] : j.interval ? Array.from({ length: Math.min(60, Math.floor((b - nextAt(j)) / (j.interval * 1000)) + 1) }, (_, i) => nextAt(j) + i * j.interval * 1000) : dueAt(j, now, b);
@@ -2609,12 +2720,12 @@ function jobRow(j, i, now, a, b) {
   const open = j.label === expanded, armed = j.label === removeArmed, [line, tone] = jobLine(j), p = pausedTo(j), run = j.state === "running";
   const sub = j.task ? `${j.task.repo.split("/").pop()}, ${j.task.mode === "edit" ? "can edit" : "read only"}, ${j.task.model}` : j.sc ? `${j.sc.repo.split("/").pop()} · ${j.sc.cmd}` : "";
   return `<tr class="jr r${open ? " on" : ""}${j.loaded ? "" : " off"}" data-key="${esc(j.label)}" data-i="${i}" aria-expanded="${open}">
-    <td class="x" title="${esc(sub || j.label)}"><div class="jt"><span class="ji">${jobIcon(j)}</span><div>${esc(jobTitle(j))}<small class="${tone}">${esc(line)}</small></div></div></td>
+    <td class="x" title="${esc(sub || j.label)}"><div class="jt"><span class="ji">${jobIcon(j)}</span><div>${esc(jobTitle(j))}<small class="${tone}">${esc(line)}</small></div>${/bad|warn/.test(tone) ? `<button class="ib jdis" data-act="dismiss" title="Dismiss: hide this until it happens again" aria-label="Dismiss">${I.x}</button>` : ""}</div></td>
     <td class="jl">${jobLane(j, now, a, b)}</td>
     <td><button class="sw" role="switch" aria-checked="${j.loaded}" aria-label="${esc(jobTitle(j))}" data-act="toggle"></button></td></tr>
     ${open ? `<tr class="jr dx" data-key="dx" data-i="${i}"><td colspan="3"><div class="jx${jxAnim ? " anim" : ""}">
       <div class="jbtns">${run ? `<button class="sm" data-act="kill">${I.stop}Stop run</button>` : `<button class="sm go" data-act="run" ${j.loaded ? "" : "disabled"}>${I.play}Run now</button>${desktop?.pty && !j.sc && !j.task && j.args.length ? `<button class="sm" data-act="runterm" title="Runs it once in the Terminal tab, so you watch its output live; its lines stay there, not in the job's log">Run in terminal</button>` : ""}`}${j.deploys ? `<button class="sm" data-act="deploy">${I.up}Deploy now</button>` : ""}
-        ${p ? `<button class="sm" data-act="resume">${I.play}Resume now</button>` : j.loaded && !run ? `<button class="sm" data-act="phour">${I.pause}Pause 1 hour</button><button class="sm" data-act="pday">Pause until tomorrow</button>` : ""}<span style="flex:1"></span><span class="st ${tone}">${esc(p ? line : j.loaded ? (run ? "Running" : tone ? line.split(":")[0] : "On") : "Off")}</span></div>
+        ${p ? `<button class="sm" data-act="resume">${I.play}Resume now</button>` : j.loaded && !run ? `<button class="sm" data-act="phour">${I.pause}Pause 1 hour</button><button class="sm" data-act="pday">Pause until tomorrow</button>` : ""}<span style="flex:1"></span>${/bad|warn/.test(tone) ? `<button class="sm" data-act="dismiss" title="Hides it until it happens again; the history keeps it">Dismiss</button>` : ""}<span class="st ${tone}">${esc(p ? line : j.loaded ? (run ? "Running" : tone ? line.split(":")[0] : "On") : "Off")}</span></div>
       ${jobHist(j)}${jobForm(j)}
       ${EMBED()[j.label] ? `<div data-embed="${EMBED()[j.label]}"></div>` : ""}
       ${fsec("Log", `<pre id="log" class="ld" data-own data-keepa="class aria-busy" aria-busy="true">Loading…</pre>`, "fpad")}
@@ -2644,7 +2755,9 @@ $("jl-new").addEventListener("click", () => jlMenus("jl-new"));
 $("jl-pm").addEventListener("click", (e) => { const how = e.target.closest("[data-jp]")?.dataset.jp; if (how) { jlMenus(); busyBtn($("jl-pause"), () => pauseJobs(jobs.filter((j) => inJobs(j) && j.loaded), how)); } });
 $("jl-nm").addEventListener("click", () => jlMenus());
 for (const m of ["jl-pm", "jl-nm"]) $(m).parentElement.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$(m).hidden) { e.stopPropagation(); jlMenus(); $(m).previousElementSibling.focus(); } });
-$("jl-sum").addEventListener("click", (e) => { const s = +e.target.closest("[data-span]")?.dataset.span; if (s && s !== jlSpan) { jlSpan = s; jlEnter(); renderJobs(); } });
+$("jl-sum").addEventListener("click", (e) => {
+  if (e.target.closest("[data-jclear]")) return jobDismiss(jobs.filter((j) => inJobs(j) && j.loaded && (jobBad(j) || jobLate(j) || missed(j))));
+  const s = +e.target.closest("[data-span]")?.dataset.span; if (s && s !== jlSpan) { jlSpan = s; jlEnter(); renderJobs(); } });
 let jlW = 0; addEventListener("resize", () => { clearTimeout(jlW); jlW = setTimeout(() => view === "jobs" && mode !== "notch" && renderJobs(), 150); });
 function renderJobs() {
   const mine = jobs.filter(inJobs), on = mine.filter((j) => j.loaded), bad = on.filter(jobBad).length, late = on.filter((j) => !jobBad(j) && (jobLate(j) || missed(j))).length, off = mine.filter(pausedTo).length, nx = nextJob(mine);
@@ -2652,7 +2765,7 @@ function renderJobs() {
   jlClock();
   $("jl-who").html = !jobs.length ? "" : nx ? `<small>until the next run</small>${esc(jobTitle(nx.j))}` : "<small>Next run</small>Nothing planned";
   $("jl-pause").html = off ? `${I.play}Resume ${off === 1 ? jobTitle(mine.find(pausedTo)) : "all"}` : `${I.pause}Pause all`; $("jl-pause").disabled = !off && !on.length; $("jl-new").html = `${svg('<path d="M12 5v14M5 12h14"/>')}New`;
-  $("jl-sum").html = !jobs.length ? "" : `<span>${on.length} on</span>${bad ? `<span class="st bad">${bad} failed</span>` : ""}${late ? `<span class="st warn">${late} late or missed</span>` : ""}${off ? `<span class="st">${off} paused</span>` : ""}<span class="sp"></span>${narrow ? "" : `<div class="segc" role="radiogroup" aria-label="Time shown">${[[12, "24 hours"], [84, "7 days"]].map(([v, t]) => `<button type="button" role="radio" aria-checked="${jlSpan === v}" data-span="${v}">${t}</button>`).join("")}</div>`}`;
+  $("jl-sum").html = !jobs.length ? "" : `<span>${on.length} on</span>${bad ? `<span class="st bad">${bad} failed</span>` : ""}${late ? `<span class="st warn">${late} late or missed</span>` : ""}${off ? `<span class="st">${off} paused</span>` : ""}${bad || late ? `<button class="sm" data-jclear title="Hides them until they happen again; the history keeps them">Dismiss</button>` : ""}<span class="sp"></span>${narrow ? "" : `<div class="segc" role="radiogroup" aria-label="Time shown">${[[12, "24 hours"], [84, "7 days"]].map(([v, t]) => `<button type="button" role="radio" aria-checked="${jlSpan === v}" data-span="${v}">${t}</button>`).join("")}</div>`}`;
   fbar("jobs-bar", "jobs", `${fq("jobs")}${fchk("jobs", "on", "Running only")}`, mine.length);
   const all = jobs.map((j, i) => ({ j, i })).filter(({ j }) => inJobs(j) && found("jobs", `${jobTitle(j)} ${jobName(j)}`) && (!f.on || j.loaded))
     .sort((x, y) => mineJob(x.j) - mineJob(y.j) || jobTitle(x.j).localeCompare(jobTitle(y.j))); // Dev Notch's own first, then yours
@@ -2742,8 +2855,10 @@ async function showLog() {
     renderJobs();
   }
   const logDone = () => { $("log").classList.remove("ld"); $("log").removeAttribute("aria-busy"); };
+  if (expanded !== j.label || !$("log")) return;
   // the job's lines from dev-notch.db, then what launchd caught in its .log file (crashes; a scheduled Claude prompt's answer)
   const [d, f] = await Promise.all([DB(`--log ${q(jobName(j))} 40`), j.log ? sh(`tail -n 20 ${q(j.log)} 2>/dev/null`) : { out: "" }]);
+  if (expanded !== j.label || !$("log")) return; // closed, or another job's sheet by now
   const out = [d.out.trim(), f.out.trim() && `── ${j.log.replace(home, "~")} ──\n${f.out.trim()}`].filter(Boolean).join("\n\n");
   $("log").textContent = out || "Log is empty: nothing has happened yet."; logDone();
 }
@@ -2800,7 +2915,7 @@ async function loadDevs() {
 async function loadProjects() {
   if (!desktop?.fs) return;
   svcAt = Date.now();
-  const r = await sh(`find ${q(PROJ)} -maxdepth 3 \\( -name node_modules -o -name .git -o -name .next \\) -prune -o \\( -name package.json -o -name docker-compose.yml -o -name compose.yml -o -name compose.yaml -o -name docker-compose.yaml -o -name requirements.txt -o -name pyproject.toml \\) -print 2>/dev/null`, 20000);
+  const r = await sh(`find -H ${q(PROJ)} -maxdepth 3 \\( -name node_modules -o -name .git -o -name .next \\) -prune -o \\( -name package.json -o -name docker-compose.yml -o -name compose.yml -o -name compose.yaml -o -name docker-compose.yaml -o -name requirements.txt -o -name pyproject.toml \\) -print 2>/dev/null`, 20000);
   const has = (p) => desktop.fs.exists(p).catch(() => false), out = [];
   for (const f of r.out.split("\n").filter(Boolean).sort()) {
     const dir = f.replace(/\/[^/]+$/, ""), rel = dir.startsWith(PROJ + "/") ? dir.slice(PROJ.length + 1) : "", repo = rel.split("/")[0], sub = rel.slice(repo.length + 1);
@@ -3071,11 +3186,11 @@ async function loadGh() {
 let amGh = null; // repos your GitHub account can reach (gh), newest push first: [{repo, at, priv}] or {error}
 let amRel = [], relData = null, relAt = 0, relLoading = false, relErr = "", relArm = "", relArmT = 0;
 let amLoaded = false;
-let amRules = [], amCheck = {}, amAt = 0, amDel = null, amDelT = 0, amOpen = null, amPane = store.get("pc-am-pane") || "rules", amQ = null, amStatuses = null;
+let amRules = [], amCheck = {}, amAt = 0, amDel = null, amDelT = 0, amOpen = null, amPane = store.get("pc-am-pane") || "rules", amQ = null, amStatuses = null, amBad = false, amRelSet = false; // amBad: the file is there but couldn't be read; amRelSet: releases were set up
 async function loadAM() {
   if (!desktop?.fs) return; // the view can open before boot has the desktop API; renderAmJob loads it once it does
   amAt = Date.now();
-  const read = async () => { try { const o = JSON.parse(await desktop.fs.readFile(AMF(), "utf8")); amRules = o.rules || []; amRel = o.releases || []; } catch { amRules = []; } amLoaded = true; };
+  const read = async () => { try { const o = JSON.parse(await desktop.fs.readFile(AMF(), "utf8")); amRules = o.rules || []; amRel = o.releases || []; amRelSet = Array.isArray(o.releases); amBad = false; } catch { amBad = await desktop.fs.exists(AMF()); if (!amBad) amRules = []; } amLoaded = true; };
   await read(); renderAM();
   const r = await sh(`${q(BIN + "/automerge.py")} --check`, 120000);
   try { const o = JSON.parse(r.out); amCheck = o.error ? { error: o.error } : Object.fromEntries(o.map((x) => [x.id, x])); }
@@ -3118,7 +3233,7 @@ async function amMetaLoad(repo) {
     sh(`gh api ${q(`repos/${repo}/labels?per_page=100`)} --paginate --jq '.[].name'`, 60000), sh(`gh pr list -R ${q(repo)} --state all --limit 100 --json author --jq '.[].author.login'`, 60000)]);
   const def = d.out.trim(), rank = (x) => (x === def ? 0 : ["main", "master", "test", "staging", "prep", "develop"].includes(x) ? 1 : 2);
   amMeta[repo] = { at: Date.now(), def, branches: lines(b)?.sort((p, n) => rank(p) - rank(n) || p.localeCompare(n)), labels: lines(l), authors: lines(a), error: b.code !== 0 ? (b.err || "Couldn't read the branches").trim().slice(0, 160) : "" };
-  if (!amStatuses && CFG?.trello) { try { amStatuses = JSON.parse((await sh(`${q(BIN + "/card-flow.py")} --statuses`, 30000)).out); } catch { amStatuses = []; } }
+  if (!amStatuses?.length && CFG?.trello) { amStatuses = jarr((await sh(`${q(BIN + "/card-flow.py")} --statuses`, 30000)).out); }
   renderAM();
 }
 // whether a Keychain item exists (never reads its secret)
@@ -3214,10 +3329,10 @@ function renderAM() {
 }
 async function loadAmLog() {
   if (!$("am-log").firstChild) $("am-log").html = skel("When:tm|What happened");
-  const r = await sh(`${q(`${BIN}/notchdb.py`)} --log automerge 400 | grep -E 'merged|approved|deploy|failed|not merged' | tail -n 60`);
+  const r = await sh(`${q(`${BIN}/notchdb.py`)} --log automerge 400 | grep -E '^[0-9-]{10} [0-9:]+ [^{]' | grep -E 'merged|approved|deploy|failed|not merged' | tail -n 60`);
   const rows = r.out.trim().split("\n").filter(Boolean).reverse().map((l) => { const m = l.match(/^(\S+ \S+) (.*)$/) || [, "", l]; return { t: m[1], s: m[2] }; });
   $("am-log").html = !rows.length ? `<p class="msg">Nothing merged yet. Each merge, approval and deploy shows here.</p>`
-    : `<table class="t"><thead><tr><th>When</th><th>What happened</th></tr></thead><tbody>${rows.map((x) => `<tr><td class="tm">${esc(x.t.slice(5, 16))}</td><td style="white-space:normal">${/fail|not merged/.test(x.s) ? st("Failed", "bad") : /merged/.test(x.s) ? st("Merged", "ok") : /deploy/.test(x.s) ? st("Deploy", "run") : st("Approved")} ${esc(x.s)}</td></tr>`).join("")}</tbody></table>`;
+    : `<table class="t"><thead><tr><th>When</th><th>What happened</th></tr></thead><tbody>${rows.map((x) => `<tr><td class="tm">${esc(x.t.slice(5, 16))}</td><td style="white-space:normal;overflow-wrap:anywhere">${/fail|not merged/.test(x.s) ? st("Failed", "bad") : /merged/.test(x.s) ? st("Merged", "ok") : /deploy/.test(x.s) ? st("Deploy", "run") : st("Approved")} ${esc(x.s)}</td></tr>`).join("")}</tbody></table>`;
 }
 // ---- Releases (Enes's pick C, Dec 2026): one card per repo. One main button, Claude's (his ask, Dec 16, 2026); Open manually is the same PR written by hand ----
 const amAge = (at, err) => (err ? `<span class="err" title="${esc(err)}">Couldn't refresh</span>` : `<span class="dim">${ago(at)}</span>`);
@@ -3227,7 +3342,7 @@ async function loadRel() {
   let o; try { o = JSON.parse(r.out); } catch { o = { error: (r.err || r.out).trim().slice(0, 200) || "Couldn't read the releases" }; }
   relErr = o.error || ""; if (!relErr || !Array.isArray(relData)) relData = o; // a failed refresh keeps the list it had
   // the first load fills automerge.json from your repos' release PRs: keep the page's copy in step, or the next save drops them
-  if (Array.isArray(relData)) amRel = relData.map(({ repo, base, head, prefix }) => ({ repo, base, head, prefix }));
+  if (Array.isArray(relData)) amRelSet = true, amRel = relData.map(({ repo, base, head, prefix }) => ({ repo, base, head, prefix }));
   relLoading = false; renderRel();
 }
 const relCheck = { ok: '<span class="ok">✓</span>', failed: '<span class="err">✗</span>', pending: "●" };
@@ -3245,7 +3360,7 @@ function renderRel() {
     const notes = cl ? `<div class="relnotes"><b class="${cl.verdict === "block" ? "err" : cl.verdict === "ok" ? "ok" : "warn"}">Claude: ${cl.verdict === "ok" ? "nothing to raise" : cl.verdict === "block" ? "shouldn't ship as is" : `${cl.notes.length} note${cl.notes.length === 1 ? "" : "s"}`}</b> · ${ago(cl.at * 1000)}${cl.cut ? " · diff was cut short" : ""}
       ${cl.notes.map((n) => `<div class="ln"><span class="dot ${n.severity === "block" ? "bad" : n.severity === "warn" ? "warn" : ""}"></span><span class="t">${n.file ? `<span class="mono">${esc(n.file)}${n.line ? `:${n.line}` : ""}</span> ` : ""}${esc(n.note)}</span></div>`).join("")}</div>` : "";
     return `<div class="relc" data-relrepo="${esc(x.repo)}"><div class="relh"><div><b>${esc(name)} · ${esc(x.base)} ← ${esc(x.head)}</b>${o ? ` <a class="chip" data-relurl="${esc(o.url)}">#${o.n} open</a>` : ""}
-      <small>${o ? `${esc(o.title)} · ${x.prs.length} PRs · checks ${relCheck[o.checks] || "—"}${o.review === "APPROVED" ? " · approved" : ""}${o.mergeable === "CONFLICTING" ? ' · <span class="err">conflicts</span>' : ""}`
+      <small>${o ? `${esc(o.title)} · ${x.prs.length} PR${x.prs.length === 1 ? "" : "s"} · checks ${relCheck[o.checks] || "—"}${o.review === "APPROVED" ? " · approved" : ""}${o.mergeable === "CONFLICTING" ? ' · <span class="err">conflicts</span>' : ""}`
         : x.prs.length ? `${x.prs.length} PR${x.prs.length === 1 ? "" : "s"} waiting · next ${esc(x.prefix)}${esc(x.next[relBump[x.repo] || "patch"])}` : "Up to date: nothing to release"}</small>
       <small>${x.last ? `Last release ${esc(x.last.title)} · ${ago(Date.parse(x.last.at))}` : "No release yet"}</small></div>
       <button class="sm" data-rel="edit">Edit</button></div>
@@ -3444,8 +3559,10 @@ $("amv").addEventListener("click", async (e) => {
   }
 });
 async function saveAM(removedLast = false) {
-  if (!amRules.length && !removedLast) return say("Didn't save: the automations hadn't loaded", true);
-  const r = await sh(`mkdir -p ${q(AMF().replace(/\/[^/]+$/, ""))} && printf '%s\n' ${q(JSON.stringify({ rules: amRules, releases: amRel }, null, 1))} > ${q(AMF())}`);
+  if (!amRules.length && !removedLast) { say("Didn't save: the automations hadn't loaded", true); return false; }
+  if (amBad) { say("Didn't save: automerge.json can't be read. Fix or delete it, then Refresh", true); return false; }
+  // no releases key until they're set up: without it the script still looks for them by itself
+  const r = await putFile(AMF(), JSON.stringify({ rules: amRules, ...(amRelSet || amRel.length ? { releases: amRel } : {}) }, null, 1));
   if (r.code !== 0) { say("Couldn't save the automations", true); return false; }
   await amSync(); renderAM(); loadAM(); return true;
 }
@@ -3547,7 +3664,7 @@ async function amStep(step) {
     amQ.branches = [...new Set(all)].sort((p, n) => rank(p) - rank(n) || p.localeCompare(n)); amQ.guess = guess; amQ.base ||= guess;
     renderAM();
   }
-  if (step === "when" && !amStatuses) { try { amStatuses = JSON.parse((await sh(`${q(BIN + "/card-flow.py")} --statuses`, 30000)).out); } catch { amStatuses = []; } renderAM(); }
+  if (step === "when" && !amStatuses?.length) { amStatuses = jarr((await sh(`${q(BIN + "/card-flow.py")} --statuses`, 30000)).out); renderAM(); }
 }
 async function amFinish(on) {
   const x = amQ, id = `r${Date.now().toString(36)}`;
@@ -4253,7 +4370,7 @@ async function runCleanup(sel, permanent) {
   const r = await sh(`${q(CLEANER())} ${permanent ? "--delete" : "--apply"} ${ids.map(q).join(" ")}`, 600000);
   if (r.code !== 0) say(`Cleanup failed: ${(r.err || r.out).trim().slice(0, 140)}`, true);
   else say(permanent ? `Deleted ${ids.length} for good. Branch restore commands are in the log.` : `Moved ${ids.length} to the Trash. Branch restore commands are in the log.`);
-  unchecked.clear(); seen.clear(); cleanOpen = ""; qi = 0;
+  cleanOpen = ""; qi = 0; // what stayed keeps its tick, or lack of one
   await loadCleanup();
 }
 let purgeTimer;
@@ -4452,24 +4569,25 @@ $("sp-lib").addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key
 
 /* summary in the pill, tray, events, loops */
 function setSummary() {
-  const on = jobs.filter((j) => j.loaded).length, badJob = jobs.some((j) => j.loaded && jobBad(j));
+  const mine = jobs.filter(inJobs), on = mine.filter((j) => j.loaded).length, badJob = mine.some((j) => j.loaded && jobBad(j)); // only what the Jobs tab lists, so a failure can be dismissed there
   $("pdot").className = `dot ${badJob ? "bad" : on ? "ok" : ""}`;
-  $("sum").innerHTML = `${on}/${jobs.length} <span class="m">jobs</span>${devs.length ? ` · ${devs.length} <span class="m">dev</span>` : ""}`;
+  $("sum").innerHTML = `${on}/${mine.length} <span class="m">jobs</span>${devs.length ? ` · ${devs.length} <span class="m">dev</span>` : ""}`;
   renderPill();
 }
 let trayKey = "";
 async function setTray() {
-  const on = jobs.filter((j) => j.loaded).length;
-  const key = JSON.stringify([on, jobs.map((j) => j.label + j.loaded), devs.map((d) => d.pid), awake.length, pillCfg, mode]);
+  const mine = jobs.filter(inJobs), on = mine.filter((j) => j.loaded).length;
+  const key = JSON.stringify([on, mine.map((j) => j.label + j.loaded), devs.map((d) => d.pid), awake.length, pillCfg, mode, dnd()]);
   if (key === trayKey) return;
   if ((await desktop.permissions.state("menu-bar")) !== "granted") return;
   trayKey = key;
   await desktop.tray.set({
-    icon: CAT()[0].icon, frames: calm() ? [] : CAT(), title: "", toolTip: `Dev Notch: ${on} of ${jobs.length} poll jobs on, ${devs.length} dev servers${awake.length ? ", keeping awake" : ""}`,
+    icon: CAT()[0].icon, frames: calm() ? [] : CAT(), title: "", toolTip: `Dev Notch: ${on} of ${mine.length} jobs on, ${devs.length} dev servers${awake.length ? ", keeping awake" : ""}`,
     menu: [
       { label: "Keep awake", type: "checkbox", checked: awake.length > 0, click: toggleAwake },
+      dnd() ? { label: dndText(dnd()), type: "checkbox", checked: true, click: dndOff } : { label: "Do Not Disturb", submenu: dndTimes().map(([k, t]) => ({ label: t, click: () => dndOn(k) })) },
       { type: "separator" },
-      ...jobs.map((j) => ({ label: `${j.loaded ? "Stop" : "Start"} ${j.label.slice(PREFIX.length)}`, click: () => jobAct(j, j.loaded ? "stop" : "start") })),
+      ...mine.map((j) => ({ label: `${j.loaded ? "Stop" : "Start"} ${jobTitle(j)}`, click: () => jobAct(j, j.loaded ? "stop" : "start") })),
       ...(devs.length ? [{ type: "separator" }, ...devs.map((d) => ({ label: `Stop ${d.name} :${d.port}`, click: () => devAct(d, "stop") }))] : []),
       { type: "separator" },
       { label: "Notch bar", submenu: Object.entries(PILL_ITEMS).map(([k, label]) => ({ label, type: "checkbox", checked: pillOn(k), click: () => pillToggle(k) })) },
@@ -4490,14 +4608,15 @@ function jobEdit(j, el) {
   jobRedraw(); return true;
 }
 async function jobSave(j) {
-  const base = jobBase(j), d = draft.v;
-  if (JSON.stringify(d.sched) !== JSON.stringify(base.sched)) await setSchedule(j, d.sched.interval ? { interval: d.sched.interval } : d.sched.times.length ? { times: d.sched.times } : { login: true });
+  const base = jobBase(j), d = draft.v, ok = []; // a part that failed has said so, and keeps the draft
+  if (JSON.stringify(d.sched) !== JSON.stringify(base.sched)) ok.push(await setSchedule(j, d.sched.interval ? { interval: d.sched.interval } : d.sched.times.length ? { times: d.sched.times } : { login: true }));
   if (d.icon !== base.icon) await setJobIcon(j, d.icon);
-  if (d.notify !== base.notify && CFG) { CFG.notify = { ...(CFG.notify || {}), [noteKey(j)]: d.notify }; await saveConfig(); }
-  if ((d.retry !== base.retry || d.warn !== base.warn) && CFG) { CFG.job_opts = { ...(CFG.job_opts || {}), [jobName(j)]: { retry: d.retry, warn: d.warn } }; await saveConfig(); }
-  if (d.weekly !== base.weekly) await setWeekly(j, d.weekly);
-  if (j.task && ["repo", "mode", "model", "prompt"].some((k) => d[k] !== base[k])) { await saveTask(j, d); jobPrompt[j.label] = d.prompt; }
-  if (j.sc && (d.cmd !== base.cmd || d.repo !== base.repo)) await saveScript(j, d);
+  if (d.notify !== base.notify && CFG) { CFG.notify = { ...(CFG.notify || {}), [noteKey(j)]: d.notify }; ok.push(!(await saveConfig()).code); }
+  if ((d.retry !== base.retry || d.warn !== base.warn) && CFG) { CFG.job_opts = { ...(CFG.job_opts || {}), [jobName(j)]: { retry: d.retry, warn: d.warn } }; ok.push(!(await saveConfig()).code); }
+  if (d.weekly !== base.weekly) ok.push(await setWeekly(j, d.weekly));
+  if (j.task && ["repo", "mode", "model", "prompt"].some((k) => d[k] !== base[k])) { const t = await saveTask(j, d); ok.push(t); if (t) jobPrompt[j.label] = d.prompt; }
+  if (j.sc && (d.cmd !== base.cmd || d.repo !== base.repo)) ok.push(await saveScript(j, d));
+  if (ok.includes(false)) return renderJobs();
   draft = null; say(`${jobName(j).replace(/^claude-/, "")} saved`); renderJobs();
 }
 function onJobChange(e) {
@@ -4512,7 +4631,7 @@ async function setWeekly(job, on) {
   const reload = job.loaded ? ` && { launchctl bootout gui/${uid}/${q(job.label)}; launchctl bootstrap gui/${uid} ${q(job.path)}; }` : "";
   const r = await sh(`plutil -replace ProgramArguments -json ${q(JSON.stringify(args))} ${q(job.path)}${reload}`);
   say(r.code !== 0 ? `Couldn't change it: ${(r.err || r.out).trim().slice(0, 140)}` : on ? "Claude review runs weekly with the daily scan" : "Weekly Claude review off: scans stay free", r.code !== 0);
-  setTimeout(fast, 500);
+  setTimeout(fast, 500); return !r.code;
 }
 async function reviewNow(b) {
   say("Claude review running: it takes a few minutes");
@@ -4534,6 +4653,7 @@ function onJobClick(e) {
   if (a === "smode" || a === "sadd" || a === "sdel") return jobEdit(j, b);
   if (a === "toggle") { const on = !j.loaded; optimistic(`job:${j.label}`, () => { j.loaded = on; }, () => jobAct(j, on ? "start" : "stop"), () => { j.loaded = !on; }, renderJobs); }
   else if (a === "phour" || a === "pday") busyBtn(b, () => pauseJobs([j], a === "phour" ? "hour" : "day"));
+  else if (a === "dismiss") jobDismiss([j]);
   else if (a === "resume") busyBtn(b, () => resumeJobs([j]));
   else if (a === "run" || a === "deploy" || a === "kill") busyBtn(b, () => jobAct(j, a));
   else if (a === "runterm") busyBtn(b, () => termOpen({ cmd: j.args.map(q).join(" "), cwd: home, title: `Run now · ${jobName(j)}`, from: "jobs" }));
@@ -4572,6 +4692,8 @@ $("ipqr").onclick = () => { const d = devs.find((x) => x.port); if (ip) showQr(`
 // jobs and dev servers every 60s (for the bar and the menu bar item). Dev Notch stops all of it while the screen sleeps or is locked.
 let fullAt = 0, slowAt = 0, quietAt = 0, asleep = false;
 const idle = () => mode === "notch" && !isOpen;
+// Dev Notch moved the notch to another screen: measure it again
+window.pcScreens = () => { frame = null; PILL.height = 34; for (const k of ["--nw", "--ph"]) document.documentElement.style.removeProperty(k); place(isOpen ? FULL : PILL).catch(console.error); };
 window.pcAsleep = (v) => { asleep = v; if (!v) { fullAt = slowAt = 0; fast(); slow(); } };
 async function fast() {
   if (busy || asleep) return; busy = true;
@@ -4772,7 +4894,7 @@ const tok = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.r
 /* Usage (Enes's pick A, Dec 2026): every Claude call Dev Notch makes, from notchdb.py (SQLite, dev-notch.db).
    Sessions you start yourself are in Claude > Usage. Cost is Claude's own total_cost_usd. */
 const US_SRC = { "card-task": ["Card tasks", "#d77757"], "release-review": ["Release reviews", "#3fb950"], assistant: ["Slack assistant", "#e5b84b"], "sentry-fix": ["Sentry fixes", "#6fa8dc"], "card-fix": ["Fix rounds", "#8d7fe0"],
-  "card-review": ["PR review fixes", "#7fbf7f"], "card-flow": ["Card one-shots", "#c9a27e"], "sentry-rank": ["Sentry ranking", "#9b8fd6"], "cleanup-review": ["Cleanup review", "#8a8780"], "skills-review": ["Skills review", "#6b6a65"], scheduled: ["Scheduled prompts", "#5fb3b3"] };
+  "card-review": ["PR review fixes", "#7fbf7f"], "card-flow": ["Card one-shots", "#c9a27e"], "sentry-rank": ["Sentry ranking", "#9b8fd6"], "cleanup-review": ["Cleanup review", "#8a8780"], "skills-review": ["Skills review", "#6b6a65"], scheduled: ["Scheduled prompts", "#5fb3b3"], "release-pr": ["Release PRs", "#57ab5a"], "calendar-brief": ["Daily brief", "#a8c7fa"] };
 const usName = (k) => (k === "assistant" && CFG.slack?.nick) || US_SRC[k]?.[0] || k, usCol = (k) => US_SRC[k]?.[1] || "#555";
 const usd = (n) => `$${(+n || 0) < 100 ? (+n || 0).toFixed(2) : Math.round(+n)}`;
 const usTok = (x) => (x.input || 0) + (x.output || 0) + (x.cache_read || 0) + (x.cache_write || 0);
@@ -4921,8 +5043,9 @@ async function loadTodos() {
   if (d.error) tdErr = d.error; else { tdErr = ""; tdData = d; }
   renderTodos();
 }
+let tdBad = false; // todo-rules.json is there but couldn't be read: never saved over
 async function loadTdAuto() {
-  const rd = async (n, dflt) => { try { return JSON.parse(await desktop.fs.readFile(TD_FILE(n), "utf8")); } catch { return dflt; } };
+  const rd = async (n, dflt) => { try { const o = JSON.parse(await desktop.fs.readFile(TD_FILE(n), "utf8")); tdBad = false; return o; } catch { tdBad = await desktop.fs.exists(TD_FILE(n)); return tdBad ? tdRules : dflt; } };
   [tdRules, tdState] = await Promise.all([rd("todo-rules.json", { rules: [] }), DB("--records todo-rules 100").then((r) => { try { return { log: JSON.parse(r.out) }; } catch { return {}; } })]);
   if (!Array.isArray(tdRules.rules)) tdRules = { rules: [] };
   renderTodos();
@@ -4933,7 +5056,7 @@ function showTdPane(k) {
   for (const p of document.querySelectorAll("[data-tpp]")) p.hidden = p.dataset.tpp !== (["auto", "muho", "perm", "act"].includes(k) ? k : "list");
   if (k === "auto") loadTdAuto();
   if (["muho", "perm", "act"].includes(k)) mbLoad().catch(console.error);
-  if (Date.now() - tdAt > 30000) loadTodos(); else renderTodos();
+  renderTodos(); if (Date.now() - tdAt > 30000) loadTodos(); // what it has first: Slack takes seconds
   requestAnimationFrame(fitH);
 }
 const tdEnd = () => new Date().setHours(23, 59, 59, 999) / 1000;
@@ -4965,7 +5088,7 @@ function renderTodos() {
   const saved = tdPane === "saved", f = flt("todo"), n = (g) => live.filter((t) => tdGroup(t) === g).length;
   $("td-sum").html = tdData ? `<span><b>${live.length}</b> open · <b>${n("over")}</b> overdue · <b>${n("today")}</b> due today · <b>${live.filter((t) => t.source === "message").length}</b> saved messages</span><span class="sp"></span><span>${ago(tdData.at * 1000)}</span><button class="sm" data-td="refresh">Refresh</button>` : "";
   fbar("td-bar", "todo", `${fq("todo")}${fchk("todo", "done", "Show done")}`, tdData ? undefined : 0); // signed out: nothing to filter
-  $("td-add").hidden = saved;
+  $("td-add").hidden = saved || !tdData; // nothing can be added before Slack answers
   const list = sorted("todo", all.filter((t) => (t.source === "message") === saved && (f.done || t.status !== "completed") && found("todo", t.title)),
     { t: (t) => t.title.toLowerCase(), due: (t) => t.due || Infinity, at: (t) => t.created });
   $("td-list").html = !tdData ? (msg ? "" : skel(`c|${saved ? "Message" : "To-do"}|Status|Due:tm|${saved ? "Saved" : "Added"}:tm`)) : list.length
@@ -4998,7 +5121,8 @@ const TD_DO = { notify: "Notify me", card: "Make a Trello card", claude: "Open a
 const tdWhen = (w) => [w.source === "message" ? "a message is saved" : w.source === "manual" ? "I add a to-do" : "a to-do comes in", w.link === "pr" ? "with a GitHub PR link" : w.link === "card" ? "naming a Trello card" : "", w.text ? `containing “${w.text}”` : "", w.overdue ? "and it's overdue" : ""].filter(Boolean).join(" ");
 async function saveTdRules() {
   const f = TD_FILE("todo-rules.json");
-  const r = await sh(`mkdir -p ${q(f.replace(/\/[^/]+$/, ""))} && printf %s ${q(JSON.stringify(tdRules, null, 1))} > ${q(f)}`);
+  if (tdBad) { say("Didn't save: todo-rules.json can't be read. Fix or delete it, then Refresh", true); return false; }
+  const r = await putFile(f, JSON.stringify(tdRules, null, 1));
   if (r.code !== 0) { say("Couldn't save the automations", true); return false; }
   const j = jobs.find((x) => x.label === `${PREFIX}todo-rules`), want = tdRules.rules.some((x) => x.on);
   if (j && want !== j.loaded) await jobAct(j, want ? "start" : "stop");
@@ -5016,7 +5140,7 @@ function renderTdAuto() {
       + ftick(`data-tr="overdue" aria-label="Only once it's overdue"`, w.overdue, "Only once it's overdue"))}
     ${fsec("Then", frow("Do", "", sel(d, "do", d.do, Object.entries(TD_DO)))
       + (d.do === "claude" ? frow("Repo", "The session waits in the Claude app with the prompt filled in; it starts when you press Return.", `<select class="sin" data-tr="repo" data-td-rrepo data-own aria-label="Repo"></select>`) : "")
-      + (d.do === "card" ? frow("Trello list", "Where the card goes", `<span class="cb"><input class="sin" data-tr="list" data-cb="tl:" value="${esc(d.list || "Sprint")}" aria-label="Trello list" spellcheck="false" autocomplete="off" role="combobox" aria-expanded="false"><ul class="cbl" role="listbox" hidden data-own data-keepa="hidden"></ul></span>`, listErr) : ""))}
+      + (d.do === "card" ? frow("Trello list", "Where the card goes", `<span class="cb"><input class="sin" data-tr="list" data-cb="tl:" value="${esc(d.list || CFG?.trello?.lists?.[0] || "")}" aria-label="Trello list" spellcheck="false" autocomplete="off" role="combobox" aria-expanded="false"><ul class="cbl" role="listbox" hidden data-own data-keepa="hidden"></ul></span>`, listErr) : ""))}
     <div class="jbtns"><span class="meta">Acts once per to-do added after it's switched on.</span><span style="flex:1"></span><button class="sm rm" data-td="rdel">${tdArm === r.id ? "Remove it?" : "Remove automation"}</button></div>
     ${saveBar(dDirty(key, r), listErr ? 1 : 0, "data-tdd")}`; };
   const row = (r) => { const open = tdOpen === r.id;
@@ -5076,7 +5200,7 @@ $("todo").addEventListener("click", async (e) => {
     if (tdArm !== t.id) return tdArmIt(t.id);
     tdArm = "";
     return busyBtn(b, async () => {
-      const spec = { name: t.title.slice(0, 200) || "Slack to-do", desc: `From my Slack to-dos.${https(t.link) ? `\n\n${t.link}` : ""}`, list: "Sprint", ...(https(t.link) ? { url: t.link, url_name: "Slack message" } : {}) };
+      const spec = { name: t.title.slice(0, 200) || "Slack to-do", desc: `From my Slack to-dos.${https(t.link) ? `\n\n${t.link}` : ""}`, ...(https(t.link) ? { url: t.link, url_name: "Slack message" } : {}) };
       const d = tdJ(await sh(`printf %s ${q(JSON.stringify(spec))} | ${q(CF())} --new-card`, 60000));
       if (d.error) return say(`Trello: ${d.error}`, true);
       say("Card made in Sprint"); if (https(d.url)) sh(`open ${q(d.url)}`); renderTodos();
@@ -5109,9 +5233,9 @@ let mbNotes = {}, mbMemDraft = null, mbAbout = [];  // mbAbout: the built-in lin
 // User permissions (Enes's pick C, Dec 2026, design/permissions-options.html): permission first, then its members, like Discord's
 // Roles > Manage Members. A person may hold several; slack.muhobot.perms is {ask, task, start, approve: [Slack user IDs]}.
 const MB_PERMS = [["ask", "Ask", "Answers questions about your repos, read-only."],
-  ["task", "Request tasks", "A request for work waits until you or an approver write \"onay\" in its thread."],
+  ["task", "Request tasks", "A request for work waits until you or an approver write \"approve\" (or \"onay\") in its thread."],
   ["start", "Start tasks", "Their requests start at once: a Trello card and a Claude task with Automate on."],
-  ["approve", "Approve requests", "May write \"onay\" or \"iptal\" on someone else's waiting request."],
+  ["approve", "Approve requests", "May write \"approve\" or \"reject\" (or \"onay\", \"iptal\") on someone else's waiting request."],
   ["memory", "Memory", "May ask it to remember things. How to address them is kept at once, for them only; anything else waits for your OK."]];
 let mbPerm = "ask", mbAdd = null; // mbAdd: the Set of people picked while adding, or null
 // the older one-role-each config (roles, and before that allow) reads as permissions until the first change writes perms
@@ -5156,7 +5280,7 @@ function mbPermRender() {
   const left = MB_PERMS.map(([k, t, d]) => { const r = [...mbReach(k).keys()];
     return `<div class="mbrole${k === mbPerm ? " on" : ""}" data-mb-perm="${k}" role="button" tabindex="0" aria-pressed="${k === mbPerm}"><b>${t}<span>${r.length}</span></b><small>${d}</small>${mbStack(r, k, t)}</div>`; }).join("");
   let right;
-  if (!Array.isArray(mbPeople)) right = mbPeople?.error ? `<p class="err">Couldn't read Slack's people: ${esc(mbPeople.error)}</p>` : skel("perm");
+  if (!Array.isArray(mbPeople)) right = /^(signed-out|no-app)$/.test(mbPeople?.error) ? `<p class="meta">Sign in to Slack to pick who gets this.</p>` : mbPeople?.error ? `<p class="err">Couldn't read Slack's people: ${esc(mbPeople.error)}</p>` : skel("perm");
   else if (mbAdd) {
     const qq = ($("mb-addq")?.value || "").trim().toLowerCase(), fit = (x) => !ids.includes(x.id) && (!qq || `${x.name} ${x.title}`.toLowerCase().includes(qq));
     const opt = (x) => `<label data-key="${esc(x.id)}"><input type="checkbox" data-mb-pick="${esc(x.id)}" ${mbAdd.has(x.id) ? "checked" : ""}>${mbAv(x.id)}<span>${esc(x.name)}<small>${sub(x)}</small></span></label>`;
@@ -5552,7 +5676,7 @@ function renderCards() {
     : `<table class="t"><thead><tr>${th("cards", "card", "Card")}${th("cards", "st", "Status")}${th("cards", "repo", "Repo")}<th>Fix round</th><th>Automate</th></tr></thead>${grouped("cards", list, ({ c, s }) => cfStage(s, c), CF_STAGES, 5, ({ k, c, s }) => {
       const open = cfOpen === k;
       return `<tr class="cr r${open ? " on" : ""}" data-k="${esc(k)}" aria-expanded="${open}"><td class="x">${esc(c.title)}<small>${esc(c.branch)}</small></td>
-        <td>${s ? st(s, cfTone(s)) : "—"}${c.stopped && s !== "Approved" ? `<small class="blk">Stopped</small>` : ""}${cfWaiting(c) ? `<small class="blk">Waiting on Slack</small>` : ""}${c.deploy?.merged ? `<small class="blk">${esc(cfGone(c))}</small>` : ""}</td><td class="dim">${esc(c.repo.split("/").pop())}</td><td>${cfRoundWord(c)}</td>
+        <td>${s ? st(s, cfTone(s)) : "—"}${c.stopped && s !== "Approved" ? `<small class="blk">Stopped</small>` : ""}${cfWaiting(c) ? `<small class="blk">Waiting on Slack</small>` : ""}${c.deploy?.merged ? `<small class="blk" title="${esc(cfGone(c))}">${esc(cfGone(c))}</small>` : ""}</td><td class="dim">${esc(c.repo.split("/").pop())}</td><td>${cfRoundWord(c)}</td>
         <td><button class="sw" role="switch" aria-checked="${!!c.automate}" data-cf="auto" aria-label="Automate #${esc(k)}" ${c.done ? "disabled" : ""}></button></td></tr>
         ${open ? `<tr class="dx" data-k="${esc(k)}"><td colspan="5">${(() => { const base = cfBase(c), d = dCur(`card:${k}`, base); return `
           ${fsec("Card", `<dl class="dl"><dt>Branch</dt><dd>${esc(c.branch)}${cfPreview(k, c)}</dd><dt>Worktree</dt><dd>${esc(c.worktree.replace(home, "~"))}</dd>${cfTask(c)}${cfAsks(c)}${cfAutofix(c)}${cfRound(c)}</dl>`, "fpad")}
@@ -6193,10 +6317,10 @@ function renderCal() {
     $("cal-strip").html = `<span>${d.error === "signed-out" ? "Google signed Dev Notch out of your calendar." : `Couldn't read Google Calendar: ${esc(d.error)}`}</span><span class="sp"></span><button class="sm go" data-cal="settings">Open Settings</button>`;
     $("cal-brief").html = ""; $("cal-list").html = ""; return;
   }
-  const now = Date.now() / 1000, t0 = new Date().setHours(0, 0, 0, 0) / 1000, day = 86400;
-  const [a, b] = { today: [t0, t0 + day], tomorrow: [t0 + day, t0 + 2 * day], week: [t0, t0 + 7 * day] }[calRange];
+  const now = Date.now() / 1000, dayAt = (n) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n); return d / 1000; }; // not 86400 s apart when the clocks change
+  const [a, b] = { today: [dayAt(0), dayAt(1)], tomorrow: [dayAt(1), dayAt(2)], week: [dayAt(0), dayAt(7)] }[calRange];
   const evs = (d.events || []).filter((e) => !e.canceled && e.start < b && e.end > a).sort((x, y) => x.start - y.start || y.allDay - x.allDay);
-  const next = calNext(), left = (d.events || []).filter((e) => calMeeting(e) && e.end > now && e.start < t0 + day);
+  const next = calNext(), left = (d.events || []).filter((e) => calMeeting(e) && e.end > now && e.start < dayAt(1));
   const mins = left.reduce((s, e) => s + (e.end - Math.max(e.start, now)), 0) / 60;
   $("cal-strip").html = `<div class="cltabs" role="tablist" aria-label="Range">${CAL_RANGES.map(([k, t]) => `<button class="chip" role="tab" data-cal="range" data-r="${k}" aria-selected="${calRange === k}">${t}</button>`).join("")}</div>
     <span>${next ? `Next: <b>${esc(next.title)}</b> ${next.start <= now ? "now" : `in <b>${calIn(next.start - now)}</b>`}` : "No more meetings today"}${left.length ? ` · ${left.length} left today, ${Math.floor(mins / 60)}h ${Math.round(mins % 60)}m` : ""}</span>
@@ -6304,7 +6428,7 @@ function renderSeoSet() {
       + frow("Max pages", "How many pages New audit crawls.", inp("max_pages", "Max pages", "50", 'inputmode="numeric"'), m("max_pages"))
       + frow("Exclude paths", "One per line, up to 20, matched like robots.txt Disallow: <code>/blog/</code>, <code>/*?sort=</code>.", `<textarea class="sin" data-sef="exclude" rows="3" spellcheck="false" aria-label="Exclude paths">${esc(v.exclude)}</textarea>`, m("exclude")))
     + fsec("Fixes", frow("Repo", "The site's repo: each fix makes its card's branch here and opens the PR into its base branch.", `<select class="sin" data-sef="repo" aria-label="Repo">${opts([["", "Pick a repo"], ...seSet.repos.map((x) => [x, x.split("/").pop()])], v.repo)}</select>`)
-      + frow("Trello list", "Where each issue's card goes. Needs Trello signed in.", inp("list", "Trello list", "Sprint"))
+      + frow("Trello list", "Where each issue's card goes. Needs Trello signed in.", inp("list", "Trello list", CFG?.trello?.lists?.[0] || "First list"))
       + frow("Labels", "Comma separated; ones the board doesn't have are left off.", inp("labels", "Labels", "SEO")))
     + `<div id="se-sb">${saveBar(dDirty(SE_SET, base), Object.keys(e).length, "data-seset")}</div>`;
 }
@@ -6341,7 +6465,7 @@ $("set-seo").addEventListener("click", (e) => {
 
 /* settings */
 // Open at login: RunAtLoad in Dev Notch's own launchd plist (only Dev Notch has one; the artifact app has no login item here)
-const NOTCH_PLIST = () => `${home}/Library/LaunchAgents/${PREFIX}notch.plist`;
+const NOTCH_PLIST = () => `${home}/Library/LaunchAgents/${desktop.label || `${PREFIX}notch`}.plist`;
 let setTab = store.get("pc-set-tab") || "general";
 if (!document.querySelector(`[data-sp="${setTab}"]`)) setTab = "general";
 let unArm = "", unArmT = 0, tabBusy = null; // tabBusy {k, on, pct}: an install or uninstall running, shown as a bar with its percentage
@@ -6400,7 +6524,7 @@ function renderAccount() {
   const g = acct?.gh && !acct.gh.error ? acct.gh : null;
   $("acct-side").html = `${acAv(g, "s")}<span>${esc(g ? g.name || g.login : "Account")}<small>${g ? "GitHub account" : "Not signed in"}</small></span>`;
   if (!acct) return;
-  const row = (ico, bg, name, ok, who, btn) => `<div class="frow" style="flex-wrap:nowrap"><span class="acico" style="background:${bg}">${ico}</span><div class="fl"><b>${name}</b></div><span class="acst"><i class="${ok ? "" : "w"}"></i>${esc(ok ? who : "Not signed in")}</span>${btn}</div>`;
+  const row = (ico, bg, name, ok, who, btn) => `<div class="frow" style="flex-wrap:nowrap"><span class="acico" style="background:${bg}">${ico}</span><div class="fl"><b>${name}</b></div><span class="acst" title="${esc(ok ? who : "")}"><i class="${ok ? "" : "w"}"></i>${esc(ok ? who : "Not signed in")}</span>${btn}</div>`;
   const open = (k, ok) => `<button class="sm${ok ? "" : " go"}" data-acct-open="${k}">${ok ? "Open" : "Sign in…"}</button>`;
   const prof = g ? `<div class="acprof">${acAv(g, "l")}<div><b>${esc(g.name || g.login)}</b><small>@${esc(g.login)} · signed in with gh</small><span class="acbtns"><button class="sm" data-acct="switch">Switch account…</button><button class="sm" data-acct="check" ${acctBusy ? "disabled" : ""}>Check again</button></span></div></div>`
     : `<div class="acprof">${acAv(null, "l")}<div><b>Not signed in</b><small>${esc(acct.gh?.error || "")}</small><span class="acbtns"><button class="sm go" data-acct="login">Sign in with GitHub…</button><button class="sm" data-acct="check">Check again</button></span></div></div>`;
@@ -6422,6 +6546,7 @@ function showSetTab(k) {
   setTab = k; store.set("pc-set-tab", k); subTab();
   for (const b of document.querySelectorAll("[data-st]")) b.setAttribute("aria-selected", b.dataset.st === k), b.setAttribute("aria-pressed", b.dataset.st === k);
   for (const p of document.querySelectorAll("[data-sp]")) p.hidden = p.dataset.sp !== k;
+  fitBars(); // a hidden preview has no width to fit
 }
 document.querySelector(".settabs").addEventListener("click", (e) => { const b = e.target.closest("[data-st]"); if (b) { showSetTab(b.dataset.st); requestAnimationFrame(fitH); } });
 document.querySelector("#settings").addEventListener("click", (e) => { if (e.target.closest("[data-set-vc=login]")) terminal(home, "vercel login", "Sign in to Vercel"); });
@@ -6462,7 +6587,16 @@ function renderEd(name) {
     el.html = `<div class="pbar"><div class="pz" data-z="left">${z.left.map((k, i) => chip(k, "left", i)).join("")}</div><div class="pcam" aria-hidden="true"></div><div class="pz" data-z="right">${z.right.map((k, i) => chip(k, "right", i)).join("")}</div></div>
     <div class="meta poffh">Hidden</div><div class="pz poff" data-z="off">${z.off.map((k, i) => chip(k, "off", i)).join("") || `<span class="meta">Nothing hidden. Drag an item here to hide it.</span>`}</div>`;
   }
+  fitBars();
 }
+// a preview wider than its card shrinks to fit; while editing it scrolls instead, since a lifted chip's fixed position ignores zoom
+function fitBars() {
+  for (const b of document.querySelectorAll(".pedit .pbar")) {
+    b.style.zoom = "";
+    if (b.clientWidth && b.scrollWidth > b.clientWidth && !b.closest(".editing")) b.style.zoom = Math.floor(100 * b.clientWidth / b.scrollWidth - 1) / 100;
+  }
+}
+addEventListener("resize", fitBars);
 // drag with pointer events (the notch panel doesn't run HTML drag and drop reliably); a ghost follows the pointer and a gap shows where it lands
 let pdrag = null;
 function edDropAt(el, x, y) {
@@ -6581,8 +6715,8 @@ async function loadTrello() {
     <form class="sline" id="tr-keyf"><input id="tr-key" class="sin" spellcheck="false" autocomplete="off" placeholder="API key" aria-label="Trello API key"><button class="sm">Save key</button></form></div>`);
   if (d.error === "no-credentials") return ($("tr-body").html = `<div class="srow"><div><div class="name">Account</div><div class="meta">Opens Trello in your browser; press Allow there.</div></div><button class="sm go" data-tr="login">Sign in with Trello</button></div>`);
   if (d.error) return ($("tr-body").html = `<div class="srow"><p class="err">Couldn't reach Trello: ${esc(d.error)}</p></div>`);
-  if (!trBoards) { const b = await sh(`${q(CF())} --boards`, 30000); try { trBoards = JSON.parse(b.out); } catch { trBoards = []; } }
-  if (t.board && !trLists) { const l = await sh(`${q(CF())} --lists ${q(t.board)}`, 30000); try { trLists = JSON.parse(l.out); } catch { trLists = []; } }
+  if (!trBoards?.length) trBoards = jarr((await sh(`${q(CF())} --boards`, 30000)).out);
+  if (t.board && !trLists?.length) trLists = jarr((await sh(`${q(CF())} --lists ${q(t.board)}`, 30000)).out);
   const on = t.lists || ["Sprint", "In Progress", "Review"];
   $("tr-body").html = `<div class="srow"><div><div class="name">Account</div><div class="meta">Signed in as ${esc(d.name)}. The token stays in your Keychain.</div></div><button class="sm" data-tr="logout">Sign out</button></div>
     <div class="srow"><div><div class="name">Board</div><div class="meta">Where your cards live.</div></div><select id="tr-board" class="fsel" aria-label="Trello board"><option value="">Pick a board</option>${trBoards.map((b) => `<option value="${esc(b.short)}" ${b.short === t.board ? "selected" : ""}>${esc(b.name)}</option>`).join("")}</select></div>
@@ -6631,7 +6765,8 @@ $("set-save").onclick = () => desktop?.fs && busyBtn($("set-save"), async () => 
 });
 $("set-login").onclick = () => desktop?.fs && busyBtn($("set-login"), async () => {
   const on = $("set-login").getAttribute("aria-checked") !== "true";
-  const r = await sh(`plutil -replace RunAtLoad -bool ${on} ${q(NOTCH_PLIST())}`);
+  const P = q(NOTCH_PLIST()); // KeepAlive's SuccessfulExit makes launchd start it at login whatever RunAtLoad says
+  const r = await sh(`plutil -replace RunAtLoad -bool ${on} ${P} && ${on ? `plutil -replace KeepAlive -json '{"SuccessfulExit":false}' ${P}` : `{ plutil -remove KeepAlive ${P} 2>/dev/null; true; }`}`);
   say(r.code !== 0 ? `Couldn't change it: ${(r.err || r.out).trim().slice(0, 120)}` : on ? "Dev Notch opens at login" : "Dev Notch won't open at login", r.code !== 0);
   await loadSettings();
 });
@@ -6644,7 +6779,15 @@ for (const z of ["hl", "hr"]) $(z).addEventListener("click", (e) => { const h = 
 async function env() {
   home = (await desktop.childProcess.exec('printf %s "$HOME"')).stdout;
   const nvm = (await desktop.childProcess.exec(`ls -d ${q(home)}/.nvm/versions/node/*/bin 2>/dev/null | tail -1`)).stdout.trim();
-  PRE = `export PATH=${q(`/opt/homebrew/bin:${nvm ? nvm + ":" : ""}/usr/local/bin:/usr/sbin:/usr/bin:/bin:/sbin`)}; `;
+  // NODE_USE_SYSTEM_CA: behind Cloudflare WARP the Vercel CLI (node) fails every call unless it trusts the keychain's certificates
+  PRE = `export NODE_USE_SYSTEM_CA=1 PATH=${q(`/opt/homebrew/bin:${nvm ? nvm + ":" : ""}/usr/local/bin:/usr/sbin:/usr/bin:/bin:/sbin`)}; `;
+  // gh or vercel somewhere else (volta, fnm, asdf, ~/.npm-global…): ask the login shell for its PATH, only then, since it's slow
+  if ((await sh("command -v gh >/dev/null && command -v vercel >/dev/null")).code) {
+    const p = (await desktop.childProcess.exec(`"\${SHELL:-/bin/zsh}" -lic 'printf "\\n@PATH@%s\\n" "$PATH"' 2>/dev/null </dev/null`, { timeout: 6000 }).catch(() => null))?.stdout?.match(/@PATH@(.+)/)?.[1];
+    if (p) PRE = `export NODE_USE_SYSTEM_CA=1 PATH=${q(`${PRE.match(/'(.*)'/)[1]}:${p}`)}; `;
+    const gh = (await sh("command -v gh")).out.trim().replace(/\/[^/]+$/, "");
+    if (gh && !["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin"].includes(gh)) GH_DIR = gh;
+  }
   uid = (await sh("id -u")).out.trim();
 }
 // the Cleanup window: the same page opened with #cleanup, showing only Cleanup; the notch, tray and jobs stay with the main page
@@ -6664,7 +6807,13 @@ async function start() {
     while (!(await toolsReady())) await new Promise((r) => setTimeout(r, 5000));
     $("jobs").innerHTML = skel("Job|Timeline|a");
   }
-  await loadConfig(); await ensureBuiltinJobs().catch(console.error);
+  while ((await loadConfig()) === false) {
+    if (mode === "notch") expand();
+    gate("Dev Notch can't read its settings (config.json): fix the file, or delete it to start over. It goes on by itself.", "Show in Finder", () => desktop.shell.showItemInFolder(CONFIG()));
+    await new Promise((r) => setTimeout(r, 5000));
+    $("jobs").innerHTML = skel("Job|Timeline|a");
+  }
+  await ensureBuiltinJobs().catch(console.error);
   await loadIp(); await loadJobIcons(); await fast(); showView(view); slow();
   if (CFG.setup && mode === "notch") expand(); // a first launch opens on the setup screen
   setInterval(fast, 5000); setInterval(slow, 60000);

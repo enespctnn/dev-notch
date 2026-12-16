@@ -8,6 +8,7 @@ set -e
 HERE="${0:A:h}"; ROOT="${HERE:h}" # resolved before the cd, since $0 may be relative
 cd "$HERE"
 [[ -f local.env ]] && source local.env # this Mac's own launchd label, kept out of the repo
+xml() { local s="${1//&/&amp;}"; print -r -- "${s//</&lt;}"; } # a folder may have & or < in its name
 RELEASE=0; [[ "$1" == "--release" ]] && RELEASE=1
 VERSION=$(cat "$ROOT/VERSION" 2>/dev/null || echo 1.0)
 if (( RELEASE )); then
@@ -51,7 +52,7 @@ if (( RELEASE )); then
   EXTRA="<key>DevNotchLabel</key><string>$LABEL</string>"
 else
   # the dev build has no page of its own: remember the source page, so a copy opened from Finder still loads it
-  EXTRA="<key>DevNotchPage</key><string>$ROOT/poll-control.html</string>"
+  EXTRA="<key>DevNotchPage</key><string>$(xml "$ROOT")/poll-control.html</string>"
 fi
 cat > "$APP/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -61,7 +62,7 @@ cat > "$APP/Contents/Info.plist" <<EOF
   <key>CFBundleName</key><string>Dev Notch</string>
   <key>CFBundleDisplayName</key><string>Dev Notch</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
-  <key>NSAppleEventsUsageDescription</key><string>Dev Notch controls Spotify, reads and completes your Reminders, and opens Claude Code sessions in Terminal.</string>
+  <key>NSAppleEventsUsageDescription</key><string>Dev Notch controls Spotify and opens Claude Code sessions in Terminal.</string>
   <key>NSCalendarsFullAccessUsageDescription</key><string>Dev Notch shows your meetings in the notch and on its Calendar tab. It only reads them.</string>
   <key>NSCalendarsUsageDescription</key><string>Dev Notch shows your meetings in the notch and on its Calendar tab. It only reads them.</string>
   <key>CFBundleExecutable</key><string>DevNotch</string>
@@ -84,14 +85,15 @@ fi
 # keep the Settings tab's "Open at login" choice across rebuilds
 RUN_AT_LOAD=true
 [[ -f "$PLIST" ]] && RUN_AT_LOAD=$(plutil -extract RunAtLoad raw "$PLIST" 2>/dev/null || echo true)
+KEEP=""; [[ $RUN_AT_LOAD == true ]] && KEEP="<key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>" # it implies RunAtLoad, so not with Open at login off
 cat > "$PLIST" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
   <key>Label</key><string>$LABEL</string>
-  <key>ProgramArguments</key><array><string>$APP/Contents/MacOS/DevNotch</string><string>$ROOT/poll-control.html</string></array>
+  <key>ProgramArguments</key><array><string>$(xml "$APP")/Contents/MacOS/DevNotch</string><string>$(xml "$ROOT")/poll-control.html</string></array>
   <key>RunAtLoad</key><$RUN_AT_LOAD/>
-  <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
+  $KEEP
   <key>ProcessType</key><string>Interactive</string>
   <key>StandardErrorPath</key><string>$HOME/Library/Logs/dev-notch.log</string>
 </dict></plist>

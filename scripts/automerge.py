@@ -110,12 +110,29 @@ def whoami(fresh=False, now=None):
     return c
 
 
+def why(e):
+    """An error in words: a missing claude or a run that took too long isn't a traceback."""
+    if isinstance(e, FileNotFoundError) and "claude" in str(e.filename):
+        return "Claude Code (the claude CLI) isn't installed. Get it from claude.com/claude-code"
+    return "Claude took too long and was stopped" if isinstance(e, subprocess.TimeoutExpired) else str(e)
+
+
 def load_rules():
     try:
         rules = json.loads(RULES.read_text()).get("rules") or []
-    except (OSError, ValueError):
+    except FileNotFoundError:
         rules = seed()
+    except ValueError:  # never seeded over: that emptied the file when it was read in the middle of a save (Dec 2026)
+        raise RuntimeError(f"{RULES} isn't valid JSON; fix or remove it")
     return [r for r in rules if REPO.match(r.get("repo", "")) and r.get("base")]
+
+
+def save_rules(c):
+    """Whole or not at all: the job and the panel read this file at any moment."""
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    tmp = RULES.with_suffix(f".{os.getpid()}.tmp")
+    tmp.write_text(json.dumps(c, indent=1))
+    tmp.replace(RULES)
 
 
 def seed():
@@ -125,8 +142,7 @@ def seed():
     except (OSError, ValueError):
         porta = {}
     rules = [{"id": "porta", "on": False, "repo": porta["repo"], "base": "main", "approve": True, "method": "merge", "hook": "porta-vercel-deploy-hook"}] if REPO.match(porta.get("repo", "")) else []
-    STATE_DIR.mkdir(parents=True, exist_ok=True)
-    RULES.write_text(json.dumps({"rules": rules}, indent=1))
+    save_rules({"rules": rules})
     return rules
 
 
@@ -227,12 +243,17 @@ def can_delete(rule, pr, rels):
     return bool(rule.get("delete")) and bool(b) and b not in keep and not pr.get("isCrossRepository")
 
 
+def pin(pr):
+    """Merge only the commit that was checked: a push in between makes gh refuse."""
+    return ["--match-head-commit", pr["headRefOid"]] if pr.get("headRefOid") else []
+
+
 def done_rule(rid):
     c = config_all()
     for r in c.get("rules") or []:
         if r.get("id") == rid:
             r["on"], r["done"] = False, True
-    RULES.write_text(json.dumps(c, indent=1))
+    save_rules(c)
 
 
 PULLS_Q = """query($q:String!,$endCursor:String){search(query:$q,type:ISSUE,first:100,after:$endCursor){pageInfo{hasNextPage endCursor}
@@ -381,7 +402,7 @@ def run(act=True, force=False):
                     gh("pr", "review", str(pr["number"]), "--repo", rule["repo"], "--approve", "--body", "Auto-approved by Dev Notch automerge.")
                     log(f"{tag} approved")
                 drop = can_delete(rule, pr, releases())
-                gh("pr", "merge", str(pr["number"]), "--repo", rule["repo"], f"--{rule.get('method') if rule.get('method') in ('merge', 'squash', 'rebase') else 'merge'}", *(["--delete-branch"] if drop else []))
+                gh("pr", "merge", str(pr["number"]), "--repo", rule["repo"], f"--{rule.get('method') if rule.get('method') in ('merge', 'squash', 'rebase') else 'merge'}", *pin(pr), *(["--delete-branch"] if drop else []))
                 log(f"{tag} merged into {rule['base']} (author {pr['author']['login']})" + (f"; deleted {pr['headRefName']} (restore: gh api repos/{rule['repo']}/git/refs -f ref=refs/heads/{pr['headRefName']} -f sha={pr.get('headRefOid', '?')})" if drop else ""))
                 notify(f"Merged {rule['repo'].split('/')[-1]} #{pr['number']} into {rule['base']}: {pr['title']}", link=pr.get("url"))
                 if rule.get("hook"):
@@ -440,16 +461,17 @@ def release_command():
 def config_all():
     try:
         return json.loads(RULES.read_text())
-    except (OSError, ValueError):
+    except (OSError, ValueError):  # missing: seeded; broken: load_rules says so
         return {"rules": load_rules()}
 
 
 def releases():
     c = config_all()
     if "releases" not in c:  # never set up: fill it from your repos' own release PRs, once (Enes's ask, Dec 2026: no form to fill)
-        c["releases"] = release_discover()
-        RULES.parent.mkdir(parents=True, exist_ok=True)
-        RULES.write_text(json.dumps(c, indent=1))
+        found = release_discover()
+        c = config_all()  # again: that took seconds, and the panel may have saved a rule meanwhile
+        c.setdefault("releases", found)
+        save_rules(c)
     return [r for r in c["releases"] or [] if REPO.match(r.get("repo", "")) and r.get("base") and r.get("head")]
 
 
@@ -590,14 +612,14 @@ def release_write(repo, n, title, body):
 def release_merge(repo, n):
     """Merges the open release PR once it can be merged and its checks passed. Only from the panel's two presses: it deploys production."""
     rel = release_of(repo)
-    pr = json.loads(gh("pr", "view", str(n), "--repo", repo, "--json", "baseRefName,headRefName,state,isDraft,mergeable,statusCheckRollup,title"))
+    pr = json.loads(gh("pr", "view", str(n), "--repo", repo, "--json", "baseRefName,headRefName,headRefOid,state,isDraft,mergeable,statusCheckRollup,title"))
     if (pr["baseRefName"], pr["headRefName"]) != (rel["base"], rel["head"]) or pr["state"] != "OPEN" or pr["isDraft"]:
         raise RuntimeError(f"#{n} isn't the open release PR {rel['base']} ← {rel['head']}")
     if pr["mergeable"] != "MERGEABLE":
         raise RuntimeError(f"#{n} can't be merged ({pr['mergeable'].lower()})")
     if checks_state(pr.get("statusCheckRollup")) != "ok":
         raise RuntimeError(f"#{n}'s checks haven't passed")
-    gh("pr", "merge", str(n), "--repo", repo, "--merge")
+    gh("pr", "merge", str(n), "--repo", repo, "--merge", *pin(pr))
     log(f"{repo}#{n} release merged: {pr['title']}")
     return {"ok": True, "title": pr["title"]}
 
@@ -786,7 +808,25 @@ def test_whoami():
     ACCOUNT, gh = real_acc, real_gh
 
 
+def test_rules_file():
+    """A half-written file is never seeded over; a missing one is."""
+    global STATE_DIR, RULES
+    import tempfile
+    old = STATE_DIR, RULES
+    with tempfile.TemporaryDirectory() as d:
+        STATE_DIR, RULES = Path(d), Path(d) / "automerge.json"
+        assert load_rules() == [] and RULES.exists()
+        RULES.write_text('{"rules": [')
+        try:
+            load_rules()
+            assert False, "broken JSON must not read as no rules"
+        except RuntimeError:
+            assert RULES.read_text() == '{"rules": ['
+    STATE_DIR, RULES = old
+
+
 def test():
+    test_rules_file()
     me, st = "me", {"abcdEFGH": "Approved", "zzzzZZZZ": "Testing"}.get
     pr = {"number": 1, "author": {"login": "dana"}, "isDraft": False, "headRefName": "#abcdEFGH-loan-pages", "labels": [], "reviewDecision": "REVIEW_REQUIRED",
           "statusCheckRollup": [{"status": "COMPLETED", "conclusion": "SUCCESS"}, {"state": "SUCCESS"}]}
@@ -904,8 +944,8 @@ if __name__ == "__main__":
         a = sys.argv
         try:
             out = pulls() if "--pulls" in a else post_review(a[a.index("--pr-post") + 1], int(a[a.index("--pr-post") + 2])) if "--pr-post" in a else release_review(a[a.index("--pr-review") + 1], int(a[a.index("--pr-review") + 2]), post=True)
-        except (RuntimeError, ValueError, IndexError) as e:
-            out = {"error": str(e)}
+        except (RuntimeError, ValueError, IndexError, FileNotFoundError, subprocess.TimeoutExpired) as e:
+            out = {"error": why(e)}
         print(json.dumps(out, ensure_ascii=False))
     elif any(a.startswith("--release") for a in sys.argv[1:]):
         a = sys.argv
@@ -931,8 +971,8 @@ if __name__ == "__main__":
                 out = release_review(a[i + 1], int(a[i + 2]))
             else:
                 out = {"error": "unknown release command"}
-        except (RuntimeError, ValueError, IndexError) as e:
-            out = {"error": str(e)}
+        except (RuntimeError, ValueError, IndexError, FileNotFoundError, subprocess.TimeoutExpired) as e:
+            out = {"error": why(e)}
         print(json.dumps(out, ensure_ascii=False))
     elif "--check" in sys.argv:
         try:

@@ -109,6 +109,16 @@ let termDir = home + "/Library/Application Support/dev-notch/term"
 final class Pty {
     let id: Int, title: String, cmd: String, cwd: String, from: String, at = Date().timeIntervalSince1970 * 1000
     var pid: pid_t = -1, fd: Int32 = -1, code: Int32? = nil, ended: Double? = nil
+    var out = Data() // typed or pasted, not taken by the terminal yet (its queue is about 1 KB)
+    func flush() {
+        while !out.isEmpty, fd >= 0 {
+            let n = out.withUnsafeBytes { write(fd, $0.baseAddress!, $0.count) }
+            if n > 0 { out = Data(out.dropFirst(n)) }
+            else if n < 0 && errno == EINTR { continue }
+            else if n < 0 && errno == EAGAIN { DispatchQueue.main.asyncAfter(deadline: .now() + 0.01) { [weak self] in self?.flush() }; return }
+            else { out = Data() }
+        }
+    }
     var buf = Data(), src: DispatchSourceRead?, proc: DispatchSourceProcess?
     init(id: Int, title: String, cmd: String, cwd: String, from: String) { self.id = id; self.title = title; self.cmd = cmd; self.cwd = cwd; self.from = from }
     var info: [String: Any] {
@@ -139,6 +149,7 @@ func ptyOpen(cmd: String, cwd: String, title: String, from: String, cols: Int, r
     if pid == 0 { chdir(cDir); execve(cShell, cArgs, cEnv); _exit(127) }
     let p = Pty(id: ptyNext, title: title.isEmpty ? (cmd.isEmpty ? (shell as NSString).lastPathComponent : cmd) : title, cmd: cmd, cwd: dir, from: from)
     ptyNext += 1; p.pid = pid; p.fd = master
+    _ = fcntl(master, F_SETFD, FD_CLOEXEC) // the next terminal's child must not hold this one open
     _ = fcntl(master, F_SETFL, fcntl(master, F_GETFL) | O_NONBLOCK)
     let s = DispatchSource.makeReadSource(fileDescriptor: master, queue: .main)
     s.setEventHandler {
@@ -219,7 +230,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
         UNUserNotificationCenter.current().delegate = self
         let uc = WKUserContentController()
         uc.addScriptMessageHandler(self, contentWorld: .page, name: "pc")
-        let shim = "window.__pcRes = \(resources.debugDescription);\n" + ((try? String(contentsOfFile: resources + "/shim.js", encoding: .utf8)) ?? "")
+        let label = (Bundle.main.object(forInfoDictionaryKey: "DevNotchLabel") as? String) ?? Bundle.main.bundleIdentifier ?? ""
+        let shim = "window.__pcRes = \(resources.debugDescription); window.__pcLabel = \(label.debugDescription);\n" + ((try? String(contentsOfFile: resources + "/shim.js", encoding: .utf8)) ?? "")
         uc.addUserScript(WKUserScript(source: shim, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         let cfg = WKWebViewConfiguration()
         cfg.userContentController = uc
@@ -242,6 +254,17 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
             guard let self = self, !self.fastWatch, self.near() else { return }
             self.watch(); self.watchTimer(fast: true)
         }
+        // a monitor plugged in or the lid closed: the notch moves to the screen it belongs on (macOS sends several in a row)
+        NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.screenWork?.cancel()
+            let w = DispatchWorkItem { [weak self] in
+                guard let self = self, mode == "notch", !NSScreen.screens.isEmpty, self.win.frame != self.notchFrame() else { return }
+                self.makeWindow()
+                self.web.evaluateJavaScript("window.pcScreens && window.pcScreens()")
+            }
+            self?.screenWork = w
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: w)
+        }
         // nothing to show while the screen sleeps or is locked: the page stops refreshing until it wakes
         let ws = NSWorkspace.shared.notificationCenter, dn = DistributedNotificationCenter.default()
         for (c, name, v) in [(ws, NSWorkspace.screensDidSleepNotification, true), (ws, NSWorkspace.screensDidWakeNotification, false),
@@ -253,6 +276,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
         }
     }
 
+    var screenWork: DispatchWorkItem?
     var watchT: Timer?, fastWatch = false
     func near() -> Bool {
         let h = hitRect()
@@ -281,6 +305,11 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
         } else if !lastPt.isEmpty { lastPt = []; web.evaluateJavaScript("window.pcPoint && window.pcPoint(-1, -1)") }
     }
 
+    // as tall as the screen allows (less room for the Dock): the open panel's height is the page's choice, per tab, within it
+    func notchFrame() -> NSRect {
+        let s = notchScreen(), size = NSSize(width: WINDOW_SIZE.width, height: max(WINDOW_SIZE.height, min(s.frame.height - 90, 1100)))
+        return NSRect(x: s.frame.midX - size.width / 2, y: s.frame.maxY - size.height, width: size.width, height: size.height)
+    }
     // Notch: a borderless panel at status-bar level (above the menu bar). Window: an ordinary titled window.
     func makeWindow() {
         let old = win
@@ -289,9 +318,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
             // the flash on hover); the page reports the visible shape through setBounds, kept in hit.
             let s = notchScreen()
             hit = NSSize(width: 380, height: max(34, s.safeAreaInsets.top))
-            // as tall as the screen allows (less room for the Dock): the open panel's height is the page's choice, per tab, within it
-            let size = NSSize(width: WINDOW_SIZE.width, height: max(WINDOW_SIZE.height, min(s.frame.height - 90, 1100)))
-            let p = Panel(contentRect: NSRect(x: s.frame.midX - size.width / 2, y: s.frame.maxY - size.height, width: size.width, height: size.height),
+            let p = Panel(contentRect: notchFrame(),
                           styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
             p.level = .statusBar
             p.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
@@ -411,7 +438,9 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
             replyHandler(ptys[b["id"] as? Int ?? 0]?.buf.base64EncodedString() ?? "", nil)
         case "ptyWrite":
             if let p = ptys[b["id"] as? Int ?? 0], p.fd >= 0, let d = (b["d"] as? String)?.data(using: .utf8) {
-                d.withUnsafeBytes { var o = 0; while o < d.count { let n = write(p.fd, $0.baseAddress! + o, d.count - o); if n <= 0 { break }; o += n } }
+                let waiting = !p.out.isEmpty
+                p.out.append(d)
+                if !waiting { p.flush() } // else the retry under way takes it, in order
             }
             replyHandler(nil, nil)
         case "ptyResize":
@@ -627,13 +656,14 @@ if let label = Bundle.main.object(forInfoDictionaryKey: "DevNotchLabel") as? Str
                    "StandardErrorPath": NSHomeDirectory() + "/Library/Logs/dev-notch.log"]
         }
         cur["ProgramArguments"] = [exe]
+        if cur["RunAtLoad"] as? Bool == false { cur.removeValue(forKey: "KeepAlive") } // SuccessfulExit alone makes launchd start it at login
         try? FileManager.default.createDirectory(atPath: NSHomeDirectory() + "/Library/LaunchAgents", withIntermediateDirectories: true)
         (cur as NSDictionary).write(toFile: plist, atomically: true)
     }
 }
 
 // One Dev Notch at a time: a second copy (opened from Finder, or a leftover) would draw a second notch. Exit 0 so launchd doesn't restart it.
-let lockFd = open(supportDir + "/app.lock", O_CREAT | O_RDWR, 0o600)
+let lockFd = open(supportDir + "/app.lock", O_CREAT | O_RDWR | O_CLOEXEC, 0o600) // a terminal left running must not keep the lock
 if lockFd < 0 || flock(lockFd, LOCK_EX | LOCK_NB) != 0 { exit(0) }
 
 let app = NSApplication.shared

@@ -19,11 +19,11 @@ You run with nobody watching. When the work needs an answer only a person has (a
 2. Split the questions to the smallest ones a person can answer in a line: one fact or one choice each. When you see the possible answers, give them as `options` (2 to 4), not inside the question text: in Dev Notch each is a tile to click, on Slack a lettered line. Mark the one you suggest with `"best": true`. The person can always write their own answer instead. Leave `options` out for an open question.
 3. Send each question to the one person whose role fits it, using the IDs in `slack.md` only. Don't invent IDs. Nobody fits: leave `to` empty.
    Questions about this session itself (a tool, permission or access you lack, how you were started) and anything only the person who runs Dev Notch can answer go to their ID, the one `slack.md` marks: card-flow keeps those out of the channel and asks them privately in Dev Notch. Don't send them to the team.
-4. Write them in Turkish, plain and short, with no code unless a name is the question.
+4. Write them in the language `slack.md` names, plain and short, with no code unless a name is the question.
 5. Write `.card-flow/questions.json`, exactly this shape:
 
 ```json
-{"summary": "<one Turkish sentence: what you're building and why you stopped>",
+{"summary": "<one sentence, same language: what you're building and why you stopped>",
  "questions": [{"to": "<Slack user ID or empty>", "why": "<their role, why it's them, e.g. analytics steward>", "q": "<the question>",
                 "options": [{"label": "<the answer in a few words>", "note": "<what it means or costs, one sentence>", "best": true}, {"label": "...", "note": "..."}]}]}
 ```

@@ -172,7 +172,7 @@ def ask(listing):
     )
     schema = {"type": "object", "properties": {"items": {"type": "array", "items": {"type": "object", "properties": {"path": {"type": "string"}, "reason": {"type": "string"}}, "required": ["path", "reason"]}}}, "required": ["items"]}
     cmd = [str(CLAUDE), "-p", "--model", "sonnet", "--effort", "medium", "--tools", "", "--strict-mcp-config", "--no-session-persistence",
-           "--settings", json.dumps({"disableAllHooks": True}), "--output-format", "json", "--json-schema", json.dumps(schema)]
+           "--settings", json.dumps({"disableAllHooks": True}), "--output-format", "json", "--json-schema", json.dumps(schema), "--max-budget-usd", "0.50"]  # a batch is about $0.06
     r = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=900)
     notchdb.usage("cleanup-review", "weekly review", r.stdout)
     if r.returncode != 0:
@@ -196,14 +196,22 @@ def main():
     if "--rules" in sys.argv:
         return
     allowed = {e["path"] for e in rest}
-    items, cost = [], 0.0
+    items, cost, failed = [], 0.0, None
     for i in range(0, len(rest), BATCH):  # every entry goes to Claude: no cap
-        got, c = ask(rest[i:i + BATCH])
+        try:
+            got, c = ask(rest[i:i + BATCH])
+        except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as e:  # keep the batches already paid for, and still scan below
+            failed = "Claude Code isn't installed: get it from claude.com/claude-code" if isinstance(e, FileNotFoundError) else str(e)[-300:]
+            break
         items += got
         cost += c
+    if failed and not cost:  # nothing was reviewed: today's free scan still runs, and the review tries again tomorrow
+        log(f"review failed: {failed}")
+        subprocess.run([str(CLEANER), "--scan"], env={**os.environ, "TG_SKIP_RULES": "1"}, timeout=900)
+        sys.exit(1)
     items = [{"path": i["path"], "reason": i["reason"][:120]} for i in items if i.get("path") in allowed]
     SUGGESTIONS.write_text(json.dumps({"reviewed_at": int(NOW), "items": items}, indent=1))
-    log(f"{len(found)} rule matches; Claude: {len(items)} suggestions from {len(rest)} entries (cost ${cost:.3f})")
+    log(f"{len(found)} rule matches; Claude: {len(items)} suggestions from {len(rest)} entries (cost ${cost:.3f})" + (f"; stopped early: {failed}" if failed else ""))
     subprocess.run([str(CLEANER), "--scan"], env={**os.environ, "TG_SKIP_RULES": "1"}, timeout=900)  # rules.json is fresh already
 
 

@@ -397,6 +397,8 @@ def mcp_state(out, code):
 
 
 def mcp():
+    if not shutil.which(CLAUDE):
+        return {"state": "error"}  # the page says: is Claude Code installed?
     r = subprocess.run([CLAUDE, "mcp", "get", "sentry"], capture_output=True, text=True, timeout=60, cwd=HOME)
     return {"state": mcp_state(r.stdout + r.stderr, r.returncode)}
 
@@ -490,6 +492,8 @@ if __name__ == "__main__":
         elif "--autofix" in sys.argv:
             print(json.dumps(autofix()))
         elif "--rank" in sys.argv:
+            if "--daily" in sys.argv:
+                notchdb.wait_online("sentry.io")
             print(json.dumps(rank("--daily" in sys.argv)))
         elif "--issues" in sys.argv:
             print(json.dumps(issues(), ensure_ascii=False))

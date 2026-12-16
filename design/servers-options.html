@@ -41,11 +41,11 @@ Today a Servers row has Open, QR, Log (opens Terminal with <code>tail -f</code>)
 <div class="frame"><div class="hd"></div><div class="rail"><i></i><i></i><i class="on"></i><i></i><i></i></div><div class="main">
 <div class="strip"><span><b>2</b> running · 6 services in ~/VsCode</span><span class="sp"></span><button>Rescan</button></div>
 <div class="box"><table><tr><th>Service</th><th>Status</th><th class="tm">Port</th><th></th></tr>
-<tr class="gh"><th colspan="4">frontend_v2<span class="gn">2</span></th></tr>
+<tr class="gh"><th colspan="4">web-app<span class="gn">2</span></th></tr>
 <tr class="sel"><td>Dev server<small><span class="bch">#x7oje-checkout</span>yarn dev</small></td><td><span class="st ok">Running</span></td><td class="tm">:3000</td><td></td></tr>
 <tr><td>storybook<small><span class="bch">#x7oje-checkout</span>yarn dev</small></td><td><span class="st bad">Failed</span></td><td class="tm"></td><td></td></tr></table></div>
 </div>
-<div class="dim"><div class="sheet"><div class="t"><b>frontend_v2 · Dev server</b><button class="ib">{X}</button></div>
+<div class="dim"><div class="sheet"><div class="t"><b>web-app · Dev server</b><button class="ib">{X}</button></div>
 <div class="facts"><span class="st ok">Running</span><span>Port <b>:3000</b></span><span>Branch <b>#x7oje-checkout</b></span><span>Up <b>42 min</b></span><span>pid <b>51234</b></span></div>
 <div class="sacts"><button class="go">{OPEN} Open</button><button>{PH} QR</button><button>{REDO} Restart</button><button>{STOP} Stop</button></div>
 <div class="logh"><span class="live">Log · following</span><span class="sp"></span><button class="ib" title="Copy">{COPY}</button><button class="ib" title="Open in Terminal">{TERM}</button></div>
@@ -56,11 +56,11 @@ Today a Servers row has Open, QR, Log (opens Terminal with <code>tail -f</code>)
 <div class="frame"><div class="hd"></div><div class="rail"><i></i><i></i><i class="on"></i><i></i><i></i></div><div class="main">
 <div class="strip"><span><b>2</b> running · 6 services in ~/VsCode</span><span class="sp"></span><button>Rescan</button></div>
 <div class="box"><table><tr><th>Service</th><th>Status</th><th class="tm">Port</th><th></th></tr>
-<tr class="gh"><th colspan="4">frontend_v2<span class="gn">2</span></th></tr>
+<tr class="gh"><th colspan="4">web-app<span class="gn">2</span></th></tr>
 <tr class="sel"><td>storybook<small>Exited 1 · Error: Cannot find module '@storybook/react'</small></td><td><span class="st bad">Failed</span></td><td class="tm"></td><td><span class="acts"><button class="ib">{TERM}</button><button>Start</button></span></td></tr>
 <tr class="inl"><td colspan="4"><div class="log">{FAILLOG}</div></td></tr>
 <tr><td>Dev server<small><span class="bch">#x7oje-checkout</span>yarn dev</small></td><td><span class="st ok">Running</span></td><td class="tm">:3000</td><td><span class="acts"><button class="ib">{OPEN}</button><button class="ib">{PH}</button><button class="ib">{REDO}</button><button class="ib">{STOP}</button></span></td></tr>
-<tr class="gh"><th colspan="4">aether<span class="gn">1</span></th></tr>
+<tr class="gh"><th colspan="4">chat<span class="gn">1</span></th></tr>
 <tr><td>Dev server<small><span class="bch">prep</span>.venv/bin/python -m uvicorn app.main:app --reload</small></td><td><span class="st">Stopped</span></td><td class="tm"></td><td><span class="acts"><button>Start</button></span></td></tr></table></div>
 </div></div>
 <div class="note">Borrows GitHub Actions' expanding steps. Keeps the list in view, good for a quick look at why something failed. Breaks the house rule that an opened row is a sheet, and a long log pushes rows down. New code: ~50 lines.</div></div>
@@ -69,12 +69,12 @@ Today a Servers row has Open, QR, Log (opens Terminal with <code>tail -f</code>)
 <div class="frame"><div class="hd"></div><div class="rail"><i></i><i></i><i class="on"></i><i></i><i></i></div><div class="main">
 <div class="strip"><span><b>2</b> running · 6 services</span><span class="sp"></span><button>Rescan</button></div>
 <div class="split"><div class="box"><table>
-<tr class="gh"><th colspan="2">frontend_v2<span class="gn">2</span></th></tr>
+<tr class="gh"><th colspan="2">web-app<span class="gn">2</span></th></tr>
 <tr class="sel"><td>Dev server<small>:3000 · #x7oje-checkout</small></td><td><span class="st ok"></span></td></tr>
 <tr><td>storybook<small>Exited 1</small></td><td><span class="st bad"></span></td></tr>
-<tr class="gh"><th colspan="2">aether<span class="gn">1</span></th></tr>
+<tr class="gh"><th colspan="2">chat<span class="gn">1</span></th></tr>
 <tr><td>Dev server<small>uvicorn · prep</small></td><td><span class="st"></span></td></tr>
-<tr class="gh"><th colspan="2">Castra<span class="gn">1</span></th></tr>
+<tr class="gh"><th colspan="2">admin<span class="gn">1</span></th></tr>
 <tr><td>Docker Compose<small>compose.yml</small></td><td><span class="st"></span></td></tr></table></div>
 <div class="side"><div class="t" style="display:flex;padding:10px 12px 4px"><b style="flex:1">Dev server</b></div>
 <div class="facts" style="padding:0 12px 8px"><span class="st ok">Running</span><span><b>:3000</b></span><span>Up <b>42 min</b></span></div>
@@ -108,7 +108,7 @@ const T = { X: ic('<path d="M6 6l12 12M18 6L6 18"/>'), OPEN: ic('<path d="M14 4h
 storybook v8.4.7
 <span class="e">Error: Cannot find module '@storybook/react'</span>
 <span class="e">Require stack:</span>
-<span class="d">- /Users/you/VsCode/frontend_v2/.storybook/main.ts</span>
+<span class="d">- /Users/you/VsCode/web-app/.storybook/main.ts</span>
 <span class="e">Exited with code 1</span></pre>` };
 document.body.innerHTML = document.body.innerHTML.replace(/\{(X|OPEN|PH|REDO|STOP|COPY|TERM|LOG|FAILLOG)\}/g, (_, k) => T[k]);
 </script></body></html>

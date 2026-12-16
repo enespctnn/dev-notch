@@ -7,6 +7,7 @@ Slack assistant's and to-do automations' activity. The scripts import it (`impor
   notchdb.py --list [N] [SRC]             the newest N Claude calls
   notchdb.py --notes [N]                  the newest N notifications, newest first
   notchdb.py --notify                     {src, text, go?} on stdin: one notification, logged only (the panel's "job finished" lines)
+  notchdb.py --notes-drop                 deletes the ids (JSON list) on stdin: dismissed in the panel
   notchdb.py --notes-trim MONDAY          seen ids (JSON list) on stdin: drops those older than MONDAY (unix s); keeps 500 past 1000
   notchdb.py --jobs                       {job: {at, text}}: each job's last log line
   notchdb.py --log JOB [N]                a job's newest N log lines, oldest first, as text
@@ -27,6 +28,7 @@ Data classes (Enes's pick, Dec 2026: GitHub identity, no server; design/db-revie
 import json
 import os
 import re
+import socket
 import sqlite3
 import subprocess
 import sys
@@ -35,6 +37,37 @@ import uuid
 from pathlib import Path
 
 STATE = Path.home() / "Library/Application Support/dev-notch"
+def wait_online(host="github.com", tries=40, pause=30):
+    """launchd starts a daily job while the Mac sleeps, in short wakes without a network: everything it asks then fails. Counts
+    tries, not time, because the clock runs on while the Mac sleeps."""
+    for n in range(tries):
+        try:
+            socket.create_connection((host, 443), 5).close()
+            return True
+        except OSError:
+            if n < tries - 1:
+                time.sleep(pause)
+    return False
+
+
+LANG = None  # set by tests
+
+
+def lang():
+    """The language your team's cards and Slack messages are in: the Language section of trello-card.md there (your team settings,
+    which the skills read too), e.g. "## Language\\nTurkish". English without one."""
+    if LANG:
+        return LANG
+    try:
+        m = re.search(r"^## Language\s+(\w+)", (STATE / "trello-card.md").read_text(), re.M)
+    except OSError:
+        m = None
+    return m.group(1).capitalize() if m else "English"
+
+
+def words(en, tr):
+    """A line Dev Notch itself posts on Slack. shortcut: English and Turkish only; another language gets English."""
+    return tr if lang() in ("Turkish", "Türkçe") else en
 USAGE_COLS = ("at", "src", "what", "ref", "model", "sid", "input", "output", "cache_read", "cache_write", "cost", "ms", "turns", "ok", "lines", "commits")
 STAMP = "notes.stamp"  # touched on each notification: the panel stats it instead of opening the database every 5 s
 STAMP_RE = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d(?::\d\d)?) ")
@@ -158,6 +191,13 @@ def notes(n=500):
     with db() as c:
         c.row_factory = sqlite3.Row
         return [{k: v for k, v in dict(x).items() if v is not None} for x in c.execute("SELECT * FROM notifications ORDER BY at DESC, rowid DESC LIMIT ?", (n,))]
+
+
+def notes_drop(ids):
+    """Dismissed in the panel."""
+    with db() as c:
+        c.executemany("DELETE FROM notifications WHERE id = ?", [(str(i),) for i in ids])
+    (path().parent / STAMP).touch()
 
 
 def notes_trim(monday, seen):
@@ -547,6 +587,7 @@ def test():
     note_add("tasks", "#abc done", "cards:abc")
     n = notes()
     assert len(n) == 1 and n[0]["go"] == "cards:abc" and (d / STAMP).exists()
+    note_add("tasks", "dismissed", nid="gone"); notes_drop(["gone", "nope"]); assert "gone" not in [x["id"] for x in notes()]
     notes_trim(int(time.time()) + 1, [n[0]["id"]])
     assert notes() == []
     # job logs: a captured job's prints and its own stamped lines; quiet summaries are skipped
@@ -624,6 +665,8 @@ if __name__ == "__main__":
     elif cmd == ["--notify"]:
         n = json.loads(sys.stdin.read())
         note_add(n["src"], n["text"], n.get("go"))
+    elif cmd == ["--notes-drop"]:
+        notes_drop(json.loads(sys.stdin.read() or "[]"))
     elif cmd == ["--notes-trim"] and len(a) > 1:
         notes_trim(int(a[1]), json.loads(sys.stdin.read() or "[]"))
     elif cmd == ["--jobs"]:

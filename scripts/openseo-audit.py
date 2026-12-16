@@ -228,7 +228,7 @@ def card_spec(a, g, link, c, mark):
     desc = [f"OpenSEO site audit of {start}, {a.get('pagesCrawled', '?')} pages crawled {(a.get('completedAt') or '')[:10]}.", f"Audit: {link}" if link else "", "",
             f"**{g['title']}** ({g['severity']}, {n} page{'s' * (n != 1)}{f'; {more} more in the audit' if more > 0 else ''})", g["how"], "", mark]
     items = [p["url"] + (f" · {detail_text(p['details'])}" if detail_text(p["details"]) else "") for p in g["pages"][:CARD_URLS]]
-    return {"name": f"SEO: {g['title']} on {start.split('://', 1)[-1]}", "desc": "\n".join(desc).strip(), "list": c.get("list") or "Sprint",
+    return {"name": f"SEO: {g['title']} on {start.split('://', 1)[-1]}", "desc": "\n".join(desc).strip(), "list": c.get("list"),
             "labels": c.get("labels") or ["SEO"], "url": link, "url_name": "OpenSEO audit", "checklists": [{"name": f"{g['title']} ({g['severity']})", "items": items}]}
 
 
@@ -297,7 +297,7 @@ def test():
     assert [x["type"] for x in g] == ["broken-page", "title-too-long"] and len(g[1]["pages"]) == 2, g
     assert detail_text({"length": 61, "max": 60, "title": "T", "x": None}) == 'length 61, max 60, title "T"' and detail_text(None) == ""
     s = card_spec({"startUrl": "https://x/", "pagesCrawled": 9, "completedAt": "2026-12-11T08:55:08Z"}, g[1], "https://app/a", {}, "OpenSEO p1 title-too-long")
-    assert s["name"] == "SEO: Title too long on x/" and s["list"] == "Sprint" and s["labels"] == ["SEO"] and s["url_name"] == "OpenSEO audit", s
+    assert s["name"] == "SEO: Title too long on x/" and s["list"] is None and s["labels"] == ["SEO"] and s["url_name"] == "OpenSEO audit", s
     assert s["checklists"] == [{"name": "Title too long (info)", "items": ['https://x/a · length 61, max 60, title "T"', "https://x/c"]}], s["checklists"]
     assert "**Title too long** (info, 2 pages)" in s["desc"] and "Audit: https://app/a" in s["desc"] and s["desc"].endswith("OpenSEO p1 title-too-long"), s["desc"]
     big = group([{**rows[1], "url": f"https://x/{i}"} for i in range(CARD_URLS + 3)])

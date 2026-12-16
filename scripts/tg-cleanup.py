@@ -129,19 +129,6 @@ def branch_tags(name, merged_into, live, up, prs):
     return tags
 
 
-def wait_online(tries=40, pause=30):
-    """launchd starts the daily scan while the Mac sleeps, in short wakes without a network: every repo then fails. Counts
-    tries, not time, because the clock runs on while the Mac sleeps."""
-    for n in range(tries):
-        try:
-            socket.create_connection(("github.com", 443), 5).close()
-            return True
-        except OSError:
-            if n < tries - 1:
-                time.sleep(pause)
-    return False
-
-
 def last_facts():
     """Each repo's branch facts from the last report, used for repos GitHub doesn't answer for."""
     try:
@@ -357,6 +344,8 @@ def trash(path):
         shutil.rmtree(path) if path.is_dir() else path.unlink()
         return None
     dest = HOME / ".Trash" / f"{path.name}-{time.strftime('%Y%m%d-%H%M%S')}"
+    if dest.exists():  # several node_modules in one second: the next ones would land inside it or fail
+        dest = dest.with_name(f"{dest.name}-{time.time_ns()}")
     shutil.move(str(path), dest)
     return dest
 
@@ -367,7 +356,8 @@ def where(dest):
 
 def apply(ids):
     report = json.loads(REPORT.read_text())
-    want = set(ids)
+    want, busy = set(ids), busy_dirs()
+    in_use = lambda p: any(b == p or p in b.parents for b in busy)
     for it in report["items"]:
         if it["id"] not in want:
             continue
@@ -376,6 +366,10 @@ def apply(ids):
             if it["kind"] == "worktree":
                 if not p.exists() or git(p, "status", "--porcelain") != "" or unpushed(p, "HEAD"):
                     log(f"kept worktree {p}: changed since the scan"); continue
+                if (git(p, "symbolic-ref", "-q", "--short", "HEAD") or "") != (it["branch"] or ""):
+                    log(f"kept worktree {p}: it's on another branch since the scan"); continue
+                if in_use(p) or Path(git(p, "rev-parse", "--path-format=absolute", "--git-dir") or "/", "locked").exists():
+                    log(f"kept worktree {p}: in use or locked"); continue
                 main = Path(git(p, "rev-parse", "--path-format=absolute", "--git-common-dir")).parent
                 sha = git(p, "rev-parse", "HEAD")
                 dest = trash(p)
@@ -393,6 +387,8 @@ def apply(ids):
                     log(f"kept {p}: changed or in use since the scan"); continue
                 log(f"file {p} -> {where(trash(p))}")
             elif it["kind"] == "cache" and p.is_dir() and p.name in CACHES:
+                if in_use(p.parent):
+                    log(f"kept cache {p}: a program is running in its project"); continue
                 dest = trash(p)
                 log(f"cache {p} -> {where(dest)}")
         except Exception as e:  # one failure must not stop the rest
@@ -407,7 +403,7 @@ if __name__ == "__main__":
     LOG.parent.mkdir(parents=True, exist_ok=True)
     if sys.argv[1:2] == ["--scan"]:
         if job.endswith(".cleanup") and "TG_SKIP_RULES" not in os.environ:  # the daily job, not Scan now or claude-review.py's rescan
-            wait_online()
+            notchdb.wait_online()
         if "--weekly" in sys.argv and "TG_SKIP_RULES" not in os.environ and REVIEW.exists() and review_due():
             sys.exit(subprocess.run([str(REVIEW)], timeout=3600).returncode)  # rules + Claude, then it runs --scan
         scan()

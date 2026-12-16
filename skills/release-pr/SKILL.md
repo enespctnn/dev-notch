@@ -60,10 +60,10 @@ Title: `<prefix><version>`, exactly.
 ## Summary
 
 ### feat:
-- **#3eqh3hgw** Adds a floating chat widget that stays above the mobile keyboard (#6866)
+- **#Ab3dEf7H** Adds a floating chat widget that stays above the mobile keyboard (#6866)
 
 ### fix:
-- **#mNDdUwjr** Fixes the checkout test so it waits for the coupon lookup (#6885, #6889)
+- **#Jk5mNp8Q** Fixes the checkout test so it waits for the coupon lookup (#6885, #6889)
 
 ### dependencies:
 - `next` → 16.3.6, `joi` → 18.2.8 (#6880)

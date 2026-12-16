@@ -10,7 +10,7 @@ update branches that fell behind and merge PRs that meet their conditions, and r
   --releases                  each release repo: how far its head is ahead, the PRs it carries, the next version, its open release PR
   --release-learn REPO        guesses the repo's release PRs (base, head, title prefix) from its last merged one; the panel saves them
   --pulls                     every open PR in your account's and organisations' repos, with review and check state (the Pull requests pane)
-  --pr-review REPO N          the same Claude review as a release's, for any PR (the PR sheet's Review with Claude), posted on the PR as a comment
+  --pr-review REPO N          the same Claude review as a release's, for any PR (the PR sheet's Review with Claude), posted on the PR as comments on its lines
   --pr-post REPO N            posts that PR's saved Claude notes on it as a comment review
   --release-open REPO [BUMP]  opens the release PR, or updates the open one's title and summary (script, no Claude); BUMP patch|minor|major
   --release-claude REPO [BUMP] the same with Claude and the release-pr skill: it reads the diffs and writes one line per task (about $0.50)
@@ -77,9 +77,9 @@ def notify(msg, go="merge:prs", link=None):
         log(f"notification not sent: {e}")
 
 
-def gh(*args):
+def gh(*args, input=None):
     try:
-        r = subprocess.run([GH, *args], capture_output=True, text=True, timeout=120)
+        r = subprocess.run([GH, *args], capture_output=True, text=True, timeout=120, input=input)
     except subprocess.TimeoutExpired:
         raise RuntimeError("GitHub didn't answer within 2 minutes")
     if r.returncode != 0:
@@ -404,10 +404,14 @@ REVIEW_BUDGET = 0.60  # dollars: the most one release review may spend
 REVIEW_RUBRIC = """You review a pull request before it is merged (often a release into the production branch). You get its title,
 its description (for a release, the PRs it carries) and its diff (cut short when long). Report only what should stop or worry the release: a bug, a broken contract between
 parts, leftover debug or test code, secrets or keys, a migration or env change that needs a step, risky config. Not style, naming
-or nits. verdict: "ok" when nothing is worth raising, "notes" for things to look at, "block" when it shouldn't ship as is.
-Each note names its file and says what and why in one or two sentences."""
+or nits. Go through the diff line by line: read every changed line of every file before you answer, and report every problem you
+find, not only the first few. verdict: "ok" when nothing is worth raising, "notes" for things to look at, "block" when it shouldn't ship as is.
+Each note is one problem in one place and says what and why in one or two sentences; it is posted as a comment on its line. The
+diff's lines are numbered: R12 is line 12 of the new file, L12 a removed line 12 of the old one. Give the note's file (its path as in
+the diff) and line (such as "R12", copied from the diff), the line where the problem is; in the note's text write
+"line 12", not "R12". Leave line out only when no line shows it."""
 REVIEW_SCHEMA = {"type": "object", "properties": {"verdict": {"enum": ["ok", "notes", "block"]}, "notes": {"type": "array", "items": {
-    "type": "object", "properties": {"file": {"type": "string"}, "note": {"type": "string"}, "severity": {"enum": ["block", "warn", "info"]}},
+    "type": "object", "properties": {"file": {"type": "string"}, "line": {"type": "string"}, "note": {"type": "string"}, "severity": {"enum": ["block", "warn", "info"]}},
     "required": ["note", "severity"]}}}, "required": ["verdict", "notes"]}
 SECTIONS = ("feat", "fix", "refactor", "style", "chore", "dependencies", "other")  # the release-pr skill's order
 TASK = re.compile(r"#([A-Za-z0-9]{8})\b")
@@ -621,15 +625,54 @@ def review_of(repo, n, sha):
 SEV = {"block": "🔴", "warn": "🟡", "info": "⚪"}
 
 
-def review_body(rec):
-    """Claude's notes as one GitHub review comment; the marker keeps card-flow from taking it as feedback to fix."""
+def number_diff(diff):
+    """The diff with each line numbered for Claude (R12 new file, L12 removed from the old one), and the (file, "R12") pairs GitHub takes a comment on."""
+    out, refs, file, old, new, left, right = [], set(), "", 0, 0, 0, 0
+    for ln in diff.split("\n"):
+        if left > 0 or right > 0:  # inside a hunk, where a removed "-- x" also starts with "---"
+            if ln.startswith("\\"):  # "\ No newline at end of file"
+                out.append(ln)
+                continue
+            ref = f"L{old}" if ln.startswith("-") else f"R{new}"
+            if not ln.startswith("+"):
+                old, left = old + 1, left - 1
+            if not ln.startswith("-"):
+                new, right = new + 1, right - 1
+            refs.add((file, ref))
+            out.append(f"{ref} {ln}")
+            continue
+        if m := re.match(r"@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", ln):
+            old, left, new, right = int(m[1]), int(m[2] or 1), int(m[3]), int(m[4] or 1)
+        elif m := re.match(r"(?:--- a|\+\+\+ b)/([^\t]*)", ln):  # a deleted file's +++ is /dev/null, so its --- stays
+            file = m[1]
+        out.append(ln)
+    return "\n".join(out), refs
+
+
+def place(note, refs):
+    """The note with line and side for GitHub when Claude's line is in the diff, else without a line (it goes in the review's text)."""
+    ref = str(note.pop("line", "")).strip()
+    ref = ref if ref[:1] in ("R", "L") else f"R{ref}"
+    return {**note, "line": int(ref[1:]), "side": "LEFT" if ref[0] == "L" else "RIGHT"} if (note.get("file"), ref) in refs else note
+
+
+MARK = "<!-- dev-notch -->"  # keeps card-flow from taking Claude's notes as feedback to fix
+
+
+def review_payload(rec, inline=True):
+    """One GitHub comment review: each note on its line, and those without one (or all, with inline off) in its text."""
+    on_line = [x for x in rec["notes"] if inline and x.get("line")]
     head = {"ok": "nothing to raise", "block": "shouldn't merge as is"}.get(rec["verdict"], f"{len(rec['notes'])} note{'s' * (len(rec['notes']) != 1)}")
-    lines = [f"**Claude review: {head}**", ""] + [f"- {SEV.get(x.get('severity'), '⚪')} " + (f"`{x['file']}` " if x.get("file") else "") + x["note"] for x in rec["notes"]]
-    return "\n".join(lines + ["", f"<sub>Reviewed at {rec['sha'][:7]} by Dev Notch{' · the diff was cut short' if rec.get('cut') else ''}</sub>", "<!-- dev-notch -->"])
+    dot = lambda x: f"{SEV.get(x.get('severity'), '⚪')} "
+    lines = [f"**Claude review: {head}**", ""] + [f"- {dot(x)}" + (f"`{x['file']}{':' + str(x['line']) if x.get('line') else ''}` " if x.get("file") else "") + x["note"]
+                                                  for x in rec["notes"] if x not in on_line]
+    body = "\n".join(lines + ["", f"<sub>Reviewed at {rec['sha'][:7]} by Dev Notch{' · the diff was cut short' if rec.get('cut') else ''}</sub>", MARK])
+    return {"commit_id": rec["sha"], "event": "COMMENT", "body": body,
+            "comments": [{"path": x["file"], "line": x["line"], "side": x["side"], "body": f"{dot(x)}{x['note']}\n\n{MARK}"} for x in on_line]}
 
 
 def post_review(repo, n):
-    """Posts the saved notes on the PR as a comment review (also the sheet's Post on GitHub for notes made before Dec 15, 2026)."""
+    """Posts the saved notes on the PR's lines as a comment review (also the sheet's Post on GitHub for notes made before Dec 15, 2026)."""
     if not REPO.match(repo):
         raise RuntimeError("bad repo")
     st = json.loads(LAST.read_text())
@@ -638,7 +681,15 @@ def post_review(repo, n):
         raise RuntimeError(f"#{n} has no Claude review to post")
     rec.pop("post_error", None)
     try:
-        rec["posted"] = json.loads(gh("api", f"repos/{repo}/pulls/{n}/reviews", "-f", f"commit_id={rec['sha']}", "-f", "event=COMMENT", "-f", f"body={review_body(rec)}")).get("html_url") or True
+        send = lambda **k: gh("api", f"repos/{repo}/pulls/{n}/reviews", "--input", "-", input=json.dumps(review_payload(rec, **k)))
+        try:
+            out = send()
+        except RuntimeError as e:
+            if "422" not in str(e):  # only a refused line: after a timeout a second try could post twice
+                raise
+            log(f"{repo}#{n} GitHub refused the line comments, posting the notes as one: {e}")
+            out = send(inline=False)
+        rec["posted"] = json.loads(out).get("html_url") or True
     except (RuntimeError, ValueError) as e:
         rec["post_error"] = str(e)[-200:]
     LAST.write_text(json.dumps(st))
@@ -647,7 +698,7 @@ def post_review(repo, n):
 
 def release_review(repo, n, post=False):
     """The last resort: one tool-less Claude call over a PR's diff. With post (a PR's Review with Claude, Enes's ask, Dec 15, 2026)
-    the notes go on the PR as a comment review (never an approval); a release's review stays here."""
+    the notes go on the PR's lines as a comment review (never an approval); a release's review stays here."""
     if not REPO.match(repo):
         raise RuntimeError("bad repo")
     pr = json.loads(gh("pr", "view", str(n), "--repo", repo, "--json", "title,headRefOid,body"))
@@ -655,10 +706,11 @@ def release_review(repo, n, post=False):
     if not diff.strip():
         raise RuntimeError(f"#{n} has no changes to review")
     cut = len(diff) > DIFF_MAX
+    text, refs = number_diff(diff[:DIFF_MAX])
     prompt = (f"{REVIEW_RUBRIC}\n\nPR: {pr['title']}\n\nDescription:\n{(pr.get('body') or '')[:4000]}\n\n"
-              f"Diff{' (cut short: the first ' + str(DIFF_MAX) + ' characters)' if cut else ''}:\n{diff[:DIFF_MAX]}")
+              f"Diff{' (cut short: the first ' + str(DIFF_MAX) + ' characters)' if cut else ''}:\n{text}")
     out = card_flow().ask_claude(prompt, REVIEW_SCHEMA, timeout=900, what=f"review #{n}", src="release-review", budget=REVIEW_BUDGET, ref=f"{repo}#{n}")
-    rec = {"n": n, "sha": pr["headRefOid"], "at": int(time.time()), "verdict": out.get("verdict", "notes"), "notes": (out.get("notes") or [])[:20], "cut": cut}
+    rec = {"n": n, "sha": pr["headRefOid"], "at": int(time.time()), "verdict": out.get("verdict", "notes"), "notes": [place(x, refs) for x in (out.get("notes") or [])[:50]], "cut": cut}
     try:
         st = json.loads(LAST.read_text())
     except (OSError, ValueError):
@@ -762,6 +814,17 @@ def test():
         assert [r["repo"] for r in release_discover()] == ["o/rel"]
     finally:
         release_learn, gh = real_l, real_g
+    # Claude's notes land on the diff's lines; one it can't place goes in the review's text
+    text, refs = number_diff("diff --git a/x.sql b/x.sql\n--- a/x.sql\n+++ b/x.sql\n@@ -3,3 +3,3 @@ f\n keep\n--- old\n+++ new\n end\n\\ No newline at end of file\n"
+                             "diff --git a/gone b/gone\n--- a/gone\n+++ /dev/null\n@@ -1 +0,0 @@\n-bye\n")
+    assert refs == {("x.sql", "R3"), ("x.sql", "L4"), ("x.sql", "R4"), ("x.sql", "R5"), ("gone", "L1")} and "L4 --- old\nR4 +++ new" in text, refs
+    notes = [place(x, refs) for x in ({"file": "x.sql", "line": "R4", "note": "a", "severity": "warn"}, {"file": "gone", "line": "L1", "note": "b", "severity": "info"},
+                                      {"file": "x.sql", "line": "R99", "note": "c", "severity": "info"}, {"note": "d", "severity": "info"})]
+    p = review_payload({"sha": "abcdef012", "verdict": "notes", "notes": notes})
+    assert [(c["path"], c["line"], c["side"]) for c in p["comments"]] == [("x.sql", 4, "RIGHT"), ("gone", 1, "LEFT")]
+    assert all(c["body"].endswith(MARK) for c in p["comments"]) and "`x.sql` c" in p["body"] and "- ⚪ d" in p["body"] and "🟡" not in p["body"]
+    p = review_payload({"sha": "abcdef012", "verdict": "notes", "notes": notes}, inline=False)
+    assert not p["comments"] and "`x.sql:4` a" in p["body"]
     due = card_flow().due
     assert is_due({"id": "a"}, {}, 1000, due) and not is_due({"id": "a"}, {"a": 900}, 1000, due) and is_due({"id": "a"}, {"a": 600}, 1000, due)
     assert not is_due({"id": "a", "sched": {"every": 3600}}, {"a": 0}, 1000, due)

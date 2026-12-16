@@ -3167,7 +3167,7 @@ function renderRel() {
   $("am-rel").html = form + list.map((x) => {
     const o = x.open, key = `${x.repo}:${o?.n}`, any = Object.keys(runs).some((k) => k.startsWith("rel:") && k.endsWith(`:${x.repo}`)), cl = x.claude, name = x.repo.split("/").pop();
     const notes = cl ? `<div class="relnotes"><b class="${cl.verdict === "block" ? "err" : cl.verdict === "ok" ? "ok" : "warn"}">Claude: ${cl.verdict === "ok" ? "nothing to raise" : cl.verdict === "block" ? "shouldn't ship as is" : `${cl.notes.length} note${cl.notes.length === 1 ? "" : "s"}`}</b> · ${ago(cl.at * 1000)}${cl.cut ? " · diff was cut short" : ""}
-      ${cl.notes.map((n) => `<div class="ln"><span class="dot ${n.severity === "block" ? "bad" : n.severity === "warn" ? "warn" : ""}"></span><span class="t">${n.file ? `<span class="mono">${esc(n.file)}</span> ` : ""}${esc(n.note)}</span></div>`).join("")}</div>` : "";
+      ${cl.notes.map((n) => `<div class="ln"><span class="dot ${n.severity === "block" ? "bad" : n.severity === "warn" ? "warn" : ""}"></span><span class="t">${n.file ? `<span class="mono">${esc(n.file)}${n.line ? `:${n.line}` : ""}</span> ` : ""}${esc(n.note)}</span></div>`).join("")}</div>` : "";
     return `<div class="relc" data-relrepo="${esc(x.repo)}"><div class="relh"><div><b>${esc(name)} · ${esc(x.base)} ← ${esc(x.head)}</b>${o ? ` <a class="chip" data-relurl="${esc(o.url)}">#${o.n} open</a>` : ""}
       <small>${o ? `${esc(o.title)} · ${x.prs.length} PRs · checks ${relCheck[o.checks] || "—"}${o.review === "APPROVED" ? " · approved" : ""}${o.mergeable === "CONFLICTING" ? ' · <span class="err">conflicts</span>' : ""}`
         : x.prs.length ? `${x.prs.length} PR${x.prs.length === 1 ? "" : "s"} waiting · next ${esc(x.prefix)}${esc(x.next)}` : "Up to date: nothing to release"}</small>
@@ -3255,7 +3255,7 @@ function prSheet(x, rl) {
   const watch = amRules.filter((r) => !r.pr && r.on && r.repo === x.repo && r.base === x.base);
   const notes = cl ? `<div class="relnotes"><b class="${cl.verdict === "block" ? "err" : cl.verdict === "ok" ? "ok" : "warn"}">Claude: ${cl.verdict === "ok" ? "nothing to raise" : cl.verdict === "block" ? "shouldn't merge as is" : `${cl.notes.length} note${cl.notes.length === 1 ? "" : "s"}`}</b> · ${ago(cl.at * 1000)}${cl.old ? ' · <span class="warn">for an older commit</span>' : ""}
     ${typeof cl.posted === "string" ? ` · <a href="#" data-relurl="${esc(cl.posted)}">on GitHub</a>` : cl.posted ? " · posted on GitHub" : ` · <button class="sm" data-pr="post"${busy("post") ? " disabled" : ""}>Post on GitHub</button>`}
-    ${cl.notes.map((n) => `<div class="ln"><span class="dot ${n.severity === "block" ? "bad" : n.severity === "warn" ? "warn" : ""}"></span><span class="t">${n.file ? `<span class="mono">${esc(n.file)}</span> ` : ""}${esc(n.note)}</span></div>`).join("")}</div>` : "";
+    ${cl.notes.map((n) => `<div class="ln"><span class="dot ${n.severity === "block" ? "bad" : n.severity === "warn" ? "warn" : ""}"></span><span class="t">${n.file ? `<span class="mono">${esc(n.file)}${n.line ? `:${n.line}` : ""}</span> ` : ""}${esc(n.note)}</span></div>`).join("")}</div>` : "";
   return `<div class="ukv"><span>Repo</span>${esc(x.repo)} #${x.n}<span>Branches</span><span><span class="bch">${esc(x.head)}</span> into <span class="bch">${esc(x.base)}</span></span>
     <span>Author</span>${esc(x.author)}${x.assignees.length ? ` · assigned to ${esc(x.assignees.join(", "))}` : ""}
     <span>Review</span>${esc((PR_REV[x.review] || PR_REV[""])[0])}${x.requested.length ? ` · asked ${esc(x.requested.join(", "))}` : ""}

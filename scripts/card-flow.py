@@ -1206,6 +1206,15 @@ SLACK_LINK = re.compile(r"/archives/([CGD][A-Z0-9]+)/p(\d{10})(\d{6})")
 SLACK_ID = re.compile(r"^[CGD][A-Z0-9]{6,}$")
 USER_ID = re.compile(r"^[UW][A-Z0-9]{6,}$")
 ASK_MAX = 8  # questions posted per round; the skill asks for 5 at most
+Q_MAX = 2000  # a question's length: 600 cut one off mid-sentence, before its recommendation (Dec 2026)
+
+
+def ask_question(x):
+    """One question of questions.json, checked. `options` ([{label, note, best}], at most 4) become the panel's tiles; only there when given."""
+    opts = [{"label": str(o["label"]).strip()[:100], "note": str(o.get("note") or "").strip()[:300], **({"best": True} if o.get("best") is True else {})}
+            for o in (x.get("options") if isinstance(x.get("options"), list) else []) if isinstance(o, dict) and str(o.get("label") or "").strip()][:4]
+    return {"to": x.get("to") if USER_ID.match(str(x.get("to") or "")) else "", "why": str(x.get("why") or "")[:80], "q": str(x["q"])[:Q_MAX],
+            **({"options": opts} if len(opts) > 1 else {})}
 
 
 def slack_cmd(*a, stdin=None):
@@ -1278,11 +1287,12 @@ def ask_message(short, v, qs, summary=""):
     for x in qs[:ASK_MAX]:
         by.setdefault(x["to"], []).append(x)
     clean = lambda t: str(t).replace("<!", "<\u200b!").strip()  # no @channel / @here from a session
-    parts = [f"{nick()} · <https://trello.com/c/{short}|#{short} {clean(v.get('title', ''))}>" + (f"\n{clean(summary)[:300]}" if summary.strip() else "")]
+    parts = [f"{nick()} · <https://trello.com/c/{short}|#{short} {clean(v.get('title', ''))}>" + (f"\n{clean(summary)[:600]}" if summary.strip() else "")]
     for to, xs in by.items():
         why = next((clean(x["why"]) for x in xs if x.get("why")), "")
         head = f"<@{to}> {why + ' olduğun için ' if why else ''}bu sorular sana:" if to else "Sorular:"
-        parts.append(head + "\n" + "\n".join(f"{i}. {clean(x['q'])}" for i, x in enumerate(xs, 1)))
+        parts.append(head + "\n" + "\n".join(f"{i}. {clean(x['q'])}" + "".join(
+            f"\n    {'ABCD'[k]}) {clean(o['label'])}" + (f": {clean(o['note'])}" if o["note"] else "") for k, o in enumerate(x.get("options") or [])) for i, x in enumerate(xs, 1)))
     parts.append("_Bu thread'e cevap yazın; herkes cevaplayınca iş kaldığı yerden devam eder._")
     return "\n\n".join(parts)
 
@@ -1329,8 +1339,7 @@ def slack_asks(short, v):
             continue
         try:
             raw = json.loads(f.read_text())
-            qs = [{"to": x.get("to") if USER_ID.match(str(x.get("to") or "")) else "", "why": str(x.get("why") or "")[:80], "q": str(x["q"])[:600]}
-                  for x in raw.get("questions", []) if str(x.get("q") or "").strip()]
+            qs = [ask_question(x) for x in raw.get("questions", []) if str(x.get("q") or "").strip()]
         except (ValueError, AttributeError, KeyError, TypeError):
             continue  # still being written: next poll
         n = len(v.get("asks") or []) + 1
@@ -1342,7 +1351,7 @@ def slack_asks(short, v):
         # A mixed round is split in two and the session resumes once both are answered (Enes's ask, Dec 2026: his own mentions don't belong in the team's thread).
         me = slack_me() if t.get("channel") else ""
         mine, team = ([x for x in qs if x["to"] == me], [x for x in qs if x["to"] != me]) if me else ([], qs) if t.get("channel") else (qs, [])
-        base = {"wt": str(wt), "summary": str(raw.get("summary") or "")[:300], "state": "waiting", "at": now,
+        base = {"wt": str(wt), "summary": str(raw.get("summary") or "")[:600], "state": "waiting", "at": now,
                 "job": {k: j[k] for k in ("kind", "label", "runner", "ask", "ship", "session", "sid") if k in j}}
         new = []
         if team:
@@ -1354,7 +1363,7 @@ def slack_asks(short, v):
         if mine:
             new.append({**base, "n": n + len(new), "to": [], "questions": mine, "via": "notch", "link": ""})
             log(f"#{short} has {len(mine)} questions for you in Dev Notch")
-            notify(f"#{short}: Claude has {len(mine)} question{'s' if len(mine) > 1 else ''} for you")
+            notify(f"#{short}: Claude has {len(mine)} question{'s' if len(mine) > 1 else ''} for you", go=f"wait:nq{short}{n + len(new) - 1}")
         f.rename(f.with_name(f"questions-{n}.json"))
         mutate(lambda s: s[short].setdefault("asks", []).extend(new))
         v = {**v, "asks": (v.get("asks") or []) + new}
@@ -1920,7 +1929,7 @@ def test_asks():
             if a[0] == "--me":
                 return {"me": "U0MEMEMEM"}
             return {"me": "U0MEMEMEM", "messages": replies}
-        g.update(slack_cmd=fake_slack, queued_at=lambda wt: None, notify=lambda m: None, log=lambda m: None, mutate=lambda fn: fn(cards),
+        g.update(slack_cmd=fake_slack, queued_at=lambda wt: None, notify=lambda m, **k: None, log=lambda m: None, mutate=lambda fn: fn(cards),
                  last_job=lambda wt: {"kind": "task", "label": "#abcdEFGH T", "runner": "background", "ask": "Use the card-task skill.", "ship": True, "sid": "S1"},
                  enqueue=lambda *a, **k: calls.append(("enqueue", a, k)) or "new")
         try:
@@ -1954,7 +1963,7 @@ def test_split_asks():
             if a[0] == "--me":
                 return {"me": "U0MEMEMEM"}
             return {"me": "U0MEMEMEM", "messages": replies}
-        g.update(slack_cmd=fake_slack, queued_at=lambda wt: None, notify=lambda m: None, log=lambda m: None, mutate=lambda fn: fn(cards),
+        g.update(slack_cmd=fake_slack, queued_at=lambda wt: None, notify=lambda m, **k: None, log=lambda m: None, mutate=lambda fn: fn(cards),
                  last_job=lambda wt: {"kind": "task", "runner": "background", "ask": "Use the card-task skill.", "ship": True, "sid": "S1"},
                  enqueue=lambda *a, **k: calls.append((("enqueue",) + a, k)) or "new")
         try:
@@ -2069,6 +2078,15 @@ def test_review_done():
     print("review_done ok")
 
 
+def test_ask_question():
+    """Options are checked and optional, a long question stays whole, and Slack gets the options as lettered lines."""
+    x = ask_question({"to": "nope", "q": "a" * 900, "options": [{"label": "Sabit", "note": "elle", "best": True}, {"label": "İkisi"}, {"label": " "}, "x"]})
+    assert x["to"] == "" and len(x["q"]) == 900 and x["options"] == [{"label": "Sabit", "note": "elle", "best": True}, {"label": "İkisi", "note": ""}]
+    assert "options" not in ask_question({"q": "A?", "options": [{"label": "tek"}]}) and "options" not in ask_question({"q": "A?", "options": "A"})
+    m = ask_message("abcdEFGH", {"title": "T"}, [x])
+    assert "\n    A) Sabit: elle\n    B) İkisi" in m
+
+
 def test_notch_asks():
     """A card with no Slack channel: the questions wait in Dev Notch (never Slack), and --reply's answers resume the session once."""
     import tempfile
@@ -2078,7 +2096,7 @@ def test_notch_asks():
         (Path(d) / ".card-flow").mkdir()
         (Path(d) / ".card-flow/questions.json").write_text(json.dumps({"summary": "s", "questions": [{"to": "", "q": "A mı?"}, {"to": "", "q": "B mi?"}]}))
         cards = {"abcdEFGH": {"title": "T", "worktree": d, "task": {"qid": "old"}}}
-        g.update(slack_cmd=lambda *a, **k: calls.append(a), queued_at=lambda wt: None, notify=lambda m: None, log=lambda m: None, mutate=lambda fn: fn(cards),
+        g.update(slack_cmd=lambda *a, **k: calls.append(a), queued_at=lambda wt: None, notify=lambda m, **k: None, log=lambda m: None, mutate=lambda fn: fn(cards),
                  last_job=lambda wt: {"kind": "task", "runner": "background", "ask": "Use the card-task skill.", "ship": True, "sid": "S1"},
                  enqueue=lambda *a, **k: calls.append(("enqueue", a, k)) or "new")
         try:
@@ -2199,6 +2217,7 @@ def test():
     test_include()
     test_follow_branch()
     test_review_done()
+    test_ask_question()
     test_notch_asks()
     test_split_asks()
     test_term_request()

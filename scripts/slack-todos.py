@@ -550,7 +550,7 @@ def remember(mem, entry, perms, note, boss="the owner", me=""):
         keep(mem.setdefault("team", []))
         return f"\n\n_Hafızama ekledim: “{text}”_"
     keep(mem.setdefault("pending", []))
-    notify(f"{nick()}: {entry.get('name') or 'Someone'} asks it to remember: {text[:120]}. Approve it in Slack (onay in its thread), from the bell or the Slack tab's Activity pane.", go="todo:act")
+    notify(f"{nick()}: {entry.get('name') or 'Someone'} asks it to remember: {text[:120]}. Approve it in Slack (onay in its thread), or in Dev Notch's Notifications.", go=f"wait:mm{mem['pending'][-1]['id']}")
     return f"\n\n_Bunu hatırlamam için {boss}'in onayı gerekiyor._"
 
 
@@ -835,7 +835,7 @@ def muhobot():
                     if "start" in perms:
                         decide(st, req["id"], True, "start")
                     else:
-                        notify(f"{nick()}: {entry['name']} asks for a task: {task['title'][:120]}. Approve it in Slack (onay), from the bell, or in the Slack tab's Activity pane.", go="todo:act")
+                        notify(f"{nick()}: {entry['name']} asks for a task: {task['title'][:120]}. Approve it in Slack (onay), or in Dev Notch's Notifications.", go=f"wait:mb{req['id']}")
             except (RuntimeError, subprocess.TimeoutExpired, SystemExit) as e:
                 log.append({**entry, "state": "failed", "error": str(e)[-200:]})
             done += 1

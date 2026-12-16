@@ -322,7 +322,12 @@ tr[data-nid] .ndot{width:7px;height:7px;border-radius:50%;margin-top:5px;backgro
 .wi.nw b{font-weight:400}.nact{white-space:nowrap}.nact .nseen,.inbox .nseen{vertical-align:middle;margin-right:4px}.inbox .nall{align-self:center;margin:4px 0 2px}
 #ptip.pv{white-space:normal;width:320px;padding:8px 10px;display:flex;flex-direction:column;gap:4px}#ptip.pv h6{margin:2px 0 0;font-size:10.5px;color:var(--mute);font-weight:500;text-transform:uppercase;letter-spacing:.04em}
 #ptip.pv p{margin:0;display:flex;gap:6px;align-items:center}#ptip.pv p span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ptip.pv p i{font-style:normal;color:var(--mute);font-size:10.5px}#ptip.pv svg{width:12px;height:12px;flex:none}#ptip.pv small{color:var(--mute);font-size:10.5px}
-.wq{padding:7px 8px;border-radius:8px;background:color-mix(in srgb,var(--ink) 5%,transparent);display:flex;flex-direction:column;gap:6px}.wq b{font-weight:500;font-size:12px}.wq small{color:var(--mute);font-size:11px}.wq label{font-size:12px;display:flex;flex-direction:column;gap:3px}.wq textarea{min-height:34px;font-size:12px}.wq .bt{display:flex;gap:4px;justify-content:flex-end}
+.nsw{margin-bottom:5px;position:relative}.nsw::after{content:"";position:absolute;left:4px;right:4px;bottom:-4px;border-top:1px solid var(--line)}.nsi.nsw em.c{background:var(--acc);color:#fff;border-radius:8px;padding:0 6px}
+.wi.wo{cursor:pointer}.wi.wo small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.wsum{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.wsum .meta{flex:1;min-width:120px;margin:0}.wsum .bt{display:flex;gap:4px}.jx .wwhy{margin:0;color:var(--mute);line-height:1.45}
+.wsq{display:flex;flex-direction:column;gap:8px;padding-top:10px;border-top:1px solid var(--line)}.wsq p{margin:0}.wsq textarea{width:100%;min-height:36px;field-sizing:content;max-height:160px;resize:vertical;background:var(--bg);line-height:1.4}
+.wopts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}.wopts .qo b{white-space:normal;width:100%;display:flex;gap:7px}.wopts .qo i{font-style:normal;color:var(--mute)}.wopts .qo em{font-style:normal;font-weight:400;font-size:11px;color:var(--acc);margin-left:auto}.wopts .qo[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px var(--acc);background:color-mix(in srgb,var(--acc) 16%,var(--card))}
+.wsft{display:flex;align-items:center;gap:8px;flex-wrap:wrap;position:sticky;bottom:-18px;margin-bottom:-18px;background:var(--card);padding:10px 0 18px;border-top:1px solid var(--line)}.wsft .sp{flex:1}.wsft .meta{margin:0}
 .vmenu{position:absolute;right:0;top:30px;z-index:5;display:flex;flex-direction:column;min-width:210px;padding:4px;border-radius:10px;background:var(--card2);box-shadow:0 0 0 1px var(--line),0 8px 24px #0008}
 .vmenu button{background:transparent;text-align:left;justify-content:flex-start;padding:6px 10px;min-height:28px;border-radius:7px;font-size:12.5px;white-space:nowrap}.vmenu button:hover,.vmenu button:focus-visible{background:var(--card)}
 .vct td.vcd{font-weight:400}.vcl{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden}.bch{display:inline-block;max-width:220px;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom;padding:0 7px;border-radius:6px;background:var(--card2);font:500 11.5px/18px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink)}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px}.vcfacts{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px}.vcwarn{flex-basis:100%;display:flex;align-items:center;gap:8px;color:var(--warn)}.vcname{font-size:13.5px}#vc-teams:empty{display:none}.vct td.vcp{width:32%}.vct td.vcd{width:68%}.cltabs .chip{white-space:nowrap}.vcl .bch{flex:0 1 auto;min-width:0}.vcl .mono{flex:none}#vc-teams .cltabs{max-width:100%;overflow-x:auto}
@@ -412,7 +417,7 @@ html:not(.jb-run) :is(.tab:hover,.tab.hov,.pit:hover,.pit.hov) .dial .dh{animati
 #purge{background:transparent;color:var(--bad)}#purge.armed{background:var(--bad);color:#fff}
 #risk{background:var(--card);color:var(--ink);border:0;border-radius:var(--r);padding:16px 18px;width:min(420px,90%);box-shadow:0 12px 40px #000c}#risk::backdrop{background:#0009}
 #risk p{margin:6px 0 0}#risk ul{margin:8px 0 14px;padding-left:18px;color:var(--mute);font-size:12px;overflow-wrap:anywhere}#risk .sline{justify-content:flex-end}#risk-ok{background:var(--bad);color:#fff}
-.toast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);max-width:calc(100% - 32px);padding:8px 14px;border-radius:999px;background:var(--card2);font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toast{position:absolute;z-index:45;left:50%;bottom:14px;transform:translateX(-50%);max-width:calc(100% - 32px);padding:8px 14px;border-radius:999px;background:var(--card2);font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .toast.show{opacity:1}.toast.bad{background:var(--bad);color:#fff}
 .gate{display:flex;flex-direction:column;align-items:center;gap:10px;margin:40px 0;color:var(--mute);text-align:center}
 /* spotify */
@@ -788,7 +793,7 @@ th .jlx span{top:8px;transform:translateX(-50%);font-size:10.5px}th .jlx .jnow{t
         <button class="chip" role="tab" data-tp="saved">Saved for later<span class="cn" id="n-tds"></span></button>
         <button class="chip" role="tab" data-tp="auto">Automations</button>
         <button class="chip" role="tab" data-tp="muho">Assistant</button>
-        <button class="chip" role="tab" data-tp="act">Activity<span class="cn" id="n-mb" title="Task requests waiting for you"></span></button>
+        <button class="chip" role="tab" data-tp="act">Activity</button>
         <button class="chip" role="tab" data-tp="perm">User permissions</button>
       </span>
       <div id="td-msg"></div>
@@ -803,7 +808,7 @@ th .jlx span{top:8px;transform:translateX(-50%);font-size:10.5px}th .jlx .jnow{t
         <div class="srow"><div><div class="name">Check Slack every</div><div class="meta">How soon it notices a message that calls it. Checking is free; only answers use Claude. 15 seconds is the floor: each check makes a few Slack calls, and Slack limits search to 20 a minute.</div></div><select id="mb-every" class="fsel" aria-label="How often the assistant checks Slack"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option><option value="600">10 minutes</option><option value="900">15 minutes</option></select></div>
       </div>
       <div class="card set">
-        <div class="srow"><div><div class="name">Memory</div><div class="meta">Notes it keeps between answers, like ChatGPT's and Claude's memory. People with the Memory permission can ask it to remember how to address them (kept at once, used only for them) or to forget it; anything else waits for your OK in Activity. Off pauses it: the notes stay but aren't used or added to. The built-in lines come from these settings, and permissions only ever from User permissions: memory never keeps them.</div></div><button class="sw" role="switch" id="mb-mem-on" aria-checked="false" aria-label="The assistant uses memory"></button></div>
+        <div class="srow"><div><div class="name">Memory</div><div class="meta">Notes it keeps between answers, like ChatGPT's and Claude's memory. People with the Memory permission can ask it to remember how to address them (kept at once, used only for them) or to forget it; anything else waits for your OK in Notifications. Off pauses it: the notes stay but aren't used or added to. The built-in lines come from these settings, and permissions only ever from User permissions: memory never keeps them.</div></div><button class="sw" role="switch" id="mb-mem-on" aria-checked="false" aria-label="The assistant uses memory"></button></div>
         <div id="mb-mem"><div data-skel="Note|For|Added:tm|a"></div></div>
       </div></div>
     </section>
@@ -859,7 +864,7 @@ th .jlx span{top:8px;transform:translateX(-50%);font-size:10.5px}th .jlx .jnow{t
         <div class="srow"><div><div class="name">Client ID and Secret</div><div class="meta">From the app's Basic Information page. The secret goes to Keychain.</div></div><span class="sline"><input id="sl-cid" class="sin" style="width:150px" placeholder="Client ID" aria-label="Slack client ID" spellcheck="false" autocomplete="off"><input id="sl-sec" class="sin" type="password" style="width:150px" placeholder="Client Secret" aria-label="Slack client secret" autocomplete="off"></span></div>
         <div class="srow"><span></span><button class="sm go" id="sl-save">Save</button></div>
         <div class="srow"><div><div class="name">Account</div><div class="meta" id="sl-who">Not signed in.</div></div><span class="sline"><button class="sm go" id="sl-in">Sign in with Slack</button><button class="sm rm" id="sl-out" hidden>Sign out</button></span></div>
-        <div class="srow"><div><div class="name">Slack assistant</div><div class="meta">Its switch, name and icon are in the Slack tab, under Assistant; who may use it under User permissions; its answers and task requests under Activity.</div></div><button class="sm" data-go-muho>Open</button></div>
+        <div class="srow"><div><div class="name">Slack assistant</div><div class="meta">Its switch, name and icon are in the Slack tab, under Assistant; who may use it under User permissions; its past answers under Activity; requests wait in Notifications.</div></div><button class="sm" data-go-muho>Open</button></div>
         <details class="srow sntok"><summary class="meta">The browser didn't come back to Dev Notch?</summary><span class="sline"><input id="sl-code" class="sin" placeholder="Paste the address the browser ended on" aria-label="Address with the sign-in code" autocomplete="off" spellcheck="false"><button class="sm" id="sl-finish">Finish sign-in</button></span></details>
       </div>
       <div class="card set" data-sp="vercel" data-theme="vercel" hidden>
@@ -1238,7 +1243,7 @@ function leaveView(v) {
   for (const e of document.querySelectorAll("section[data-view] .emb")) $("emb-park").append(e); // embedded screens outlive the row they sit in
   for (const el of FILLED) if (el.closest("section[data-view]")?.dataset.view === v) { el.replaceChildren(); el._h = undefined; FILLED.delete(el); }
   for (const i of document.querySelectorAll(`section[data-view="${v}"] input[type=search]`)) i.value = "";
-  expanded = null; draft = null; amDraft = null; amOpen = null; amQ = null; cfOpen = ""; tmOpen = ""; skOpen = ""; snOpen = ""; seOpen = ""; seNew = false; calOpen = ""; calRange = "today"; tdOpen = null; spOpen = null;
+  expanded = null; draft = null; amDraft = null; amOpen = null; amQ = null; cfOpen = ""; waOpen = ""; tmOpen = ""; skOpen = ""; snOpen = ""; seOpen = ""; seNew = false; calOpen = ""; calRange = "today"; tdOpen = null; spOpen = null;
   if (cfQ.open) cfQ = { step: "card" };
   clPane = "sessions"; usPane = "overview"; usOpen = null; amPane = "rules"; tdPane = "todos"; vcTab = "all"; spKind = "all";
   for (const k in FLT) delete FLT[k]; for (const k in SORT) delete SORT[k];
@@ -1361,7 +1366,7 @@ if (!tabCfg?.on) tabCfg = { on: Object.keys(TABS) }; // every product starts ins
 tabCfg.on = tabCfg.on.map((k) => (k === "notes" ? "todo" : k)); // To-dos replaced Notes (Dec 2026)
 const tabOn = (v) => !v || !TABS[v] || tabCfg.on.includes(v);
 const ITEM_TAB = { spotify: "music", servers: "dev", cal: "cal" }; // bar and header items that belong to a tab go with it
-const PILL_ITEMS = { spotify: "Spotify", cal: "Next meeting", claude: "Claude working", tasks: "Tasks to fix", wait: "Waiting on you", jobs: "Jobs", servers: "Dev servers", awake: "Keep awake" };
+const PILL_ITEMS = { spotify: "Spotify", cal: "Next meeting", claude: "Claude working", tasks: "Tasks to fix", wait: "Waiting for you", jobs: "Jobs", servers: "Dev servers", awake: "Keep awake" };
 // an item layout: order with "|" for the camera, and the hidden items; new items start hidden
 function loadLayout(key, items, order) {
   let c; try { c = JSON.parse(store.get(key)); } catch {}
@@ -1375,7 +1380,7 @@ const pillCfg = loadLayout("pc-pill", PILL_ITEMS, ["spotify", "|", "claude", "aw
 const pillOn = (k) => isOn(pillCfg, k);
 function savePill() { store.set("pc-pill", JSON.stringify(pillCfg)); renderPill(); setTray(); renderEd("pill"); }
 // The open panel's header: the same idea, its own layout. Its items are the nodes parked in #hpark, moved into place.
-const HEAD_ITEMS = { spotify: "Spotify", jobs: "Jobs", claude: "Claude working", tasks: "Tasks to fix", wait: "Waiting on you", servers: "Dev servers", awake: "Keep awake", ip: "Wi-Fi IP", refresh: "Refresh", layout: "Layout" };
+const HEAD_ITEMS = { spotify: "Spotify", jobs: "Jobs", claude: "Claude working", tasks: "Tasks to fix", wait: "Waiting for you", servers: "Dev servers", awake: "Keep awake", ip: "Wi-Fi IP", refresh: "Refresh", layout: "Layout" };
 // pc-corner was the old "Top left" choice (before Dec 2026)
 const headCfg = loadLayout("pc-head", HEAD_ITEMS, [store.get("pc-corner") === "jobs" ? "jobs" : "spotify", "|", "awake", "ip", "refresh", "layout"]);
 const headNode = (k) => document.querySelector(`#notch [data-hk="${k}"]`);
@@ -1668,14 +1673,16 @@ const SEEN_SVG = svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>');
 const seenBtn = (attr, id) => `<button class="ib nseen" ${attr}="${esc(id)}" title="Mark as viewed" aria-label="Mark as viewed">${SEEN_SVG}</button>`;
 async function loadWaits() {
   const rd = async (n) => { try { return JSON.parse(await desktop.fs.readFile(TD_FILE(n), "utf8")); } catch { return {}; } };
-  const [cards, mb, mem] = await Promise.all([dbCards(), rd("muhobot.json"), rd("assistant-memory.json")]), w = [], now = Date.now() / 1000;
+  const [cards, mb, mem] = await Promise.all([dbCards(), rd("muhobot.json"), rd("assistant-memory.json")]), w = [], done = [], now = Date.now() / 1000;
   for (const x of mem.pending || []) w.push({ id: `mm${x.id}`, rank: 0, at: x.at, icon: "todo", where: "the Slack message", chip: `${(x.by || "").split(" ")[0]} · memory`,
-    title: `${x.by || "Someone"} asks it to remember`, sub: x.text, link: x.link, act: ["Approve", `${q(TD())} --mem-approve ${q(x.id)}`] });
+    title: `${x.by || "Someone"} asks it to remember`, sub: x.text, link: x.link, req: x, act: ["Approve", `${q(TD())} --mem-approve ${q(x.id)}`], no: `${q(TD())} --mem-reject ${q(x.id)}` });
   for (const x of mb.pending || []) w.push({ id: `mb${x.id}`, rank: 0, at: x.entry?.at, icon: "todo", where: "the Slack message", chip: `${(x.entry?.name || "").split(" ")[0]} · task`,
-    title: `${x.entry?.name || "Someone"} asks for a task`, sub: `${x.task?.title || ""} · ${x.task?.repo || ""}`, link: x.link, act: ["Approve", `${q(TD())} --muho-approve ${q(x.id)}`] });
+    title: `${x.entry?.name || "Someone"} asks for a task`, sub: `${x.task?.title || ""} · ${x.task?.repo || ""}`, link: x.link, req: x, act: ["Approve", `${q(TD())} --muho-approve ${q(x.id)}`], no: `${q(TD())} --muho-reject ${q(x.id)}` });
   for (const [k, c] of Object.entries(cards)) {
-    if (!c || typeof c !== "object" || c.done) continue;
-    for (const a of c.asks || []) if (a.state === "waiting" && a.via === "notch" && !a.reply) w.push({ id: `nq${k}${a.n}`, rank: -1, at: a.at, icon: "claude", short: k, n: a.n, qs: a.questions || [],
+    if (!c || typeof c !== "object") continue;
+    for (const a of c.asks || []) if (a.via === "notch" && a.reply) done.push({ id: `na${k}${a.n}`, at: a.answered || a.at, short: k, card: c.title, pr: c.pr, sum: a.summary, qs: a.questions || [], reply: a.reply, sent: a.state === "waiting" });
+    if (c.done) continue;
+    for (const a of c.asks || []) if (a.state === "waiting" && a.via === "notch" && !a.reply) w.push({ id: `nq${k}${a.n}`, rank: -1, at: a.at, icon: "claude", short: k, n: a.n, qs: a.questions || [], card: c.title, pr: c.pr,
       title: `#${k} asks you`, sub: a.summary || c.title || "" });
     else if (a.state === "waiting" && a.via !== "notch") w.push({ id: `ask${k}${a.n}`, rank: 1, at: a.at, icon: "todo", where: "the Slack thread", chip: `#${k.slice(0, 5)} · Slack`,
       title: `#${k} is waiting on Slack`, sub: `${(a.questions || []).length} question${(a.questions || []).length === 1 ? "" : "s"} · ${c.title || ""}`, link: a.link,
@@ -1687,24 +1694,21 @@ async function loadWaits() {
   }
   for (const id of waitSeen) if (!w.some((x) => x.id === id)) waitSeen.delete(id);
   store.set("pc-wait-seen", JSON.stringify([...waitSeen]));
-  waits = w.filter((x) => !waitSeen.has(x.id)).sort((a, b) => a.rank - b.rank || (b.at || 0) - (a.at || 0));
-  const mbn = (mb.pending || []).length + (mem.pending || []).length; if ($("n-mb")) $("n-mb").textContent = mbn || "";
-  const box = document.querySelector("#notch .inbox");
-  renderPill(); if (box && !box.contains(document.activeElement)) waitInbox(true);  // not while you type an answer
+  if (Object.keys(cards).length) { for (const id in waDraft) if (!w.some((x) => x.id === id)) delete waDraft[id]; waKeep(); } // answered elsewhere; a failed read keeps them
+  waDone = done; waits = w.filter((x) => !waitSeen.has(x.id)).sort((a, b) => a.rank - b.rank || (b.at || 0) - (a.at || 0));
+  if ($("mb-pend")) $("mb-pend").html = mbWaiting();
+  renderPill(); renderNotes(); if (document.querySelector("#notch .inbox")) waitInbox(true);
 }
-const waitBell = () => `<button class="ib wbell" data-wait title="Click for all notifications · ${bellN() ? `${waits.length} waiting on you, ${unseen().length} new` : "Nothing new"}" aria-label="Waiting on you: ${waits.length}, new: ${unseen().length}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21a2 2 0 004 0"/></svg>${bellN() ? `<em>${bellN()}</em>` : ""}</button>`;
+const waitBell = () => `<button class="ib wbell" data-wait title="Click for all notifications · ${bellN() ? `${waits.length} waiting for you, ${unseen().length} new` : "Nothing new"}" aria-label="Waiting for you: ${waits.length}, new: ${unseen().length}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21a2 2 0 004 0"/></svg>${bellN() ? `<em>${bellN()}</em>` : ""}</button>`;
 function waitInbox(show) {
   let m = document.querySelector("#notch .inbox");
   if (!show) { inboxHover = false; markSeen(inboxNew); inboxNew = []; return m?.remove(); }
-  if (!m) { m = document.createElement("div"); m.className = "inbox"; m.setAttribute("data-keep", ""); m.setAttribute("role", "dialog"); m.setAttribute("aria-label", "Waiting on you"); $("notch").append(m); }
-  const typed = {}; for (const t of m.querySelectorAll("textarea[data-qa]")) typed[t.dataset.qa] = t.value;  // a redraw keeps what you typed
-  const mine = waits.filter((x) => x.qs), rest = waits.filter((x) => !x.qs), news = unseen().slice(0, 8);
+  if (!m) { m = document.createElement("div"); m.className = "inbox"; m.setAttribute("data-keep", ""); m.setAttribute("role", "dialog"); m.setAttribute("aria-label", "Waiting for you"); $("notch").append(m); }
+  const news = unseen().slice(0, 8);
   inboxNew = [...new Set([...inboxNew, ...news.map((n) => n.id)])]; // what it showed counts as seen once it closes
-  m.innerHTML = `<h5>Waiting on you <span>${waits.length + news.length || ""}</span></h5>${!waits.length && !news.length ? `<p class="meta" style="margin:4px 8px 8px">Nothing right now. Claude's questions for you, task requests from Slack, Slack questions waiting on replies, tasks that ended without a PR, new pull requests and new notifications show up here.</p>`
-    : (mine.length ? `<h5>Your questions</h5>${mine.map((x) => `<div class="wq" data-wid="${esc(x.id)}"><span><b>${esc(x.title)}</b><small> · ${esc(x.sub)}</small></span>${x.qs.map((y, i) => `<label>${i + 1}. ${esc(y.q)}<textarea data-qa="${esc(x.id)}:${i}" rows="2" placeholder="Your answer (leave empty to skip)"></textarea></label>`).join("")}<span class="bt"><button class="sm go" data-wsend="${esc(x.id)}">Send answers</button></span></div>`).join("")}${rest.length ? "<h5>Other</h5>" : ""}` : "")
-    + rest.map((x) => `<div class="wi" data-wid="${esc(x.id)}">${railIcon(x.icon)}<span><b>${esc(x.title)}</b><small>${esc(x.sub)}</small></span><span class="bt">${viewable(x) ? seenBtn("data-wseen", x.id) : ""}${x.link ? `<button class="sm" data-wopen="${esc(x.link)}">Open</button>` : ""}${x.act ? `<button class="sm go" data-wact="${esc(x.id)}">${esc(x.act[0])}</button>` : ""}</span></div>`).join("")}`;
+  m.innerHTML = `<h5>Waiting for you <span>${waits.length + news.length || ""}</span></h5>${!waits.length && !news.length ? `<p class="meta" style="margin:4px 8px 8px">Nothing right now. Claude's questions for you, task requests from Slack, Slack questions waiting on replies, tasks that ended without a PR, new pull requests and new notifications show up here.</p>`
+    : waits.map((x) => `<div class="wi wo" data-wid="${esc(x.id)}">${railIcon(x.icon)}<span><b>${esc(waTitle(x))}</b><small>${esc(x.qs ? x.card || x.sub : x.sub)}</small></span><span class="bt">${waBtns(x)}</span></div>`).join("")}`;
   m.insertAdjacentHTML("beforeend", `${news.length ? `<h5>New</h5>${news.map((n) => `<div class="wi nw" data-nid="${esc(n.id)}">${noteIcon(n)}<span><b>${esc(n.text)}</b><small>${esc(noteSrcName(n.src))} · ${ago(n.at * 1000)}</small></span><span class="bt">${seenBtn("data-nseen", n.id)}${noteBtn(n)}</span></div>`).join("")}` : ""}<button class="sm nall" data-nall>All notifications</button>`);
-  for (const t of m.querySelectorAll("textarea[data-qa]")) t.value = typed[t.dataset.qa] || "";
 }
 document.addEventListener("click", (e) => {
   if (e.target.closest("#notch .inbox")) inboxHover = false; // a click inside a hover preview keeps it open
@@ -1719,13 +1723,95 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("[data-wait]")) { e.stopPropagation(); return openNotes(); }
   const ni = e.target.closest("#notch .inbox .wi.nw[data-nid]"); if (ni && !e.target.closest("button")) { e.stopPropagation(); return openNotes(ni.dataset.nid); }
   const o = e.target.closest("[data-wopen]"); if (o) return sh(`open ${q(o.dataset.wopen)}`);
-  const sd = e.target.closest("[data-wsend]"); if (sd) { const x = waits.find((w) => w.id === sd.dataset.wsend); if (x) busyBtn(sd, async () => {
-    const answers = x.qs.map((_, i) => document.querySelector(`#notch .inbox textarea[data-qa="${CSS.escape(`${x.id}:${i}`)}"]`)?.value || "");
-    const r = await sh(`printf %s ${q(JSON.stringify({ answers }))} | ${q(CF())} --reply ${q(x.short)} ${x.n} && launchctl kickstart gui/${uid}/${PREFIX}card-flow`, 60000);
-    if (r.code) return say(`#${x.short}: couldn't send the answers`, true);
-    say(`#${x.short}: answers sent, Claude goes on`); sd.closest(".wq")?.remove(); await loadWaits(); if (cfData) loadCards(); }); return; }
-  const a = e.target.closest("[data-wact]"); if (a) { const x = waits.find((w) => w.id === a.dataset.wact); if (x) busyBtn(a, async () => { await sh(x.act[1], 300000); say(`${x.title}: done`); await loadWaits(); if (cfData) loadCards(); }); return; }
+  const g = e.target.closest("[data-wgo]"), row = e.target.closest("#notch .inbox .wo[data-wid]");
+  if (g || (row && !e.target.closest("button"))) { e.stopPropagation(); return openWait(g ? g.dataset.wgo : row.dataset.wid); }
+  const a = e.target.closest("[data-wact],[data-wno]"); if (a) { const x = waits.find((w) => w.id === (a.dataset.wact || a.dataset.wno)); return x && waitDo(x, "wact" in a.dataset); }
   if (!e.target.closest("#notch .inbox")) waitInbox(false);
+});
+// Waiting for you, the first source of the Notifications page (Enes's pick A, Dec 2026, design/answers-options.html): every wait, then
+// what you answered. A question's sheet shows the whole round, Claude's options as tiles and a box for your own words; a draft is kept until sent.
+let waOpen = "", waDone = [], waArm = "", waArmT = 0;
+const waBusy = new Set(), waDraft = JSON.parse(store.get("pc-ask-draft") || "{}");  // {wait id: [{o: option index, t: text}]}
+const waKeep = () => store.set("pc-ask-draft", JSON.stringify(waDraft));
+const waTitle = (x) => (x.qs ? `#${x.short}: ${x.qs.length} question${x.qs.length === 1 ? "" : "s"}` : x.title);
+const waAns = (x) => x.qs.map((y, i) => { const d = waDraft[x.id]?.[i] || {}; return [y.options?.[d.o]?.label, (d.t || "").trim()].filter(Boolean).join("\n"); });
+const waTwo = (k, label, again, attr, cls = " rm") => `<button class="sm${cls}" ${attr}>${waArm === k ? again : label}</button>`;
+function waArmed(k) { // two presses: the first one arms it for 4 s
+  clearTimeout(waArmT); if (waArm === k) { waArm = ""; return true; }
+  const redraw = () => { renderNotes(); if (document.querySelector("#notch .inbox")) waitInbox(true); };
+  waArm = k; waArmT = setTimeout(() => { waArm = ""; redraw(); }, 4000); redraw(); return false;
+}
+// a wait's buttons; `full` adds Reject and Open (the page and its sheet; the bell only has the main one)
+function waBtns(x, full) {
+  if (x.qs) return `<button class="sm go" data-wgo="${esc(x.id)}">Answer</button>`;
+  if (waBusy.has(x.id)) return `<button class="sm" disabled>Working…</button>`;
+  return `${viewable(x) ? seenBtn("data-wseen", x.id) : ""}${x.link && (full || !x.req) ? `<button class="sm" data-wopen="${esc(x.link)}">${x.req ? "Open in Slack" : "Open"}</button>` : ""}${x.no && full ? waTwo(`no:${x.id}`, "Reject", "Press again", `data-wno="${esc(x.id)}"`) : ""}${x.act ? `<button class="sm go" data-wact="${esc(x.id)}">${esc(x.act[0])}</button>` : ""}`;
+}
+const waLinks = (x) => `<button class="sm" data-wopen="https://trello.com/c/${esc(x.short)}">Trello</button>${https(x.pr) ? `<button class="sm" data-wopen="${esc(x.pr)}">Pull request</button>` : ""}<button class="sm" data-wtask="${esc(x.short)}">Task</button>`;
+function waSheet(x) {
+  if (!x.qs) return `<p class="meta">${x.req ? `${x.req.task ? `A task in <b>${esc(x.req.task.repo || "")}</b>` : "A note for everyone"} · ` : ""}${x.at ? ago(x.at * 1000) : ""}</p>
+    ${x.req?.task ? `${mbQuote(x.req.entry?.text)}<p class="meta">The card</p>${mbQuote([x.req.task.title, x.req.task.desc].filter(Boolean).join("\n\n"))}` : mbQuote(x.sub)}
+    <span class="tact mbsact"><span class="sp"></span>${waBtns(x, true)}</span>`;
+  const n = x.qs.length, got = waAns(x).filter(Boolean).length, busy = waBusy.has(x.id);
+  return `<div class="wsum"><p class="meta">${esc([x.card, x.at ? ago(x.at * 1000) : ""].filter(Boolean).join(" · "))}</p><span class="bt">${waLinks(x)}</span></div><p class="wwhy">${esc(x.sub)}</p>
+    ${x.qs.map((y, i) => { const d = waDraft[x.id]?.[i] || {}; return `<div class="wsq" data-key="q${i}">${n > 1 ? `<p class="meta">${i + 1} of ${n}</p>` : ""}<p class="ntfull">${esc(y.q)}</p>
+      ${y.options ? `<div class="wopts" role="radiogroup" aria-label="Claude's options">${y.options.map((o, k) => `<button type="button" class="qo" role="radio" aria-checked="${d.o === k}" aria-pressed="${d.o === k}" data-wopt="${esc(x.id)}:${i}:${k}"><b><i>${"ABCD"[k]}</i>${esc(o.label)}${o.best ? "<em>Suggested</em>" : ""}</b>${o.note ? `<small>${esc(o.note)}</small>` : ""}</button>`).join("")}</div>` : ""}
+      <textarea class="sin" data-qa="${esc(x.id)}:${i}" rows="${y.options ? 1 : 3}" maxlength="1800" placeholder="${y.options ? "Add something, or write your own answer" : "Your answer"}" aria-label="Your answer${n > 1 ? ` to question ${i + 1}` : ""}">${esc(d.t || "")}</textarea></div>`; }).join("")}
+    <div class="wsft"><span class="meta">${n > 1 ? `${got} of ${n} answered` : ""}</span><span class="sp"></span>${busy ? "" : waTwo(`go:${x.id}`, "Go on without answers", "Press again: Claude decides", `data-wskip="${esc(x.id)}"`, "")}<button class="sm go" data-wsend="${esc(x.id)}" ${got && !busy ? "" : "disabled"}>${busy ? "Sending…" : n > 1 ? "Send answers" : "Send answer"}</button></div>`;
+}
+function waitPane() {
+  const dx = (id, body) => (waOpen === id ? `<tr class="dx" data-key="d${esc(id)}"><td colspan="3"><div class="jx">${body}</div></td></tr>` : "");
+  const row = (id, icon, t, sub, at, btns, body) => `<tr class="r" data-key="${esc(id)}" data-wrow="${esc(id)}"><td class="x"><span class="ji">${railIcon(icon)}</span>${esc(t)}<small>${esc(sub)}</small></td><td class="tm">${at ? ago(at * 1000) : ""}</td><td class="nact"><span class="tact">${btns}</span></td></tr>${dx(id, body)}`;
+  const box = (h, c1, c2, rows) => `<h5 class="mbh">${h}</h5><div class="mbbox"><table class="t"><thead><tr><th>${c1}</th><th class="tm">${c2}</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
+  // what was decided: your answers to Claude, then the Slack assistant's requests approved or rejected (here or with "onay" in Slack)
+  const done = [...waDone.map((x) => ({ id: x.id, at: x.at, html: () => row(x.id, "claude", `#${x.short}: ${x.reply.find((t) => t.trim())?.split("\n")[0] || "went on without answers"}`, `${x.qs.length} question${x.qs.length === 1 ? "" : "s"} · ${x.sent ? "sent, Claude goes on at the next check" : x.card || ""}`, x.at, "",
+      `<div class="wsum"><p class="meta">${esc(x.card || "")}</p><span class="bt">${waLinks(x)}</span></div>${x.qs.map((y, i) => `<div class="wsq"><p class="ntfull">${esc(y.q)}</p>${x.reply[i]?.trim() ? mbQuote(x.reply[i]) : `<p class="meta">Left unanswered</p>`}</div>`).join("")}`) })),
+    ...mbLog.filter((x) => (x.decided && x.by !== "start") || ["kept", "rejected"].includes(x.mem)).map((x) => { const id = `wl${x.ts}`, what = x.mem ? (x.mem === "kept" ? "Note kept" : "Note not kept") : MB_ST[x.state]?.[0] || x.state;
+      return { id, at: x.decided || x.at, html: () => row(id, "todo", `${what}: ${x.task || x.text || ""}`, `Asked by ${x.name || x.user || "someone"}`, x.decided || x.at, "", `${mbQuote(x.text)}<span class="tact mbsact"><span class="sp"></span>${https(x.card) ? `<button class="sm" data-wopen="${esc(x.card)}">Card</button>` : ""}${https(x.reply || x.link) ? `<button class="sm" data-wopen="${esc(x.reply || x.link)}">Open in Slack</button>` : ""}</span>`) }; })]
+    .sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 20);
+  return (waits.length ? box("Waiting for you", "Request", "Asked", waits.map((x) => row(x.id, x.icon, waTitle(x), x.qs ? x.card || x.sub : x.sub, x.at, waBtns(x, !!x.req).replace(/<button[^>]*data-wopen[^>]*>Open in Slack<\/button>/, ""), waSheet(x))))
+    : `<p class="msg">Nothing waits for you. Claude's questions, requests from your Slack assistant, Slack questions waiting on replies, tasks that ended without a PR and new pull requests show up here.</p>`)
+    + (done.length ? box("Answered", "What you said", "When", done.map((x) => x.html())) : "");
+}
+const loadDecided = () => DB("--records assistant 50").then((r) => { try { mbLog = JSON.parse(r.out).reverse(); } catch {} renderNotes(); });
+async function openWait(id) {
+  waitInbox(false); await expand();
+  if (id && !waits.some((x) => x.id === id)) await loadWaits().catch(console.error);
+  const x = waits.find((w) => w.id === id), card = !x && /^nq(\w{8})\d+$/.exec(id || "")?.[1];
+  if (card) { showView("cards"); cfOpen = card; return renderCards(); } // already answered: its task
+  showView("inbox"); noteSrc = "wait"; waOpen = x ? id : ""; renderNotes(); loadDecided(); requestAnimationFrame(fitH);
+}
+async function waitDo(x, ok) {
+  if (waBusy.has(x.id) || (!ok && !waArmed(`no:${x.id}`))) return;
+  waBusy.add(x.id); renderNotes(); if (document.querySelector("#notch .inbox")) waitInbox(true);
+  try { // approving a task makes the card and the branch: up to a couple of minutes
+    const r = await sh(ok ? x.act[1] : x.no, 300000), j = x.req ? tdJ(r) : {};
+    if (r.code || j.error || j.state === "failed") return say(`${x.title}: ${j.error || (j.state === "failed" ? "it failed, see the Slack tab's Activity" : "it didn't work")}`, true);
+    say(!x.req ? `${x.title}: done` : !ok ? "Rejected" : x.req.task ? "Task started: the card and its branch are ready" : "Kept: it's a note for everyone now");
+    if (waOpen === x.id) waOpen = "";
+  } finally { waBusy.delete(x.id); await loadWaits(); loadDecided(); if (cfData) loadCards(); if (view === "todo" && tdPane !== "todos") mbLoad().catch(console.error); }
+}
+async function waitSend(x, answers) {
+  if (waBusy.has(x.id)) return;
+  waBusy.add(x.id); renderNotes();
+  try {
+    const r = await sh(`printf %s ${q(JSON.stringify({ answers }))} | ${q(CF())} --reply ${q(x.short)} ${x.n}`, 60000);
+    if (r.code || !tdJ(r).ok) return say(`#${x.short}: couldn't send the answer, it's still here`, true);
+    delete waDraft[x.id]; waKeep(); if (waOpen === x.id) waOpen = "";
+    say(`#${x.short}: sent, Claude goes on`); sh(`launchctl kickstart gui/${uid}/${PREFIX}card-flow`);
+  } finally { waBusy.delete(x.id); await loadWaits(); if (cfData) loadCards(); }
+}
+document.addEventListener("input", (e) => {
+  const t = e.target.closest?.("textarea[data-qa]"); if (!t) return;
+  const i = t.dataset.qa.lastIndexOf(":"), id = t.dataset.qa.slice(0, i), n = +t.dataset.qa.slice(i + 1);
+  ((waDraft[id] ||= [])[n] ||= {}).t = t.value; waKeep(); renderNotes();
+});
+document.addEventListener("click", (e) => {
+  const op = e.target.closest("[data-wopt]"), sd = e.target.closest("[data-wsend],[data-wskip]"), tk = e.target.closest("[data-wtask]"), row = e.target.closest("#nt tr.r[data-wrow]");
+  if (op) { const [id, i, k] = op.dataset.wopt.split(":"), d = ((waDraft[id] ||= [])[+i] ||= {}); d.o = d.o === +k ? undefined : +k; waKeep(); return renderNotes(); }
+  if (tk) return noteGo({ id: "", go: `cards:${tk.dataset.wtask}` });
+  if (sd) { const x = waits.find((w) => w.id === (sd.dataset.wsend || sd.dataset.wskip)); if (x && ("wsend" in sd.dataset || waArmed(`go:${x.id}`))) waitSend(x, "wsend" in sd.dataset ? waAns(x) : x.qs.map(() => "")); return; }
+  if (row && !e.target.closest("button")) { waOpen = waOpen === row.dataset.wrow ? "" : row.dataset.wrow; renderNotes(); requestAnimationFrame(fitH); }
 });
 // Notifications (Enes's pick B, Dec 2026, design/notifications-options.html): every notify() in the scripts, and each finished
 // job you flag, is a line in dev-notch/notifications.jsonl ({id, at, src, text, go}). Each source has a level in config.json
@@ -1780,13 +1866,14 @@ function markSeen(ids) {
   noteBadge(); renderPill(); renderNotes();
 }
 // what a notification's button does: go is "cards:<short>", "todo:<pane>", "jobs:<label>" or "clean"
-const noteAct = (n) => { const k = (n.go || "").split(":")[0]; return { cards: "Open task", todo: n.go === "todo:act" ? "Open Activity" : "Open to-dos", jobs: "Open job", clean: "Cleanup now", cal: n.go === "cal" ? "Open Calendar" : "Open meeting", merge: n.go === "merge:rel" ? "Open Releases" : "Open in Pull requests" }[k] || (https(n.link) ? "Open" : ""); };
+const noteAct = (n) => { const k = (n.go || "").split(":")[0]; return { cards: "Open task", wait: /^wait:nq/.test(n.go) ? (waits.some((x) => `wait:${x.id}` === n.go) ? "Answer" : "Open task") : "Open request", todo: n.go === "todo:act" ? "Open Activity" : "Open to-dos", jobs: "Open job", clean: "Cleanup now", cal: n.go === "cal" ? "Open Calendar" : "Open meeting", merge: n.go === "merge:rel" ? "Open Releases" : "Open in Pull requests" }[k] || (https(n.link) ? "Open" : ""); };
 const noteBtn = (n) => (noteAct(n) ? `<button class="sm" data-ngo="${esc(n.id)}">${noteAct(n)}</button>` : "");
 async function noteGo(n) {
   markSeen([n.id]); waitInbox(false);
   const i = (n.go || "").indexOf(":"), k = i < 0 ? n.go : n.go.slice(0, i), a = i < 0 ? "" : n.go.slice(i + 1);
   if (k === "clean") return openCleanup(); // opens the Cleanup window on what's ready; nothing is deleted from here
   if (!k && https(n.link)) return sh(`open ${q(n.link)}`);
+  if (k === "wait") return openWait(a);
   await expand();
   if (k === "cards") { showView("cards"); cfOpen = a; renderCards(); }
   else if (k === "todo") { showView("todo"); showTdPane(a); }
@@ -1800,8 +1887,10 @@ async function noteGo(n) {
 }
 // the bell and a notification go to the Notifications page (Enes's ask, Dec 2026: hover previews, a click goes to the details)
 async function openNotes(id) {
-  waitInbox(false); await expand();
-  if (id) { noteSrc = "all"; ntOpen = id; markSeen([id]); }
+  const n = id && notes.find((x) => x.id === id); if (/^wait:/.test(n?.go || "")) return noteGo(n); // a question or request: straight to its sheet
+  if (!id && waits.length) return openWait();
+  waitInbox(false); await expand(); noteSrc = "all";
+  if (id) { ntOpen = id; markSeen([id]); }
   showView("inbox"); renderNotes(); requestAnimationFrame(fitH);
 }
 let ntOpen = "";
@@ -1835,14 +1924,17 @@ function noteSources() {
   for (const n of notes) if (!out.some((s) => s.k === n.src)) out.push({ k: n.src, name: n.src, icon: railIcon("jobs") });
   return out;
 }
+const WAIT_SVG = svg('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>');
 const NOTE_LV = [["off", "Off"], ["app", "In Dev Notch"]];
 function renderNotes() {
   if (view !== "inbox") return;
-  const srcs = noteSources(), cur = srcs.find((x) => x.k === noteSrc) || srcs[0];
+  const srcs = noteSources(), wait = noteSrc === "wait", cur = wait ? { k: "wait" } : srcs.find((x) => x.k === noteSrc) || srcs[0];
   const item = (x) => { const c = x.k === "all" ? unseen().length : unseen().filter((n) => n.src === x.k).length;
     return `<button class="nsi${x.k === cur.k ? " on" : ""}" data-nsrc="${esc(x.k)}" title="${esc(x.name)}" role="option" aria-selected="${x.k === cur.k}">${x.icon}<span>${esc(x.name)}</span><em${c ? ' class="c"' : ""}>${c || (x.k !== "all" && noteLv(x.k) === "off" ? "off" : "")}</em></button>`; };
   const js = srcs.filter((x) => x.job), own = srcs.filter((x) => !x.job);
-  $("nt-src").html = own.map(item).join("") + (js.length ? `<div class="nsh">Jobs</div>${js.map(item).join("")}` : "");
+  $("nt-src").html = `<button class="nsi nsw${wait ? " on" : ""}" data-nsrc="wait" title="Waiting for you" role="option" aria-selected="${wait}">${WAIT_SVG}<span>Waiting for you</span><em${waits.length ? ' class="c"' : ""}>${waits.length || ""}</em></button>` + own.map(item).join("") + (js.length ? `<div class="nsh">Jobs</div>${js.map(item).join("")}` : "");
+  $("nt-lv").hidden = wait;
+  if (wait) { $("nt-bar").html = ""; $("nt").html = waitPane(); return; }
   const mine = notes.filter((n) => cur.k === "all" || n.src === cur.k), list = mine.filter((n) => found("inbox", n.text, noteSrcName(n.src)));
   const nNew = mine.filter((n) => !noteSeen.has(n.id)).length;
   // two rows: the source and its count with Mark all read, then (not for Everything) how it notifies you
@@ -1890,7 +1982,7 @@ document.addEventListener("change", (e) => {
 function notePreview() {
   const news = unseen().slice(0, 4), w = waits.slice(0, 3); tipNew = news.map((n) => n.id);
   if (!w.length && !news.length) return "<small>Nothing new · click for all notifications</small>";
-  return `${w.length ? `<h6>Waiting on you · ${waits.length}</h6>${w.map((x) => `<p>${railIcon(x.icon)}<span>${esc(x.title)}</span></p>`).join("")}` : ""}${news.length ? `<h6>New · ${unseen().length}</h6>${news.map((n) => `<p>${noteIcon(n)}<span>${esc(n.text)}</span><i>${ago(n.at * 1000)}</i></p>`).join("")}` : ""}<small>Click for all notifications</small>`;
+  return `${w.length ? `<h6>Waiting for you · ${waits.length}</h6>${w.map((x) => `<p>${railIcon(x.icon)}<span>${esc(x.title)}</span></p>`).join("")}` : ""}${news.length ? `<h6>New · ${unseen().length}</h6>${news.map((n) => `<p>${noteIcon(n)}<span>${esc(n.text)}</span><i>${ago(n.at * 1000)}</i></p>`).join("")}` : ""}<small>Click for all notifications</small>`;
 }
 // the open header's bell shows its list on hover and hides it when the pointer leaves; a click keeps it open
 function bellHover(on) {
@@ -1898,13 +1990,13 @@ function bellHover(on) {
   clearTimeout(inboxT);
   const open = !!document.querySelector("#notch .inbox");
   if (on && !open) inboxT = setTimeout(() => { inboxHover = true; waitInbox(true); }, 250);
-  else if (!on && open && inboxHover) inboxT = setTimeout(() => { if (!document.querySelector("#notch .inbox")?.contains(document.activeElement)) waitInbox(false); }, 350); // not while you type an answer
+  else if (!on && open && inboxHover) inboxT = setTimeout(() => { waitInbox(false); }, 350);
 }
 document.addEventListener("mouseover", (e) => { if ((!desktop?.native || mode === "window") && (isOpen || mode !== "notch")) bellHover(!!e.target.closest?.("[data-wait],#notch .inbox")); });
 document.addEventListener("click", async (e) => {
   const g = e.target.closest("[data-ngo]"); if (g) { e.stopPropagation(); const n = notes.find((x) => x.id === g.dataset.ngo); return n && noteGo(n); }
-  if (e.target.closest("[data-nall]")) { waitInbox(false); return showView("inbox"); }
-  const sr = e.target.closest("[data-nsrc]"); if (sr) { noteSrc = sr.dataset.nsrc; renderNotes(); return subTab(); }
+  if (e.target.closest("[data-nall]")) { waitInbox(false); noteSrc = "all"; showView("inbox"); return renderNotes(); }
+  const sr = e.target.closest("[data-nsrc]"); if (sr) { noteSrc = sr.dataset.nsrc; waOpen = ""; renderNotes(); if (noteSrc === "wait") loadDecided(); return subTab(); }
   if (e.target.closest("[data-nread]")) return markSeen(notes.filter((n) => noteSrc === "all" || n.src === noteSrc).map((n) => n.id));
   if (e.target.closest("[data-nset]")) { showView("settings"); return showSetTab("notify"); }
   const nl = e.target.closest("[data-nlink]"); if (nl && https(nl.dataset.nlink)) return sh(`open ${q(nl.dataset.nlink)}`);
@@ -4988,10 +5080,8 @@ function mbRender() {
   const icon = (CFG.slack?.icon || ":robot_face:").replace(/:/g, ""), src = mbEmoji?.[icon];
   $("mb-img").hidden = !src; if (src) $("mb-img").src = src;
   mbIco();
-  const memP = mbNotes.pending || [];
-  $("n-mb").textContent = mbPend.length + memP.length || "";
   mbMemRender();
-  $("mb-pend").html = mbActPend(memP);
+  $("mb-pend").html = mbWaiting();
   mbPermRender();
   const lim = mbLimits(), used = `Today: ${mbDay.n} of ${lim.daily} answers, ${mbDay.tasks} of ${lim.tasks} task requests`;
   $("mb-used").textContent = `${used}. Past them it waits until tomorrow; Reset lets it go on today.`;
@@ -5018,7 +5108,7 @@ document.addEventListener("input", (e) => {
   mbMemEdit((d) => { (t.dataset.mbm === "team" ? d.team : d.people[t.dataset.mbm])[+t.dataset.i].text = t.value; });
 });
 document.addEventListener("click", (e) => {
-  const rm = e.target.closest("[data-mbm-rm]"), b = e.target.closest("[data-mbm-add],[data-mbm-claude],[data-mbm-reset],[data-mbm-sb],[data-mbm-ok],[data-mbm-no]");
+  const rm = e.target.closest("[data-mbm-rm]"), b = e.target.closest("[data-mbm-add],[data-mbm-claude],[data-mbm-reset],[data-mbm-sb]");
   if (rm) { const f = (d) => { const li = rm.dataset.mbmRm === "team" ? d.team : d.people[rm.dataset.mbmRm]; li.splice(+rm.dataset.i, 1); if (!li.length && rm.dataset.mbmRm !== "team") delete d.people[rm.dataset.mbmRm]; }; f.redraw = true; return mbMemEdit(f); }
   if (!b) return;
   const memSh = (args, body, ms = 60000) => sh(`${body ? `printf %s ${q(JSON.stringify(body))} | ` : ""}${q(TD())} ${args}`, ms).then(tdJ);
@@ -5038,32 +5128,16 @@ document.addEventListener("click", (e) => {
     } else if ("mbmReset" in b.dataset) {
       if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = "Press again to reset"; setTimeout(() => { delete b.dataset.armed; b.textContent = "Reset memory"; }, 6000); return; }
       const r = await memSh("--mem-reset"); if (r.error) return say(r.error, true); mbMemDraft = null; say("Memory reset");
-    } else {
-      const ok = "mbmOk" in b.dataset, r = await memSh(`${ok ? "--mem-approve" : "--mem-reject"} ${q(b.dataset.mbmOk || b.dataset.mbmNo)}`);
-      say(r.error ? `Couldn't do it: ${r.error}` : ok ? "Kept: it's a note for everyone now" : "Not kept", !!r.error);
     }
     await mbLoad(); loadWaits().catch(console.error);
   });
 });
-// Activity (Enes's ask, Dec 2026): two tables, each heading outside its box; a row (or ⋯) opens its sheet, where the actions are:
-// a waiting request's Approve / Reject / Open in Slack, and a past ask's question, answer, links, Stop task and Remove (two presses each).
+// Activity (Enes's ask, Dec 2026; waiting requests moved to Notifications the same month): a row (or ⋯) opens its sheet: a past ask's question, answer, links, Stop task and Remove (two presses each).
 let mbOpen = null, mbArm = null, mbArmT = 0;
 const mbArmed = (k) => mbArm === k;
 const mbTwo = (k, label, again, attr) => `<button class="sm rm" ${attr}>${mbArmed(k) ? again : label}</button>`;
 const mbQuote = (t) => `<blockquote class="mbq">${esc(t || "")}</blockquote>`;
-function mbActPend(memP) {
-  const rows = [...mbPend.map((x) => ({ k: `p:${x.id}`, kind: "task", x, title: x.task?.title || "", sub: `Task · ${x.task?.repo || ""}`, by: x.entry?.name, at: x.entry?.at, link: x.link })),
-    ...memP.map((x) => ({ k: `m:${x.id}`, kind: "mem", x, title: x.text, sub: "Remember", by: x.by, at: x.at, link: x.link }))];
-  if (!rows.length) return "";
-  return `<h5 class="mbh">Waiting for you · ${rows.length}</h5><div class="mbbox"><table class="t"><thead><tr><th>Request</th><th>From</th><th class="tm">When</th><th></th></tr></thead><tbody>${rows.map((r) => {
-    const ok = r.kind === "task" ? `data-mb-ok="${esc(r.x.id)}"` : `data-mbm-ok="${esc(r.x.id)}"`, no = r.kind === "task" ? `data-mb-no="${esc(r.x.id)}"` : `data-mbm-no="${esc(r.x.id)}"`;
-    return `<tr class="r" data-key="${esc(r.k)}" data-mbrow="${esc(r.k)}"><td class="x">${esc(r.title)}<small>${esc(r.sub)}</small></td><td>${esc(r.by || "")}</td><td class="tm">${r.at ? ago(r.at * 1000) : ""}</td>
-      <td><span class="tact"><button class="sm go" ${ok}>Approve</button><button class="ib" data-mbrow="${esc(r.k)}" aria-label="More" title="More">⋯</button></span></td></tr>${mbOpen === r.k ? `<tr class="dx"><td colspan="4"><div class="jx">
-        <p class="meta">${r.kind === "task" ? `A task in <b>${esc(r.x.task?.repo || "")}</b>, asked by ${esc(r.by || "")}` : `A note for everyone, asked by ${esc(r.by || "")}`} · ${r.at ? ago(r.at * 1000) : ""}</p>
-        ${r.kind === "task" ? `${mbQuote(r.x.entry?.text)}${r.x.task?.desc ? `<p class="meta">The card</p>${mbQuote(r.x.task.desc.slice(0, 600))}` : ""}` : mbQuote(r.x.text)}
-        <span class="tact mbsact">${r.link ? `<button class="sm" data-mb-open="${esc(r.link)}">Open in Slack</button>` : ""}<span class="sp"></span><button class="sm rm" ${no}>Reject</button><button class="sm go" ${ok}>Approve</button></span></div></td></tr>` : ""}`;
-  }).join("")}</tbody></table></div>`;
-}
+const mbWaiting = () => { const n = waits.filter((x) => x.req).length; return n ? `<div class="strip"><span>${n} request${n === 1 ? " waits" : "s wait"} for you in Notifications</span><span class="sp"></span><button class="sm go" data-wgo="">Open</button></div>` : ""; };
 function mbActLog() {
   if (!mbLog.length) return `<p class="msg">Nothing yet. Messages that call ${esc(CFG.slack?.nick || "your assistant")} on Slack, its answers and task requests show up here.</p>`;
   return `<h5 class="mbh">Recent</h5><div class="mbbox"><table class="t"><thead><tr><th>Asked</th><th>Status</th><th class="tm">When</th><th></th></tr></thead><tbody>${mbConvs().map(({ x, n }) => {
@@ -5119,13 +5193,8 @@ $("mb-save").onclick = () => busyBtn($("mb-save"), async () => {
 const mbIco = () => { const src = mbEmoji?.[$("mb-icon").value.trim().replace(/:/g, "")]; $("mb-ico").hidden = !src; if (src) $("mb-ico").src = src; };
 for (const ev of ["change", "input"]) $("mb-icon").addEventListener(ev, mbIco);
 document.addEventListener("click", (e) => {
-  const o = e.target.closest("[data-mb-open]"), d = e.target.closest("[data-mb-ok],[data-mb-no]");
+  const o = e.target.closest("[data-mb-open]");
   if (o) return o.dataset.mbOpen && sh(`open ${q(o.dataset.mbOpen)}`);
-  if (d) busyBtn(d, async () => { // approving makes the card and the branch: up to a couple of minutes
-    const ok = "mbOk" in d.dataset, r = tdJ(await sh(`${q(TD())} ${ok ? "--muho-approve" : "--muho-reject"} ${q(d.dataset.mbOk || d.dataset.mbNo)}`, 300000));
-    say(r.error ? `Couldn't do it: ${r.error}` : r.state === "task started" ? "Task started: the card and its branch are ready" : r.state === "task rejected" ? "Rejected, and said so in the thread" : `It failed: see the list`, !!r.error || r.state === "failed");
-    await mbLoad();
-  });
 });
 async function loadSlackSettings() {
   if (["muho", "perm", "act"].includes(tdPane)) mbLoad().catch(console.error);

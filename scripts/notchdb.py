@@ -20,7 +20,7 @@ Under launchd (or with DEV_NOTCH_JOB set), capture() sends a script's stdout and
 log lines and tracebacks all land in job_log; the launchd .log file only gets what couldn't be written here.
 
 Data classes (Enes's pick, Dec 2026: GitHub identity, no server; design/db-review.md). Give every new table one:
-  local only  never leaves this Mac: claude_usage, notifications, job_log, records, cards, queue (and Keychain, assistant memory)
+  local only  never leaves this Mac: claude_usage, notifications, job_log, runs, records, cards, queue (and Keychain, assistant memory)
   personal    yours, tied to your GitHub login (automerge.py --whoami): settings, rules, layout; still files, not synced
   team        only ids, states and owners, kept where the team already sees them (Trello members, the 🤖 working label, PR assignees)
 """
@@ -28,6 +28,7 @@ import json
 import os
 import re
 import sqlite3
+import subprocess
 import sys
 import time
 import uuid
@@ -65,6 +66,9 @@ def db(at=None):
       CREATE INDEX IF NOT EXISTS notifications_at ON notifications(at);
       CREATE TABLE IF NOT EXISTS job_log (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, job TEXT NOT NULL, text TEXT NOT NULL);
       CREATE INDEX IF NOT EXISTS job_log_job ON job_log(job, id);
+      CREATE TABLE IF NOT EXISTS runs (id INTEGER PRIMARY KEY, job TEXT NOT NULL, at INTEGER NOT NULL, end INTEGER, ms INTEGER, code INTEGER,
+        n INTEGER NOT NULL DEFAULT 1, note TEXT);
+      CREATE INDEX IF NOT EXISTS runs_job ON runs(job, id);
       CREATE TABLE IF NOT EXISTS records (id INTEGER PRIMARY KEY, kind TEXT NOT NULL, at INTEGER, data TEXT NOT NULL);
       CREATE INDEX IF NOT EXISTS records_kind ON records(kind, id);
       CREATE TABLE IF NOT EXISTS cards (short TEXT PRIMARY KEY, data TEXT NOT NULL, at INTEGER);
@@ -193,6 +197,7 @@ def log_line(job, text, at=None):
             pass
     with db() as c:
         c.execute("INSERT INTO job_log (at, job, text) VALUES (?, ?, ?)", (at or int(time.time()), job, text[:4000]))
+        _said[job] = text[:200]
         if not int(time.time()) % 50:  # now and then, not on every line
             c.execute("DELETE FROM job_log WHERE at < ?", (int(time.time()) - JOB_DAYS * 86400,))
 
@@ -206,6 +211,87 @@ def log(msg, job=None):
         print(f"log not written: {e}", file=sys.__stderr__)
     if not job:
         print(time.strftime("%F %T"), msg, file=sys.__stderr__, flush=True)
+
+
+# --- runs: each job run's start, length, exit code and last line (the Jobs timeline, Dec 2026) --------------------------------------
+# A run is written when it starts, with no end; the next start marks one that never ended (stopped, or the Mac went off) as STOPPED.
+# Quiet, successful runs of a frequent job add up into one row an hour (n runs, ms in total), so card-flow keeps about 24 rows a day.
+
+STOPPED = -1
+NO_RUNS = {"automerge", "muhobot", "todo-rules", "todo-digest"}  # jobs the Jobs tab doesn't list; muhobot alone starts 4 times a minute
+_said = {}  # job -> its last line in this process
+
+
+def run_start(job, at=None):
+    with db() as c:
+        c.execute("UPDATE runs SET code = ? WHERE job = ? AND code IS NULL", (STOPPED, job))
+        return c.execute("INSERT INTO runs (job, at) VALUES (?, ?)", (job, at or int(time.time()))).lastrowid
+
+
+def run_end(rid, code, note=None, end=None, ms=None):
+    end = end or int(time.time())
+    with db() as c:
+        job, at = c.execute("SELECT job, at FROM runs WHERE id = ?", (rid,)).fetchone()
+        ms = (end - at) * 1000 if ms is None else ms
+        prev = c.execute("SELECT id, at, end, code, note FROM runs WHERE job = ? AND id < ? ORDER BY id DESC LIMIT 1", (job, rid)).fetchone()
+        if prev and not code and not note and prev[3] == 0 and not prev[4] and at - prev[2] < 600 and prev[1] // 3600 == at // 3600:
+            c.execute("UPDATE runs SET n = n + 1, ms = ms + ?, end = ? WHERE id = ?", (ms, end, prev[0]))
+            c.execute("DELETE FROM runs WHERE id = ?", (rid,))
+        else:
+            c.execute("UPDATE runs SET end = ?, ms = ?, code = ?, note = ? WHERE id = ?", (end, ms, code, scrub(note)[:200] if note else None, rid))
+        c.execute("DELETE FROM runs WHERE at < ?", (end - JOB_DAYS * 86400,))
+
+
+def runs(days=8):
+    """{job: [[at, ms, code, n, note, end], ...]}, oldest first; code None: still running (or never ended)."""
+    out = {}
+    with db() as c:
+        for job, *x in c.execute("SELECT job, at, ms, code, n, note, end FROM runs WHERE at >= ? ORDER BY id", (int(time.time()) - days * 86400,)):
+            out.setdefault(job, []).append(x)
+    return out
+
+
+def record(job):
+    """Record this process as a run of job. Its children inherit DEV_NOTCH_RUN, so a helper it starts isn't a second run."""
+    if job in NO_RUNS or os.environ.get("DEV_NOTCH_RUN"):
+        return
+    import atexit
+    os.environ["DEV_NOTCH_RUN"] = job
+    t0, pid, rid, res = time.monotonic(), os.getpid(), run_start(job), {"code": 0}
+    real_exit, hook = sys.exit, sys.excepthook
+
+    def leave(code=None):
+        res["code"] = code if isinstance(code, int) else 1 if code else 0
+        real_exit(code)
+
+    def crash(*a):
+        res["code"] = 1
+        hook(*a)
+    sys.exit, sys.excepthook = leave, crash
+
+    def done():
+        if os.getpid() == pid:
+            try:
+                run_end(rid, res["code"], _said.get(job), ms=int((time.monotonic() - t0) * 1000))  # monotonic stops while the Mac sleeps
+            except Exception as e:  # the history is never worth a failed job
+                print(f"run not recorded: {e}", file=sys.__stderr__)
+    atexit.register(done)
+
+
+def run_done(job, at, code, out=None):
+    """A finished run of a scheduled script or prompt, from its own shell. out: claude's JSON result, whose answer is returned."""
+    note, text = None, out
+    if out is not None:
+        try:
+            d = json.loads(out)
+            text, cost = d.get("result") or "", d.get("total_cost_usd")
+            note = f"${cost:.2f}" if cost is not None else None
+            code = code or int(bool(d.get("is_error")))
+            usage("scheduled", job, out)
+        except (ValueError, AttributeError):
+            pass
+    run_end(run_start(job, at), code, note)
+    return text
 
 
 class _Lines:
@@ -235,6 +321,10 @@ def capture():
     """Run by a job: its stdout and stderr go to job_log. A no-op when run by hand or by the panel."""
     job = job_name()
     if job:
+        try:
+            record(job)  # first, so at exit it runs after the last line is written (atexit is last in, first out)
+        except Exception as e:
+            print(f"run not recorded: {e}", file=sys.__stderr__)
         sys.stdout, sys.stderr = _Lines(job, sys.__stdout__), _Lines(job, sys.__stderr__)
         import atexit
         atexit.register(lambda: [s.write("\n") for s in (sys.stdout, sys.stderr) if isinstance(s, _Lines) and s.buf])
@@ -446,6 +536,24 @@ def test():
     rows = get_records("assistant", 10 ** 6)
     assert len(rows) == 103 and "text" not in rows[2] and rows[2]["user"] == "U1" and rows[3]["text"] == "hi"  # the 2 above, then 101
     assert scrub("GET https://api.trello.com/1/x?key=abc&token=def failed xoxp-123-456") == "GET https://api.trello.com/1/x?key=[hidden]&token=[hidden] failed [hidden]"
+    # runs: quiet ones add up per hour, news and failures stand alone, one that never ended is stopped, helpers don't count
+    h = int(time.time()) // 3600 * 3600 - 7200
+    for k, (code, note) in enumerate([(0, None), (0, None), (0, "PR opened token=abc"), (0, None), (2, None)]):
+        run_end(run_start("cf", h + k * 120), code, note, end=h + k * 120 + 5)
+    run_start("cf", h + 900)
+    run_start("cf", h + 1800)
+    assert [(x[2], x[3], x[4]) for x in runs()["cf"]] == [(0, 2, None), (0, 1, "PR opened token=[hidden]"), (0, 1, None), (2, 1, None), (STOPPED, 1, None), (None, 1, None)]
+    assert runs()["cf"][0][1] == 10000
+    assert run_done("claude-x", h, 0, '{"result": "All good", "total_cost_usd": 0.123}') == "All good" and runs()["claude-x"][0][4] == "$0.12"
+    assert run_done("claude-x", h + 99, 1, "not json") == "not json" and runs()["claude-x"][1][2] == 1
+    env = {k: v for k, v in os.environ.items() if k not in ("DEV_NOTCH_RUN", "XPC_SERVICE_NAME")}
+    me = f"import sys; sys.path.insert(0, {str(Path(__file__).resolve().parent)!r}); import notchdb; notchdb.capture(); "
+    for job, code in (("t-ok", "print('two done')"), ("t-exit", "sys.exit(3)"), ("t-crash", "1/0"), ("muhobot", "print('x')")):
+        subprocess.run([sys.executable, "-c", me + code], env={**env, "DEV_NOTCH_JOB": job}, capture_output=True)
+    subprocess.run([sys.executable, "-c", me], env={**env, "DEV_NOTCH_JOB": "t-child", "DEV_NOTCH_RUN": "t-ok"}, capture_output=True)
+    got = runs()
+    assert (got["t-ok"][0][2], got["t-ok"][0][4]) == (0, "two done") and got["t-exit"][0][2] == 3 and got["t-crash"][0][2] == 1, got
+    assert "muhobot" not in got and "t-child" not in got
     # cards and queue: only changed rows, never all cards at once, finished jobs drop long prompts
     cards_save({"a": {"title": "A"}, "b": {"title": "B"}})
     s2 = cards_load()
@@ -486,7 +594,11 @@ if __name__ == "__main__":
     elif cmd == ["--notes-trim"] and len(a) > 1:
         notes_trim(int(a[1]), json.loads(sys.stdin.read() or "[]"))
     elif cmd == ["--jobs"]:
-        print(json.dumps(jobs(), ensure_ascii=False))
+        print(json.dumps({"logs": jobs(), "runs": runs()}, ensure_ascii=False))
+    elif cmd == ["--run"] and len(a) > 3:  # --run JOB START CODE [--claude, the JSON result on stdin]
+        t = run_done(a[1], int(a[2]), int(a[3]), sys.stdin.read() if a[4:] == ["--claude"] else None)
+        if t:
+            print(t)
     elif cmd == ["--log"] and len(a) > 1:
         print(job_log(a[1], int(a[2]) if len(a) > 2 else 40))
     elif cmd == ["--cards"]:

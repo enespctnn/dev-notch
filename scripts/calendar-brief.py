@@ -6,8 +6,8 @@ your open card-flow tasks and prepares you for the day.
                                         job, 08:30, off by default) skips when today's brief exists.
   calendar-brief.py --test
 
-The events come from dev-notch/calendar.json, which Dev Notch writes whenever it reads macOS Calendar (this script has no Calendar
-access of its own). Sonnet, no tools, at most BUDGET a call, logged in dev-notch.db's claude_usage as `calendar-brief`. The brief stays
+The events come from dev-notch/calendar.json, which Dev Notch writes whenever it reads your calendar (macOS Calendar, or Google through
+google-calendar.py). Sonnet, no tools, at most BUDGET a call, logged in dev-notch.db's claude_usage as `calendar-brief`. The brief stays
 in its own file, not the database (references, not content).
 """
 import json
@@ -94,7 +94,7 @@ def load_events(wait=180):
             break
         time.sleep(15)
     if age is None:
-        raise RuntimeError("no calendar.json yet: open Dev Notch's Calendar tab once so it can read macOS Calendar")
+        raise RuntimeError("no calendar.json yet: open Dev Notch's Calendar tab once so it can read your calendar")
     return json.loads(EVENTS.read_text()), age
 
 

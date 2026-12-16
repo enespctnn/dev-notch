@@ -328,22 +328,17 @@ tr[data-nid] .ndot{width:7px;height:7px;border-radius:50%;margin-top:5px;backgro
 .vct td.vcd{font-weight:400}.vcl{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden}.bch{display:inline-block;max-width:220px;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom;padding:0 7px;border-radius:6px;background:var(--card2);font:500 11.5px/18px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink)}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px}.vcfacts{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px}.vcwarn{flex-basis:100%;display:flex;align-items:center;gap:8px;color:var(--warn)}.vcname{font-size:13.5px}#vc-teams:empty{display:none}.vct td.vcp{width:32%}.vct td.vcd{width:68%}.cltabs .chip{white-space:nowrap}.vcl .bch{flex:0 1 auto;min-width:0}.vcl .mono{flex:none}#vc-teams .cltabs{max-width:100%;overflow-x:auto}
 .vdot{width:7px;height:7px;border-radius:50%;background:var(--dim);flex:none}.vdot.ok{background:var(--on)}.vdot.bad{background:var(--bad)}.vdot.run{background:var(--acc)}.vdot.warn{background:var(--warn)}
 .vcprod{display:flex;flex-direction:column;gap:8px;padding:12px 14px}.vch{display:flex;align-items:center;gap:8px}.vct1{font-size:14px;font-weight:600;overflow-wrap:anywhere}.vcprod .jbtns{margin:0}.vcprod .sp{flex:1}.vct td.vcm .vcarm{white-space:nowrap;width:auto}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-/* the Jobs bolt: water up to the share of jobs switched on (--jobs-lv), still while idle, sloshing on a change or hover */
-.bolt .wv{fill:color-mix(in oklab,var(--acc),#ffd60a var(--jobs-tint,0%));stroke:none;opacity:.9;transition:fill 1.6s ease}
-/* bubbles rise from the bolt's foot to the water's surface, always, while any job is on */
-.bolt .bub{fill:#fff;stroke:none;opacity:0;animation:bub 2.6s ease-in infinite}
-.bolt .bub:nth-child(2){animation-duration:3.3s;animation-delay:-1.2s}.bolt .bub:nth-child(3){animation-duration:2.1s;animation-delay:-.5s}
-@keyframes bub{0%{transform:translateY(calc(var(--jobs-lv,0) * 20px));opacity:0}20%{opacity:.55}85%{opacity:.4}100%{transform:translateY(1.5px);opacity:0}}
-html:not(.jobs-on) .bolt .bub{display:none}.pi.bad .bolt{color:#ff453a}
-.bolt .lvl{transform:translateY(calc(22px - var(--jobs-lv, 0) * 20px));transition:transform 1.2s cubic-bezier(.3,1.35,.5,1)}
-.bolt .tilt{transform-box:view-box;transform-origin:12px 0}
-.bolt.slosh .tilt,.tab:hover .bolt .tilt,.rg.hover .bolt .tilt,.pi:hover .bolt .tilt,.pit.hov .bolt .tilt{animation:slosh 2.4s ease-in-out}
-.bolt.slosh .wv,.tab:hover .bolt .wv,.rg.hover .bolt .wv,.pi:hover .bolt .wv,.pit.hov .bolt .wv{animation:flow 1.1s linear infinite}
-@keyframes slosh{0%{transform:rotate(0)}14%{transform:rotate(-16deg)}32%{transform:rotate(11deg)}50%{transform:rotate(-7deg)}68%{transform:rotate(4deg)}84%{transform:rotate(-1.5deg)}100%{transform:rotate(0)}}
-@keyframes flow{to{transform:translateX(-12px)}}
-.bolt>path{stroke-width:1.3}
-/* a job just started running: the bolt hops (bounceBolt) */
-.bolt.hop{animation:hop .9s cubic-bezier(.3,1.6,.5,1);transform-origin:50% 100%}
+/* the Jobs dial (Enes's pick, Dec 2026, design/jobs-options.html): the arc is the time left until the next run (a full turn is 12 h, --dial),
+   the hand points at its end and spins while a job runs (html.jb-run); ! when one failed (jb-bad), || when all are off (jb-off) */
+.dial .dt{opacity:.3}.dial .da{stroke:#ff9f0a;stroke-dasharray:calc(var(--dial,0) * 100) 200;transform:rotate(-90deg);transform-origin:12px 12px;transition:stroke-dasharray 1s cubic-bezier(.3,1,.4,1),stroke .3s}
+.dial .dh{transform:rotate(calc(var(--dial,0) * 360deg));transform-origin:12px 12px;transition:transform 1s cubic-bezier(.3,1.3,.5,1)}
+.dial :is(.dp,.dz){display:none}.jb-run .dial .dh{animation:dialspin .9s linear infinite}.jb-run .dial .da{stroke-dasharray:24 200;animation:dialarc .9s linear infinite}
+html:is(.jb-bad,.jb-off):not(.jb-run) .dial .dh{display:none}html.jb-bad:not(.jb-run) .dial :is(.da,.dz){stroke:#ff5147}html.jb-bad:not(.jb-run) .dial .da{stroke-dasharray:100 200}html.jb-bad:not(.jb-run) .dial .dz{display:block}
+html.jb-off:not(.jb-bad,.jb-run) .dial .da{display:none}html.jb-off:not(.jb-bad,.jb-run) .dial .dp{display:block}
+html:not(.jb-run) :is(.tab:hover,.tab.hov,.pit:hover,.pit.hov) .dial .dh{animation:dialspin .7s cubic-bezier(.4,0,.2,1)}
+@keyframes dialspin{from{transform:rotate(calc(var(--dial,0) * 360deg))}to{transform:rotate(calc(var(--dial,0) * 360deg + 360deg))}}@keyframes dialarc{from{transform:rotate(-90deg)}to{transform:rotate(270deg)}}
+/* a job just started running: the dial hops (bounceDial) */
+.dial.hop{animation:hop .9s cubic-bezier(.3,1.6,.5,1);transform-origin:50% 100%}
 @keyframes hop{0%{transform:none}25%{transform:translateY(-5px) scale(.94,1.08)}50%{transform:translateY(0) scale(1.1,.9)}70%{transform:translateY(-2px)}100%{transform:none}}
 /* rail icons and notch bar items: each does its own small move on hover (.hov: Dev Notch's own pointer watch, see pcPoint/showTip) */
 .tab svg,.pit svg,.pit img{transition:transform .3s cubic-bezier(.2,.8,.3,1)}
@@ -357,7 +352,7 @@ html:not(.jobs-on) .bolt .bub{display:none}.pi.bad .bolt{color:#ff453a}
 @keyframes wig{0%,100%{transform:rotate(0) scale(1.06)}30%{transform:rotate(-6deg) scale(1.06)}70%{transform:rotate(5deg) scale(1.06)}}
 @keyframes tilt{0%,100%{transform:rotate(0) scale(1.06)}50%{transform:rotate(-5deg) scale(1.06)}}
 @media (prefers-reduced-motion:reduce){.t tr.dx,.t tr.dx>td{animation:none}}
-@media (prefers-reduced-motion:reduce){.bolt .tilt,.bolt .wv,.bolt .bub{display:none}.bolt.hop,.tab svg,.pit svg,.pit img{animation:none!important;transform:none!important}.bolt .lvl,.tab svg,.pit svg,.pit img{transition:none}}
+@media (prefers-reduced-motion:reduce){.dial .dh,.dial .da{animation:none!important;transition:none}.dial.hop,.tab svg,.pit svg,.pit img{animation:none!important;transform:none!important}.tab svg,.pit svg,.pit img{transition:none}}
 /* Claude usage graphs */
 :root{--u1:#64d2ff;--u2:#0a84ff;--u3:#5e5ce6}
 .ug{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.ug>.card{display:flex;flex-direction:column;gap:6px;min-width:0}.ug>.wide{grid-column:1/-1}
@@ -600,7 +595,7 @@ button,a,.chip,.qo,.ni,.rc,.crow,.pchip,.ic,.ib,.vswb,.t tr.r>td,.t th[data-sort
 #seo #se-aud{min-height:24px;max-width:none}#seo .senew{display:flex;gap:6px;flex-wrap:wrap;align-items:center}#seo .senew .sin{flex:1;min-width:160px}#seo .senew input[type=number]{flex:none;width:72px;min-width:0}
 :root[data-v=settings][data-sv=seo] .sst[aria-selected=true]{background:#2f6ee533}
 /* Google Calendar (Enes's pick A, Dec 2026, design/calendar-options.html): its dark Material look: #131314, blue #a8c7fa, pill buttons, each calendar's own colour */
-:root:is(.open,.window)[data-v=cal] #notch,#settings [data-theme=cal]{--bg:#131314;--ink:#e3e3e3;--mute:#9aa0a6;--dim:#5f6368;--line:#2d2f31;--card:#1e1f20;--card2:#282a2c;--acc:#a8c7fa;--sb:#a8c7fa55;--sbh:#a8c7fa;--on:#6dd58c;--bad:#f28b82;--warn:#fdd663;--r:12px;font-family:"Google Sans",-apple-system,"SF Pro Text",sans-serif}
+:root:is(.open,.window)[data-v=cal] #notch,#settings [data-theme=cal]{--bg:#131314;--goink:#062e6f;--ink:#e3e3e3;--mute:#9aa0a6;--dim:#5f6368;--line:#2d2f31;--card:#1e1f20;--card2:#282a2c;--acc:#a8c7fa;--sb:#a8c7fa55;--sbh:#a8c7fa;--on:#6dd58c;--bad:#f28b82;--warn:#fdd663;--r:12px;font-family:"Google Sans",-apple-system,"SF Pro Text",sans-serif}
 [data-v=cal] #cal :has(> table.t){border:1px solid var(--line);border-radius:12px}[data-v=cal] #cal .t tr.gh th{background:#1b1c1d}[data-v=cal] #cal :is(.sm,.chip){border-radius:999px}
 [data-v=cal] #cal .go,[data-v=cal] .tab[aria-selected=true]{background:var(--acc);color:#062e6f}[data-v=cal] #cal .go:is(:hover,.hov){background:#c2d7fb}:root[data-v=settings][data-sv=cal] .sst[aria-selected=true]{background:#a8c7fa33}
 #cal .cdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:-1px}#cal tr.past td{opacity:.5}#cal td.x>small{display:block;color:var(--mute);font-size:11px}#cal .cnotes{white-space:pre-wrap}
@@ -617,6 +612,29 @@ button,a,.chip,.qo,.ni,.rc,.crow,.pchip,.ic,.ib,.vswb,.t tr.r>td,.t th[data-sort
 .t tr.dx>td,#qrm .qrc{background:linear-gradient(var(--card),var(--card)),var(--bg)}
 [data-v=music] #music .playb,[data-v=music] #music .go{background:#1ed760;color:#000}[data-v=music] #music :is(.playb,.go):hover{background:#3be477}[data-v=music] #music .chip[aria-pressed=true]{background:#1ed760;color:#000}
 /* Terminal (Dec 2026): a plain terminal look beside Claude's orange one: black, monospace, teal accent; the xterm fills the pane */
+/* Jobs: Apple Clock's black and orange (Enes's pick A, Dec 2026): runs that went fine stay grey, only trouble and the present have colour */
+:root:is(.open,.window)[data-v=jobs] #notch{--bg:#000;--ink:#f5f5f7;--mute:#98989f;--dim:#5f5f65;--line:#1f1f21;--card:#131315;--card2:#2a2a2d;--acc:#ff9f0a;--on:#30d158;--bad:#ff5147;--warn:#ffd60a;--r:14px;--sb:#ff9f0a55;--sbh:#ff9f0a}
+[data-v=jobs] .tab[aria-selected=true]{background:var(--card2);color:var(--acc)}[data-v=jobs] .view[data-view=jobs] .go{background:var(--acc);color:#201200}[data-v=jobs] .view[data-view=jobs] .go:is(:hover,.hov){background:#ffb340}
+.jhero{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}.jcd{font:300 42px/1 ui-rounded,"SF Pro Rounded",-apple-system,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.5px}.jcd:empty{display:none}
+.jwho{min-width:0;line-height:1.35;padding-bottom:2px;font-weight:500}.jwho small{display:block;color:var(--mute);font-size:11.5px;font-weight:400}.jhero .sp{flex:1}.jhero .sm{min-height:28px;padding:0 11px;display:inline-flex;align-items:center;gap:6px}.jhero .sm svg{width:12px;height:12px}
+.jm{position:relative}.jm .vmenu{top:34px}.vmenu[hidden]{display:none}.jsum{display:flex;align-items:center;gap:12px;min-height:30px;font-size:12.5px}.jsum .sp{flex:1}
+#jobs>.t:not(.sk){table-layout:fixed}#jobs .t th.jn,#jobs .t tr.r>td.x{width:172px;max-width:none}#jobs .t th.jw{width:60px}#jobs .t tr.r>td{height:46px;padding-top:0;padding-bottom:0}
+#jobs .t tr.r>td.x .jt{display:flex;gap:9px;align-items:center}#jobs .jt .ji svg{width:16px;height:16px;margin:0;display:block;transition:color .18s}#jobs tr.r:is(:hover,.hov) .ji svg{color:var(--ink)}#n-jobs{display:none}#jobs .jt .ji{flex:none}#jobs .jt>div{min-width:0;overflow:hidden;text-overflow:ellipsis}#jobs .jt small.bad{color:var(--bad)}#jobs .jt small.run{color:var(--acc)}#jobs .jt small.warn{color:var(--warn)}
+#jobs .t :is(th,td).jl{position:relative;padding:0;overflow:visible}.jlx{position:absolute;inset:0 6px}#jobs .jlx{transition:opacity .25s}#jobs tr.off :is(.jlx>:not(.slp,.nw),.jt){opacity:.42}
+.jlx>*{position:absolute}td .jlx::before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:#ffffff12}
+.jlx .nw{top:-1px;bottom:0;width:2px;margin-left:-1px;background:var(--acc);pointer-events:none}.jlx .slp{top:-1px;bottom:0;background:repeating-linear-gradient(135deg,#ffffff0d 0 4px,transparent 4px 8.132px);pointer-events:none}
+th .jlx span{top:8px;transform:translateX(-50%);font-size:10.5px}th .jlx .jnow{top:6px;background:var(--acc);color:#201200;border-radius:8px;padding:1px 6px;font-weight:600;font-variant-numeric:tabular-nums}
+.tk{top:50%;width:5px;height:18px;border-radius:3px;background:#d1d1d6;transform:translate(-50%,-50%);transition:height .18s}.jlx .tk::after{content:"";position:absolute;inset:-8px -5px}.tk:is(:hover,.hov){height:26px}
+.tk.s{width:3px;height:12px}.tk.f{background:none;box-shadow:inset 0 0 0 1.5px #77777d}.tk.bad{background:var(--bad);height:24px}.tk.h{background:#77777d}.tk.m{background:none;border:1.5px dashed #8a8a90}.tk.live{background:var(--acc);width:8px;animation:tklive 1s ease-in-out infinite alternate}.tk.new{animation:tkdrop .6s cubic-bezier(.3,1.6,.5,1)}
+.jlate{top:50%;border-top:1.5px dotted #77777d}.bd{top:50%;height:6px;margin-top:-3px;min-width:3px;border-radius:3px;background:#5c5c62;transform-origin:0 50%}.bd.f{background:repeating-linear-gradient(90deg,#55555b 0 3px,transparent 3px 8px)}
+#jobs.enter .tk:not(.live){animation:tkin .45s cubic-bezier(.3,1.6,.5,1) backwards;animation-delay:var(--d,0ms)}#jobs.enter .bd{animation:bdin .7s cubic-bezier(.2,.8,.3,1) backwards;animation-delay:var(--d,0ms)}
+@keyframes tkin{from{transform:translate(-50%,-50%) scaleY(0)}}@keyframes bdin{from{transform:scaleX(0)}}@keyframes tkdrop{0%{transform:translate(-50%,-190%);opacity:0}}@keyframes tklive{from{height:14px}to{height:28px}}@keyframes jgrow{from{transform:scaleY(0)}}
+.jkey{display:flex;gap:14px;flex-wrap:wrap;color:var(--mute);font-size:11px}.jkey span{display:flex;gap:5px;align-items:center}.jkey .tk{position:static;transform:none;height:11px;display:inline-block}.jkey .tk.s{width:3px}.jkey .slp{width:14px;height:11px;border-radius:2px;background:repeating-linear-gradient(135deg,#ffffff38 0 2px,transparent 2px 5px)}
+#jtip{position:absolute;z-index:60;pointer-events:none;max-width:260px;padding:6px 9px;border-radius:8px;background:var(--card2);box-shadow:0 0 0 1px #fff2,0 8px 24px #000a;font-size:12px;line-height:1.35}#jtip small{display:block;color:var(--mute);font-size:11.5px;overflow-wrap:anywhere}
+.jhist{display:flex;gap:3px;align-items:flex-end;height:54px;padding:12px 12px 0}.jhist i{flex:1;max-width:22px;min-width:0;border-radius:2px;background:#9a9aa1}.jhist i.bad{background:var(--bad)}.jhist i.s{background:var(--dim)}.jx.anim .jhist i{animation:jgrow .5s cubic-bezier(.2,.9,.3,1) backwards;transform-origin:50% 100%;animation-delay:var(--d)}
+.jruns{display:grid;grid-template-columns:auto auto auto minmax(0,1fr);gap:5px 14px;padding:10px 12px;font-size:12px}.jruns span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}.jruns .m{color:var(--mute)}.jruns .b{color:var(--bad)}.jnone{padding:10px 12px;margin:0;color:var(--mute);font-size:12px}
+@media (max-width:599px){.window .jcd{font-size:32px}.window #jobs .t th.jn,.window #jobs .t tr.r>td.x{width:150px}}
+@media (prefers-reduced-motion:reduce){.tk,.bd,.jhist i{animation:none!important;transition:none}}
 :root:is(.open,.window)[data-v=term] #notch{--bg:#000;--ink:#e6e6e6;--mute:#8a8a8a;--dim:#555;--line:#262626;--card:#0b0b0b;--card2:#1c1c1c;--acc:#4ec9b0;--r:6px;--sb:#4ec9b066;--sbh:#4ec9b0}
 [data-v=term] #term{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12px}[data-v=term] #vtitle::before{content:">_ ";color:var(--acc)}
 #term .svside{border:1px solid var(--line)}#term .svh small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#term .tmacts{gap:4px;padding-top:6px;flex-wrap:wrap}#term .svacts button svg{width:13px;height:13px;flex:none}#term .svacts .sm{white-space:nowrap}#term .tmacts .meta{margin-left:2px}
@@ -696,9 +714,7 @@ button,a,.chip,.qo,.ni,.rc,.crow,.pchip,.ic,.ib,.vswb,.t tr.r>td,.t th[data-sort
 </head>
 <body>
 <div id="ptip" role="tooltip" hidden></div>
-<!-- the Jobs bolt's water is clipped to this; it sits outside the panel so copies on the closed notch bar can use it too -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><clipPath id="boltclip"><path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12z"/></clipPath></svg>
-<div id="notch">
+<div id="notch"><div id="jtip" role="tooltip" hidden></div>
   <div class="ears">
     <div class="ear full-only" id="hl"></div>
     <div class="ear pill-only" id="pl"></div>
@@ -717,7 +733,7 @@ button,a,.chip,.qo,.ni,.rc,.crow,.pchip,.ic,.ib,.vswb,.t tr.r>td,.t th[data-sort
   <div class="full-only" id="grip" role="separator" aria-orientation="horizontal" aria-label="Panel height" tabindex="0" title="Drag to resize this tab; double-click to fit its content"></div>
   <div class="panel">
     <div class="tabs" role="tablist" aria-orientation="vertical">
-      <div class="rg" id="rg-jobs"><button class="tab" role="tab" data-v="jobs" title="Jobs" aria-label="Jobs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="bolt"><g clip-path="url(#boltclip)"><g class="lvl"><g class="tilt"><path class="wv" d="M-12 0q3-1.4 6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0V24H-12z"/></g><g><circle class="bub" cx="11" cy="0" r=".9"/><circle class="bub" cx="13.5" cy="0" r=".7"/><circle class="bub" cx="9.5" cy="0" r=".6"/></g></g></g><path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12z"/></svg><span class="tl">Jobs</span><span class="n" id="n-jobs"></span></button></div>
+      <div class="rg" id="rg-jobs"><button class="tab" role="tab" data-v="jobs" title="Jobs" aria-label="Jobs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="dial"><circle class="dt" cx="12" cy="12" r="9"/><circle class="da" cx="12" cy="12" r="9" pathLength="100"/><path class="dh" d="M12 12V7.5"/><path class="dp" d="M10 9.5v5M14 9.5v5"/><path class="dz" d="M12 8v4.5M12 15.8v.01"/></svg><span class="tl">Jobs</span><span class="n" id="n-jobs"></span></button></div>
       <button class="tab" role="tab" data-v="vercel" title="Deployments" aria-label="Deployments"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 16H3z"/></svg><span class="tl">Deployments</span><span class="n" id="n-vc"></span></button>
       <button class="tab" role="tab" data-v="merge" title="GitHub" aria-label="GitHub"><svg viewBox="-1 -1 18 18" fill="currentColor" stroke="none" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span class="tl">Auto-merge</span><span class="n" id="n-am"></span></button>
       <button class="tab" role="tab" data-v="dev" title="Servers" aria-label="Servers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg><span class="tl">Servers</span><span class="n" id="n-dev"></span></button>
@@ -733,8 +749,10 @@ button,a,.chip,.qo,.ni,.rc,.crow,.pchip,.ic,.ib,.vswb,.t tr.r>td,.t th[data-sort
       <button class="tab gear" role="tab" data-v="settings" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg><span class="tl">Settings</span><span class="n"></span></button>
     </div>
     <div class="vhead" id="vtitle"></div>
-    <section class="view" data-view="jobs"><div class="fbar" id="jobs-bar"></div><div class="vlist" id="jobs"><div data-skel="c|Job|Schedule|Status|Last run:tm|Next:tm"></div></div>
-      <div class="sline"><button class="sm" id="sc-newb" title="Claude runs it in a repo on a schedule; each run uses tokens">New scheduled Claude prompt</button><button class="sm" id="ss-newb" title="Any command in a repo on a schedule; it runs in the Terminal tab while Dev Notch is open">New scheduled script</button></div>
+    <section class="view" data-view="jobs">
+      <div class="jhero"><span class="jcd" id="jl-cd" role="timer"></span><div class="jwho" id="jl-who"></div><span class="sp"></span>
+        <span class="jm"><button class="sm" id="jl-pause" aria-haspopup="menu" aria-expanded="false"></button><div class="vmenu" role="menu" id="jl-pm" hidden><button role="menuitem" data-jp="hour">For 1 hour</button><button role="menuitem" data-jp="day">Until tomorrow, 08:00</button></div></span>
+        <span class="jm"><button class="sm go" id="jl-new" aria-haspopup="menu" aria-expanded="false"></button><div class="vmenu" role="menu" id="jl-nm" hidden><button role="menuitem" id="sc-newb" title="Claude runs it in a repo on a schedule; each run uses tokens">Scheduled Claude prompt</button><button role="menuitem" id="ss-newb" title="Any command in a repo on a schedule; it runs in the Terminal tab while Dev Notch is open">Scheduled script</button></div></span></div>
       <form class="card cq" id="ss-new" hidden>
           <div class="sline"><input id="ss-name" class="sin" placeholder="Name, e.g. nightly tests" aria-label="Name" autocomplete="off" spellcheck="false"><select id="ss-repo" class="fsel" aria-label="Repo it runs in"></select></div>
           <input id="ss-cmd" class="sin mono" placeholder="Command, e.g. yarn test --reporter dot" aria-label="Command" autocomplete="off" spellcheck="false">
@@ -746,7 +764,7 @@ button,a,.chip,.qo,.ni,.rc,.crow,.pchip,.ic,.ib,.vswb,.t tr.r>td,.t th[data-sort
           <div id="sc-skills"></div>
           <div class="sline"><select id="sc-mode" class="fsel" aria-label="What Claude may do"><option value="read">Read only</option><option value="edit">Can edit files</option></select><select id="sc-model" class="fsel" aria-label="Model"><option value="opus">Opus</option><option value="sonnet">Sonnet</option></select><span style="flex:1"></span><button class="sm" type="button" id="sc-cancel">Cancel</button><button class="sm go">Create (runs daily 09:00; change it after)</button></div>
         </form>
-    </section>
+      <div class="jsum" id="jl-sum"></div><div class="fbar" id="jobs-bar"></div><div class="vlist" id="jobs"><div data-skel="Job|Timeline|a"></div></div><div class="jkey" id="jl-key"></div></section>
     <section class="view" data-view="inbox"><div class="nsplit"><div class="nsrc" id="nt-src" role="listbox" aria-label="Sources"><div data-skel="opts:6"></div></div>
       <div class="nfeed"><div class="strip nlv" id="nt-lv"></div><div class="fbar" id="nt-bar"></div><div class="vlist" id="nt"><div data-skel="Notification|When:tm|a"></div></div></div></div></section>
     <section class="view" data-view="merge" id="amv">
@@ -878,8 +896,11 @@ button,a,.chip,.qo,.ni,.rc,.crow,.pchip,.ic,.ib,.vswb,.t tr.r>td,.t th[data-sort
         <div id="set-seo"><div data-skel="form:7"></div></div>
       </div>
       <div class="card set" data-sp="cal" data-theme="cal" hidden>
-        <div class="srow"><div><div class="name">Calendar</div><div class="meta">Your meetings from macOS Calendar, read only and free: add your Google account in System Settings &gt; Internet Accounts with Calendars ticked, and allow Dev Notch when macOS asks. A reminder comes 2 minutes before each meeting. The daily brief (Jobs &gt; calendar-brief, 08:30, off at first) is one Claude call, a few cents a day.</div></div></div>
+        <div class="srow"><div><div class="name">Calendar</div><div class="meta">Your meetings, read only and free: from Google when you sign in below, otherwise from macOS Calendar (its accounts are in System Settings &gt; Internet Accounts). A reminder comes 2 minutes before each meeting. The daily brief (Jobs &gt; calendar-brief, 08:30, off at first) is one Claude call, a few cents a day.</div></div></div>
         <div class="srow tabtog" data-tabsec="cal"></div>
+        <div class="srow"><div><div class="name">Google app (once)</div><div class="meta">For a Mac that can't add a Google account. In Google Cloud, in a project of your organization: enable the Google Calendar API, set the OAuth consent screen's audience to Internal, then create an OAuth client of type Desktop app. Your Workspace admin may have to allow it.</div></div><button class="sm" id="gc-console">Open Google Cloud</button></div>
+        <div class="srow"><div><div class="name">Client ID and secret</div><div class="meta">From the OAuth client you made. The secret goes to Keychain.</div></div><span class="sline"><input id="gc-cid" class="sin" style="width:150px" placeholder="Client ID" aria-label="Google client ID" spellcheck="false" autocomplete="off"><input id="gc-sec" class="sin" type="password" style="width:150px" placeholder="Client secret" aria-label="Google client secret" autocomplete="off"></span></div>
+        <div class="srow"><div><div class="name">Account</div><div class="meta" id="gc-who">Not signed in.</div></div><span class="sline"><button class="sm go" id="gc-in">Sign in with Google</button><button class="sm rm" id="gc-out" hidden>Sign out</button></span></div>
       </div>
     </section>
     <section class="view" data-view="sentry" id="sentry" hidden><div class="strip" id="sn-strip"></div><div class="strip qbar" data-qbar></div><div class="fbar" id="sn-bar"></div><div id="sn-list"><div data-skel="Issue|Users:tm|Events:tm|Fix|Last seen:tm|Since:tm"></div></div></section>
@@ -987,7 +1008,7 @@ const JOB_ICONS = {
 };
 const JOBS_FILE = () => `${home}/Library/Application Support/dev-notch/jobs.json`;
 let jobIcons = {}, railJobs = null; // null until first render: store is declared further down
-const iconDefault = (label) => ({ [`${PREFIX}cleanup`]: "bin", [`${PREFIX}skills-review`]: "layers", [`${PREFIX}sentry-rank`]: "bell", [`${PREFIX}card-flow`]: "card", [`${PREFIX}automerge`]: "merge" })[label];
+const iconDefault = (label) => ({ [`${PREFIX}cleanup`]: "bin", [`${PREFIX}skills-review`]: "layers", [`${PREFIX}sentry-rank`]: "bell", [`${PREFIX}card-flow`]: "card", [`${PREFIX}automerge`]: "merge", [`${PREFIX}calendar-brief`]: "cal" })[label];
 const jobIcon = (j) => svg(JOB_ICONS[BUILTIN.has(j.label) ? iconDefault(j.label) : jobIcons[j.label] || iconDefault(j.label)] || JOB_ICONS.bolt);
 async function loadJobIcons() {
   try { const o = JSON.parse(await desktop.fs.readFile(JOBS_FILE(), "utf8")).icons || {}; jobIcons = Object.fromEntries(Object.entries(o).filter(([, k]) => k in JOB_ICONS)); } catch { jobIcons = {}; }
@@ -1224,13 +1245,14 @@ function leaveView(v) {
 }
 // draw a tab from what's already loaded
 const SHOW = {
-  jobs: () => renderJobs(), term: () => renderTerm(), inbox: () => renderNotes(), usage: () => showUsPane(usPane), dev: () => renderSvcs(), sentry: () => renderSentry(), seo: () => renderSeo(), cal: () => renderCal(), todo: () => showTdPane(tdPane),
+  jobs: () => { jlEnter(); renderJobs(); }, term: () => renderTerm(), inbox: () => renderNotes(), usage: () => showUsPane(usPane), dev: () => renderSvcs(), sentry: () => renderSentry(), seo: () => renderSeo(), cal: () => renderCal(), todo: () => showTdPane(tdPane),
   music: () => { renderSpotify(); renderLib(); }, merge: () => { renderAmJob(); showAmPane(amPane); },
   claude: () => { renderClList(); renderSkills(); renderCards(); renderTeam(); showClPane(clPane); },
   vercel: () => renderVercel(), settings: () => { renderTabsSet(); renderNotifySet(); renderAccount(); if (desktop?.fs) loadAccount(); return desktop?.fs && loadSettings(); }, // park() empties the Install/Uninstall rows too
 };
 // load what a tab shows, only when it's opened or hovered; each loader skips while its data is fresh
 const WARM = {
+  jobs: () => Date.now() - sleepAt > 600000 && loadSleeps().then(renderJobs),
   inbox: () => loadNotes(),
   term: () => tmLoadList(),
   usage: () => Date.now() - usAt > 30000 && loadUsage(),
@@ -1239,7 +1261,7 @@ const WARM = {
   todo: () => CFG.slack && Date.now() - tdAt > 30000 && loadTodos(),
   sentry: () => SENTRY && Date.now() - snAt > 60000 && loadSentry(),
   seo: () => SEO && Date.now() - seAt > 60000 && loadSeo(),
-  cal: () => Date.now() - calAt > 30000 && loadCal(),
+  cal: () => Date.now() - calAt > 30000 && loadCal(true),
   vercel: () => { if (Date.now() - vcAt > 30000) return loadVercel(); const p = vcData?.list?.find((x) => x.id === vcTab); if (p && (!vcDeps[p.id] || Date.now() - vcDeps[p.id].at > 30000)) loadVcDeps(p); },
   merge: () => { if (Date.now() - amAt > 60000) loadAM(); if (amPane === "prs" && !prLoading && Date.now() - prAt > 60000) loadPulls(); if (amPane === "rel" && !relLoading && Date.now() - relAt > 120000) loadRel(); loadPorta().catch((e) => ($("porta").innerHTML = `<p class="err">${esc(e.message)}</p>`)); },
   claude: () => { if (Date.now() - clAt > 30000) loadClaude(); if (Date.now() - cfAt > 60000) loadCards(); if (Date.now() - skAt > 300000) loadSkills(); },
@@ -1394,21 +1416,16 @@ if (!store.get("pc-wait")) { // Waiting on you (Dec 2026, Enes's pick D) starts 
 function pillToggle(k) { pillCfg.off = pillOn(k) ? [...pillCfg.off, k] : pillCfg.off.filter((x) => x !== k); savePill(); }
 let clBusy = 0;
 const TASK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10l2 2 4-4M15 15h2"/></svg>';
-// the Jobs bolt fills with water to the share of jobs switched on; it sloshes when that share changes and on hover
-let boltLv = -1;
-let wasRunning = null; // labels running at the last read; a new one makes the bolt hop
-function bounceBolt() {
-  for (const b of document.querySelectorAll(".bolt")) { b.classList.remove("hop"); void b.getBBox(); b.classList.add("hop"); }
-  setTimeout(() => { for (const b of document.querySelectorAll(".bolt")) b.classList.remove("hop"); }, 1000);
+let wasRunning = null; // labels running at the last read; a new one makes the dial hop
+function bounceDial() {
+  for (const b of document.querySelectorAll(".dial")) { b.classList.remove("hop"); void b.getBBox(); b.classList.add("hop"); }
+  setTimeout(() => { for (const b of document.querySelectorAll(".dial")) b.classList.remove("hop"); }, 1000);
 }
-function boltLevel(lv) {
-  if (lv === boltLv) return;
-  boltLv = lv; document.documentElement.style.setProperty("--jobs-lv", lv);
-  // blue while few jobs are on, warming toward yellow, fully yellow only when every job is on
-  document.documentElement.style.setProperty("--jobs-tint", `${lv >= 1 ? 100 : Math.round(lv * 45)}%`);
-  document.documentElement.classList.toggle("jobs-on", lv > 0);
-  for (const b of document.querySelectorAll(".bolt")) { b.classList.remove("slosh"); void b.getBBox(); b.classList.add("slosh"); }
-  setTimeout(() => { for (const b of document.querySelectorAll(".bolt")) b.classList.remove("slosh"); }, 2600);
+// the Jobs icon's state, on <html> so its copy in the closed bar follows: --dial (time left to the next run, of 12 h), running, failed, all off
+function jobDial(list) {
+  const on = list.filter((j) => j.loaded), nx = nextJob(list), h = document.documentElement;
+  h.style.setProperty("--dial", nx ? Math.min(1, (nx.at - Date.now()) / 432e5).toFixed(2) : "0");
+  h.classList.toggle("jb-run", on.some((j) => j.state === "running")); h.classList.toggle("jb-bad", on.some(jobBad)); h.classList.toggle("jb-off", !on.length);
 }
 const railIcon = (v) => v === "cards" ? TASK_SVG : document.querySelector(`.tab[data-v="${v}"] svg`)?.outerHTML || "";
 function pillItem(k) {
@@ -1571,8 +1588,8 @@ function collapse(now = false) {
 // closed notch holds no drawn lists; expand() draws it again from what's loaded. A tab with unsaved changes is kept.
 const keepTab = () => !LAZY.has(view) || !!document.querySelector(`section[data-view="${view}"] .savebar`);
 function unfloat() {
-  let fading = hideQr(); clearTimeout(toastT); $("toast").className = "toast"; spMenu(false); vcMenu = ""; snMenu = false;
-  waitInbox(false); for (const m of document.querySelectorAll("#notch .vmenu")) m.remove();
+  let fading = hideQr(); clearTimeout(toastT); $("toast").className = "toast"; spMenu(false); vcMenu = ""; snMenu = false; jlMenus(); jlTip(null);
+  waitInbox(false); for (const m of document.querySelectorAll("#notch .vmenu:not(.jm .vmenu)")) m.remove(); // Jobs' two menus are markup, jlMenus hides them
   if (!keepTab()) for (const r of document.querySelectorAll("#notch tr.dx")) { // the sheet goes now; park() drops its state
     if (calm()) { r.classList.remove("dx"); continue; }
     r.classList.add("closing"); fading = true; setTimeout(() => r.classList.remove("dx", "closing"), 160);
@@ -1717,8 +1734,8 @@ document.addEventListener("click", (e) => {
 // once they close (seen is per id, localStorage pc-note-seen). The tab keeps the last 500.
 const NOTE_STAMP = () => TD_FILE("notes.stamp"); // notchdb touches it on each notification: one stat per poll, no database read
 const DB = (args, input) => sh(`${input === undefined ? "" : `printf %s ${q(input)} | `}${q(`${BIN}/notchdb.py`)} ${args}`, 30000);
-const NOTE_SRC = { tasks: ["Claude tasks", "claude"], github: ["GitHub", "merge"], assistant: ["Slack assistant", "todo"], "todo-rules": ["To-do automations", "todo"], "todo-digest": ["To-do digest", "todo"], vercel: ["Deployments", "vercel"], calendar: ["Calendar", "cal"] };
-const NOTE_HINT = { tasks: "PRs opened, Claude's questions, fix rounds and tasks that ended without a PR", github: "Merges by your automations, auto-merges that ended, automatic release PRs and Claude's verdicts",
+const NOTE_SRC = { tasks: ["Claude tasks", "claude"], github: ["GitHub", "merge"], assistant: ["Slack assistant", "todo"], "todo-rules": ["To-do automations", "todo"], "todo-digest": ["To-do digest", "todo"], vercel: ["Deployments", "vercel"], calendar: ["Calendar", "cal"], jobs: ["Job warnings", "jobs"] };
+const NOTE_HINT = { jobs: "A job that failed, stopped running on time or takes 3 times its usual length; each job's sheet can switch its own off", tasks: "PRs opened, Claude's questions, fix rounds and tasks that ended without a PR", github: "Merges by your automations, auto-merges that ended, automatic release PRs and Claude's verdicts",
   assistant: "Task and memory requests waiting for you", "todo-rules": "When a to-do automation acts", "todo-digest": "The morning digest", vercel: "When the Vercel CLI's sign-in has expired", calendar: "A reminder 2 minutes before each meeting, and the daily brief" };
 const NOTE_QUIET = new Set(["card-flow", "automerge", "calendar-brief"]); // jobs whose news comes through their own source
 const noteLv = (k) => { const v = CFG?.notify?.[k] || (NOTE_SRC[k] ? "app" : "off"); return v === "banner" ? "app" : v; };
@@ -1941,6 +1958,7 @@ window.pcPoint = (x, y) => {
   const sp_ = x < 0 ? null : document.elementFromPoint(x, y)?.closest(".spt");
   for (const r of document.querySelectorAll(".spt.hov")) if (r !== sp_) r.classList.remove("hov");
   sp_?.classList.add("hov");
+  jlTip(x < 0 ? null : document.elementFromPoint(x, y)?.closest("[data-jtip]"));
   if (isOpen) bellHover(x >= 0 && !!document.elementFromPoint(x, y)?.closest("[data-wait],#notch .inbox"));
 };
 window.pcHover = (inside, x = 0) => {
@@ -2172,9 +2190,9 @@ async function readPlist(path) {
 const launchList = async () => new Map((await sh("launchctl list")).out.split("\n").slice(1).map((l) => l.split("\t")).filter((c) => c.length === 3).map(([pid, st, label]) => [label, { pid, st }]));
 async function readJob(file, live) {
   const path = `${home}/Library/LaunchAgents/${file}`;
-  const { cfg, script, deploys } = await readPlist(path);
+  const { m, cfg, script, deploys } = await readPlist(path);
   const label = cfg.Label || file.replace(/\.plist$/, ""), l = live.get(label);
-  return { path, label, script, deploys, loaded: !!l, state: l && l.pid !== "-" ? "running" : "", exit: l ? l.st : undefined, interval: cfg.StartInterval || 0, ...(({ rows, extra }) => ({ times: rows, extra }))(readCal(cfg.StartCalendarInterval)), log: cfg.StandardOutPath || cfg.StandardErrorPath || "",
+  return { path, label, script, deploys, setAt: m, loaded: !!l, state: l && l.pid !== "-" ? "running" : "", exit: l ? l.st : undefined, interval: cfg.StartInterval || 0, ...(({ rows, extra }) => ({ times: rows, extra }))(readCal(cfg.StartCalendarInterval)), log: cfg.StandardOutPath || cfg.StandardErrorPath || "",
     args: cfg.ProgramArguments || [], task: taskOf(cfg.ProgramArguments || []), sc: scriptOf(cfg.ProgramArguments || []), cleaner: /tg-cleanup\.py$/.test(script || ""), weekly: (cfg.ProgramArguments || []).includes("--weekly"),
     // launchd keeps no run times: the scripts touch dev-notch/beats/<label> each run (Dec 2026); else the log's last write
     ...(await (async () => { const mt = async (f) => (f ? (await desktop.fs.stat(f).catch(() => null))?.mtimeMs || 0 : 0);
@@ -2183,32 +2201,36 @@ async function readJob(file, live) {
 }
 let lastReview = 0; // claude.json reviewed_at, for the cleanup job's line
 // each job's newest log line from dev-notch.db (job_log), read again only when the database changed (its file or WAL moved)
-let jobLogs = {}, jobLogsAt = 0;
+let jobLogs = {}, jobRuns = {}, jobLogsAt = 0;
 const dbAt = async () => { const f = TD_FILE("dev-notch.db"); return Math.max(...(await Promise.all([f, `${f}-wal`].map((x) => desktop.fs.stat(x).then((s) => s.mtimeMs, () => 0))))); };
 async function loadJobLogs() {
   const m = await dbAt();
   if (m === jobLogsAt) return;
-  try { jobLogs = JSON.parse((await DB("--jobs")).out) || {}; jobLogsAt = m; } catch {}
+  try {
+    const d = JSON.parse((await DB("--jobs")).out); jobLogs = d.logs || {}; jobLogsAt = m;
+    jobRuns = Object.fromEntries(Object.entries(d.runs || {}).map(([k, l]) => [k, l.map(([at, ms, code, n, note, end]) => ({ at: at * 1000, end: (end || at) * 1000, ms: ms == null ? null : ms / n, code, n, note }))]));
+  } catch {}
 }
 // an interval job whose heartbeat is three runs overdue has stopped running (asleep Macs catch up within one interval)
-const jobLate = (j) => j.loaded && j.interval && j.beat && Date.now() - j.beat > 3 * j.interval * 1000 + 60000;
+const jobLate = (j) => j.loaded && j.interval && j.beat && Date.now() - Math.max(j.beat, jobOnAt()[j.label] || 0) > 3 * j.interval * 1000 + 60000;
 const jobName = (j) => j.label.slice(PREFIX.length) || j.label;
 /* scheduled Claude prompts: launchd jobs <prefix>claude-<name> that run  zsh -c '…' claude-task REPO PROMPT CLAUDE -p --model M …
    so everything about them lives in the plist itself; the prompt is a file in dev-notch/tasks. Listed in Jobs (Dec 2026; was Claude > Scheduled). */
 const TASK_DIR = () => `${home}/Library/Application Support/dev-notch/tasks`;
-const TASK_SH = 'cd "$1" || exit 1; shift; p="$1"; shift; echo "--- $(date "+%F %T")"; "$@" < "$p"';
+// args: REPO PROMPT NOTCHDB CLAUDE…; the answer (claude's JSON) goes through notchdb --run, which logs the run and its cost and prints the text
+const TASK_SH = 's=$(date +%s); cd "$1" || exit 1; p="$2"; db="$3"; shift 3; echo "--- $(date "+%F %T")"; out="$("$@" < "$p")"; c=$?; printf %s "$out" | "$db" --run "${XPC_SERVICE_NAME##*.}" $s $c --claude || printf "%s\\n" "$out"; exit $c';
 const TASK_MODE = { read: ["--allowedTools", "Read,Grep,Glob"], edit: ["--permission-mode", "acceptEdits"] };
 function taskOf(a) {
-  if (a[0] !== "/bin/zsh" || a[2] !== TASK_SH || a[3] !== "claude-task") return null;
+  if (a[0] !== "/bin/zsh" || a[3] !== "claude-task") return null; // any version of TASK_SH; saving one brings it up to date
   return { repo: a[4], prompt: a[5], model: a[a.indexOf("--model") + 1] || "sonnet", mode: a.includes("acceptEdits") ? "edit" : "read" };
 }
-const taskArgs = (t) => ["/bin/zsh", "-c", TASK_SH, "claude-task", t.repo, t.prompt, CLAUDE || "claude", "-p", "--model", t.model, "--effort", "medium", ...TASK_MODE[t.mode], "--no-session-persistence"];
+const taskArgs = (t) => ["/bin/zsh", "-c", TASK_SH, "claude-task", t.repo, t.prompt, `${BIN}/notchdb.py`, CLAUDE || "claude", "-p", "--output-format", "json", "--model", t.model, "--effort", "medium", ...TASK_MODE[t.mode], "--no-session-persistence"];
 /* scheduled scripts (Dec 2026, with the Terminal tab): launchd jobs <prefix>script-<name> running any command in a repo. While Dev
    Notch runs (a live dev-notch/term/app.pid) the run opens in the Terminal tab, so you can watch or answer it; otherwise it runs
    headless into its log. Everything is in the plist: zsh -c SCRIPT_SH script-task REPO CMD. */
-const SCRIPT_SH = 'D="$HOME/Library/Application Support/dev-notch"; mkdir -p "$D/beats"; touch "$D/beats/$XPC_SERVICE_NAME"; T="$D/term"; n="${XPC_SERVICE_NAME##*.}"; if kill -0 "$(cat "$T/app.pid" 2>/dev/null)" 2>/dev/null; then f="$T/.$$.tmp"; printf "%s\\n%s\\n%s\\n%s\\n" "$1" "${n#script-}" job "$2" > "$f" && mv "$f" "$T/$$.req"; else cd "$1" || exit 1; echo "--- $(date "+%F %T")"; exec /bin/zsh -lc "$2"; fi';
-function scriptOf(a) { return a[0] === "/bin/zsh" && a[2] === SCRIPT_SH && a[3] === "script-task" ? { repo: a[4], cmd: a[5] } : null; }
-const scriptArgs = (repo, cmd) => ["/bin/zsh", "-c", SCRIPT_SH, "script-task", repo, cmd];
+const SCRIPT_SH = 'D="$HOME/Library/Application Support/dev-notch"; mkdir -p "$D/beats"; touch "$D/beats/$XPC_SERVICE_NAME"; T="$D/term"; n="${XPC_SERVICE_NAME##*.}"; if kill -0 "$(cat "$T/app.pid" 2>/dev/null)" 2>/dev/null; then f="$T/.$$.tmp"; printf "%s\\n%s\\n%s\\n%s\\n" "$1" "${n#script-}" job "$2" > "$f" && mv "$f" "$T/$$.req"; else cd "$1" || exit 1; echo "--- $(date "+%F %T")"; s=$(date +%s); /bin/zsh -lc "$2"; c=$?; "$3" --run "$n" $s $c; exit $c; fi';
+function scriptOf(a) { return a[0] === "/bin/zsh" && a[3] === "script-task" ? { repo: a[4], cmd: a[5] } : null; }
+const scriptArgs = (repo, cmd) => ["/bin/zsh", "-c", SCRIPT_SH, "script-task", repo, cmd, `${BIN}/notchdb.py`];
 async function createScript(name, repo, cmd) {
   const slug = name.toLowerCase().normalize("NFKD").replace(/[^\w]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
   if (!slug) return say("Give it a name", true);
@@ -2277,18 +2299,19 @@ async function loadJobs() {
   const [live] = await Promise.all([launchList(), loadJobLogs()]);
   jobs = await Promise.all(files.map((f) => readJob(f, live)));
   const listed = jobs.filter(inJobs);
-  boltLevel(listed.length ? listed.filter((j) => j.loaded).length / listed.length : 0);
+  await jobPauses(jobs);
+  jobDial(listed);
   const run = new Set(jobs.filter((j) => j.state === "running").map((j) => j.label));
-  if (wasRunning && [...run].some((l) => !wasRunning.has(l))) bounceBolt();
+  if (wasRunning && [...run].some((l) => !wasRunning.has(l))) bounceDial();
   wasRunning = run;
-  noteJobs(jobs).catch(console.error);
+  noteJobs(jobs).then(() => jobWatch(listed)).catch(console.error);
   renderJobs();
   if (expanded) await showLog();
 }
 // each job is a collapsed row: tap it to open its schedule, actions and log (one open at a time); Jobs and Claude > Scheduled share it
 // a job's editable settings; the sheet edits a draft of these and the save bar applies them (Dec 2026, Enes's pick)
 const jobPrompt = {};
-const jobBase = (j) => ({ notify: noteLv(noteKey(j)), sched: { interval: j.interval || 0, times: j.times || [], extra: j.extra || [] }, icon: jobIcons[j.label] || iconDefault(j.label) || "bolt", weekly: !!j.weekly,
+const jobBase = (j) => ({ notify: noteLv(noteKey(j)), sched: { interval: j.interval || 0, times: j.times || [], extra: j.extra || [] }, icon: jobIcons[j.label] || iconDefault(j.label) || "bolt", weekly: !!j.weekly, ...jobOpt(j),
   ...(j.task ? { repo: j.task.repo, mode: j.task.mode, model: j.task.model, prompt: jobPrompt[j.label] ?? null } : {}), ...(j.sc ? { repo: j.sc.repo, cmd: j.sc.cmd } : {}) });
 const jobErrs = (j) => { const d = dCur(`job:${j.label}`, jobBase(j)); return [schedNever(d.sched) && "sched", j.task && d.prompt === "" && "prompt", j.sc && !d.cmd && "cmd"].filter(Boolean); };
 function jobForm(j) {
@@ -2302,32 +2325,228 @@ ${j.sc ? fsec("Script", frow("Command", "Runs in the Terminal tab while Dev Notc
     ${fsec("Schedule", schedEditor({ ...j, ...d.sched }), "fpad")}
     ${fsec("Notify", frow(noteKey(j) === "tasks" ? "Claude tasks" : "When it finishes", noteKey(j) === "tasks" ? "PRs, questions and fix rounds from card tasks" : j.interval ? "Only runs whose log has news" : "Each run, with the log's last line",
       `<span class="og" role="radiogroup" aria-label="Notify">${NOTE_LV.map(([v, t]) => ob("r", `data-jf="notify" data-k="${v}"`, d.notify === v, t)).join("")}</span>`))}
+    ${fsec("If it goes wrong", (canRetry(j) ? ftick(`data-jf="retry"`, d.retry, "Try again once", "5 minutes after a failed run, while Dev Notch is open") : "")
+      + ftick(`data-jf="warn"`, d.warn, "Warn me", `When it fails, stops running on time or takes 3 times its usual length`))}
     ${j.cleaner ? fsec("Cleanup", ftick(`data-jf="weekly"`, d.weekly, "Claude review weekly", `${lastReview ? `Last reviewed ${ago(lastReview)}` : "Never reviewed"}; about $0.06 a run`)
       + frow("Files", "Scan results and what's safe to remove", `<span class="sline"><button class="sm go" data-act="openclean">Open Cleanup</button><button class="sm" data-act="review" title="Asks Claude about files in your home folder, then rescans">Review now</button></span>`)) : ""}
     ${BUILTIN.has(j.label) || j.task ? "" : fsec("Icon", `<div class="frow"><div class="icons" role="radiogroup" aria-label="Icon">${Object.entries(JOB_ICONS).filter(([k]) => k !== "bin" && k !== "layers").map(([k, dd]) => `<button class="ic" data-jf="icon" data-k="${k}" role="radio" aria-label="${k} icon" aria-checked="${d.icon === k}" aria-pressed="${d.icon === k}">${svg(dd)}</button>`).join("")}</div></div>`)}`;
 }
-function jobRow(j, i) {
-    const bad = j.exit && j.exit !== "0" && !/never/.test(j.exit);
-    const open = j.label === expanded, armed = j.label === removeArmed;
-    const word = !j.loaded ? st("Off") : j.state === "running" ? st("Running", "run") : bad ? st(`Failed (${j.exit})`, "bad") : jobLate(j) ? st("Late", "warn") : st("OK", "ok");
-    return `<tr class="jr r${open ? " on" : ""}" data-i="${i}" aria-expanded="${open}">
-      <td><button class="sw" role="switch" aria-checked="${j.loaded}" aria-label="${j.loaded ? "Stop" : "Start"} ${esc(j.label)}" data-act="toggle"></button></td>
-      <td class="x">${j.task ? `${esc(jobName(j).replace(/^claude-/, ""))}<small>${esc(j.task.repo.split("/").pop())}, ${j.task.mode === "edit" ? "can edit" : "read only"}, ${esc(j.task.model)}</small>` : j.sc ? `<span class="ji">${jobIcon(j)}</span>${esc(jobName(j).replace(/^script-/, ""))}<small class="mono">${esc(j.sc.repo.split("/").pop())} · ${esc(j.sc.cmd)}</small>` : `<span class="ji">${jobIcon(j)}</span>${esc(jobName(j))}`}</td>
-      <td class="dim">${schedText(j)}</td><td>${word}</td><td class="tm">${j.lastLog ? ago(j.lastLog) : "—"}</td><td class="tm">${nextRun(j) || "—"}</td></tr>
-      ${open ? `<tr class="jr dx" data-i="${i}"><td colspan="6"><div class="jx${jxAnim ? " anim" : ""}">${jobForm(j)}
-        <div class="jbtns">${j.state === "running" ? `<button class="sm" data-act="kill">${I.stop}Stop run</button>` : `<button class="sm" data-act="run" ${j.loaded ? "" : "disabled"}>${I.play}Run now</button>${desktop?.pty && !j.sc && !j.task && j.args.length ? `<button class="sm" data-act="runterm" title="Runs it once in the Terminal tab, so you watch its output live; its lines stay there, not in the job's log">Run in terminal</button>` : ""}`}${j.deploys ? `<button class="sm" data-act="deploy">${I.up}Deploy now</button>` : ""}<span style="flex:1"></span>${BUILTIN.has(j.label) ? `<span class="meta" title="Part of Dev Notch: it can be switched off or edited, not removed">Built-in</span>` : `<button class="sm rm${armed ? " armed" : ""}" data-act="remove" title="Stops the job and moves its plist to the Trash; its script stays">${I.x}${armed ? "Click again to remove" : "Remove job"}</button>`}</div>
-        ${EMBED()[j.label] ? `<div data-embed="${EMBED()[j.label]}"></div>` : ""}
-        ${fsec("Log", `<pre id="log" class="ld" data-own data-keepa="class aria-busy" aria-busy="true">Loading…</pre>`, "fpad")}
-        ${saveBar(dDirty(`job:${j.label}`, jobBase(j)), jobErrs(j).length, "data-jd")}</div></td></tr>` : ""}`;
+/* Jobs is a timeline (Enes's pick A, Dec 2026, design/jobs-options.html, from Airflow, Dagster and Apple's Clock): a lane per job, what ran
+   left of the now line, what's planned right of it. Runs come from dev-notch.db (jobRuns: {at, end, ms, code, n, note}; notchdb's runs
+   table, recorded by each script), sleep from pmset's log. The table and its sheet stay the house ones. */
+const JOB_TITLE = { cleanup: "Cleanup scan", "skills-review": "Skills review", "card-flow": "Card tasks", "sentry-rank": "Sentry ranking", "calendar-brief": "Daily brief" };
+const jobTitle = (j) => JOB_TITLE[jobName(j)] || jobName(j).replace(/^(claude|script)-/, "");
+const runsOf = (j) => jobRuns[jobName(j)] || [];
+const lastRun = (j) => runsOf(j).filter((r) => r.code != null).pop();
+// failed: its last recorded run, or launchd's exit code for a job with no history yet; a stopped run (-1) isn't a failure
+const jobBad = (j) => { const r = lastRun(j); return r ? r.code > 0 : !!(j.exit && j.exit !== "0" && !/never/.test(j.exit)); };
+const runLen = (ms) => { const s = Math.round(ms / 1000); return s < 1 ? "under 1 s" : s < 60 ? `${s} s` : s < 3600 ? `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ""}` : `${Math.floor(s / 3600)} h ${Math.floor(s / 60) % 60} min`; };
+// the usual length: the median of the successful runs, once there are 5
+function usual(l) { const a = l.filter((r) => r.code === 0 && r.ms != null).map((r) => r.ms).sort((x, y) => x - y); return a.length >= 5 ? a[a.length >> 1] : 0; }
+const often = (j) => j.interval && j.interval <= 600; // runs every few minutes: a band on the timeline, no retry, no countdown
+const slowOver = (j) => { const u = usual(runsOf(j)); return u ? Math.max(often(j) ? 300000 : 30000, u * 3) : Infinity; };
+const canRetry = (j) => !often(j) && !j.sc; // a scheduled script may be waiting in the Terminal tab
+const jobOpt = (j) => ({ retry: false, warn: true, ...(CFG?.job_opts?.[jobName(j)] || {}) });
+const dueAt = (j, a, b) => nextRuns(j.times || [], 400, a).filter((t) => t <= b);
+const everyAt = (last, ms, now = Date.now()) => last + ms * Math.max(1, Math.ceil((now - last) / ms)); // launchd counts from its own start: an estimate from the last run
+const nextAt = (j) => (!j.loaded ? 0 : j.interval ? everyAt(j.beat || j.lastLog || 0, j.interval * 1000) : nextRuns(j.times || [], 1)[0] || 0);
+const nextJob = (list) => list.filter((j) => j.loaded && !often(j)).map((j) => ({ j, at: nextAt(j) })).filter((x) => x.at).sort((a, b) => a.at - b.at)[0];
+// each due time with the run it led to, as far back as the history, the plist's last edit and the job's last switch-on reach
+const histFrom = () => Math.min(Infinity, ...Object.values(jobRuns).map((l) => l[0]?.at || Infinity));
+function dues(j, from, to = Date.now(), runs = runsOf(j)) {
+  const t = dueAt(j, from, to), next = [...t.slice(1), Infinity];
+  return t.map((at, i) => ({ at, run: runs.find((r) => r.at >= at - 60000 && r.at < next[i] - 60000) }));
 }
+const jobOnAt = () => JSON.parse(store.get("pc-job-on") || "{}");
+const dueFrom = (j) => Math.max(histFrom(), j.setAt || 0, jobOnAt()[j.label] || 0);
+function missed(j) { // the latest due time, when nothing ran for it (the Mac was off)
+  if (!j.loaded || j.interval || j.state === "running" || dueFrom(j) === Infinity) return 0;
+  const d = dues(j, dueFrom(j), Date.now() - 600000).pop(); return d && !d.run ? d.at : 0;
+}
+console.assert(usual([1, 2, 3, 4, 90].map((ms) => ({ ms, code: 0 }))) === 3 && !usual([{ ms: 1, code: 0 }]), "usual");
+{ const d = (h, m = 0) => +new Date(2026, 11, 16, h, m), x = dues({ times: [{ d: "all", t: "03:00" }] }, +new Date(2026, 11, 14, 12), d(12), [{ at: d(8, 52) }]); console.assert(x.length === 2 && !x[0].run && x[1].run.at === d(8, 52), "dues: a 03:00 run that slept until 08:52"); }
+
+// when the Mac slept (pmset's log, about 2 s to read): from the first "Entering Sleep" to the next full wake ("Wake from" or "DarkWake to FullWake"; a dark wake alone does not count)
+let sleeps = [], sleepAt = 0;
+async function loadSleeps() {
+  if (!desktop?.fs) return;
+  sleepAt = Date.now();
+  const r = await sh(`pmset -g log | awk '$4=="Sleep" && /Entering/ {if(!s) s=$1"T"$2$3} $4=="Wake" && $5!="Requests" {if(s) print s, $1"T"$2$3; s=""}'`, 20000), t = (x) => +new Date(x.replace(/(\d\d)$/, ":$1"));
+  sleeps = r.out.split("\n").map((l) => l.split(" ").map(t)).filter(([a, b]) => b - a > 600000);
+}
+
+// pausing: the job is switched off and config.json's paused.<label> says until when; a later look switches it back on
+let jlSpan = 12, jlSeen = {}, jlEnterT = 0;
+const pausedTo = (j) => (j.loaded ? 0 : CFG?.paused?.[j.label]?.until || 0);
+const untilOf = (how) => { if (how === "hour") return Date.now() + 36e5; const d = new Date(); d.setDate(d.getDate() + 1); return d.setHours(8, 0, 0, 0); };
+async function jobSwitched(list, on) { // switched by hand: no pause left over, and earlier due times don't count as missed
+  if (on) store.set("pc-job-on", JSON.stringify({ ...jobOnAt(), ...Object.fromEntries(list.map((j) => [j.label, Date.now()])) }));
+  if (!list.some((j) => CFG?.paused?.[j.label])) return;
+  for (const j of list) delete CFG.paused[j.label];
+  await saveConfig();
+}
+async function pauseJobs(list, how) {
+  const busy = list.filter((j) => j.state === "running"), go = list.filter((j) => j.loaded && j.state !== "running"), until = untilOf(how), done = [];
+  for (const j of go) if (!(await sh(`launchctl bootout gui/${uid}/${q(j.label)}`)).code) { j.loaded = false; done.push(j); }
+  if (done.length && CFG) { CFG.paused = { ...(CFG.paused || {}), ...Object.fromEntries(done.map((j) => [j.label, { until, at: Date.now() }])) }; await saveConfig(); }
+  const bad = go.length - done.length;
+  say(`${done.length ? `${done.length === 1 ? jobTitle(done[0]) : `${done.length} jobs`} paused until ${whenAt(until).replace("today ", "")}` : "Nothing paused"}${busy.length ? `; ${busy.map(jobTitle).join(", ")} is running, pause it when it's done` : ""}${bad ? `; ${bad} couldn't be paused` : ""}`, !!bad || !done.length);
+  renderJobs(); setTimeout(fast, 300);
+}
+async function resumeJobs(list, quiet) {
+  const done = [];
+  for (const j of list) if (!(await sh(`launchctl bootstrap gui/${uid} ${q(j.path)}`)).code) { j.loaded = true; done.push(j); }
+  await jobSwitched(done, true);
+  if (done.length < list.length) say("Couldn't resume every job: switch it on by hand", true); else if (!quiet) say(list.length === 1 ? `${jobTitle(list[0])} is on again` : `${list.length} jobs are on again`);
+  renderJobs(); setTimeout(fast, 300);
+}
+async function jobPauses(list) { // before each draw: switch on what's due, forget pauses of jobs switched on elsewhere (a login loads every job)
+  const p = CFG?.paused; if (!p) return;
+  const due = list.filter((j) => !j.loaded && p[j.label]?.until <= Date.now());
+  const old = Object.keys(p).filter((l) => { const j = list.find((x) => x.label === l); return !j || (j.loaded && Date.now() - p[l].at > 10000); });
+  if (old.length) { for (const l of old) delete p[l]; await saveConfig(); }
+  if (due.length) { for (const j of due) delete p[j.label]; await saveConfig(); await resumeJobs(due, true); } // dropped first: one try, not one per look
+}
+
+// after each look: try a failed run again once (jobOpt retry), and warn when a job failed, stopped running or is slow (jobOpt warn)
+const lateSince = {};
+async function jobWatch(list) {
+  const warned = JSON.parse(store.get("pc-job-warn") || "{}"), tried = JSON.parse(store.get("pc-job-retry") || "{}"), now = Date.now(), was = JSON.stringify([warned, tried]);
+  for (const j of list) {
+    const k = jobName(j), o = jobOpt(j), r = lastRun(j), live = j.state === "running" && runsOf(j).find((x) => x.code == null);
+    let id = "", text = "";
+    if (!j.loaded) { delete lateSince[k]; continue; }
+    if (jobLate(j)) { lateSince[k] ||= now; if (now - lateSince[k] > 180000) { id = "late"; text = `${jobTitle(j)} has stopped running on time: it last ran ${ago(j.beat)}`; } } else delete lateSince[k];
+    if (r?.code > 0) {
+      const again = tried[k] && r.at - tried[k] > -2000 && r.at - tried[k] < 120000; // this failure is the second try's
+      if (o.retry && canRetry(j) && !again && now - r.end < 36e5) {
+        if (now - r.end > 300000 && j.state !== "running") { tried[k] = now; store.set("pc-job-retry", JSON.stringify(tried)); await sh(`launchctl kickstart gui/${uid}/${q(j.label)}`); }
+        continue;
+      }
+      id = often(j) ? "fail" : `fail${r.at}`; text = `${jobTitle(j)} failed${again ? " twice" : ""}${r.note ? `: ${r.note.slice(0, 160)}` : ` (exit code ${r.code})`}`;
+    } else if (r?.n === 1 && r.ms > slowOver(j)) { id = `slow${r.at}`; text = `${jobTitle(j)} took ${runLen(r.ms)}, usually ${runLen(usual(runsOf(j)))}`; }
+    if (live && now - live.at > slowOver(j) && warned[k] !== `slow${live.at}`) {
+      if (now - sleepAt > 60000) await loadSleeps();
+      if (!sleeps.some(([, b]) => b > live.at)) { id = `slow${live.at}`; text = `${jobTitle(j)} is still running after ${runLen(now - live.at)}, usually ${runLen(usual(runsOf(j)))}`; }
+    } else if (live) continue;
+    if (!id) { if (warned[k] === "late" || warned[k] === "fail") delete warned[k]; continue; }
+    if (warned[k] === id) continue;
+    warned[k] = id;
+    if (o.warn && noteLv("jobs") !== "off") { await DB("--notify", JSON.stringify({ src: "jobs", text, go: `jobs:${j.label}` })); await loadNotes(); }
+  }
+  if (JSON.stringify([warned, tried]) !== was) { store.set("pc-job-warn", JSON.stringify(warned)); store.set("pc-job-retry", JSON.stringify(tried)); }
+}
+
+// one line under the job's name: what it's doing, what's wrong, or when it runs
+function jobLine(j) {
+  const r = lastRun(j), p = pausedTo(j), m = missed(j);
+  if (!j.loaded) return p ? [`Paused until ${whenAt(p).replace("today ", "")}`, ""] : ["Off", ""];
+  if (j.state === "running") return ["Running…", "run"];
+  if (jobBad(j)) return [`Failed: ${r?.note || `exit code ${r ? r.code : j.exit}`}`, "bad"];
+  if (jobLate(j)) return [`Late: last ran ${ago(j.beat)}`, "warn"];
+  if (m) return [`Didn't run ${whenAt(m)}`, "warn"];
+  const t = schedText(j); return [t[0].toUpperCase() + t.slice(1), ""];
+}
+// the window the timeline shows: [from, to]; a narrow window has room for the next 6 hours only
+const jlRange = (now) => (mode !== "notch" && innerWidth < 600 ? [now - 2 * 36e5, now + 6 * 36e5] : [now - jlSpan * 36e5, now + jlSpan * 36e5]);
+const jtip = (a, b = "") => `data-jtip="${esc(a)}|${esc(b)}"`;
+const runWord = (r) => (r.code == null ? "Didn't finish" : r.code > 0 ? `Failed (${r.code})` : r.code < 0 ? "Stopped" : "OK");
+function jobLane(j, now, a, b) {
+  const pc = (t) => Math.round((t - a) / (b - a) * 1000) / 10, day = (t) => (jlSpan > 12 ? `${DAYS[new Date(t).getDay()].slice(0, 3)} ` : "") + new Date(t).toTimeString().slice(0, 5);
+  const at = (t, cls, key, tip) => `<i class="tk ${cls}" data-key="${key}" style="left:${pc(t)}%;--d:${Math.round(pc(t) * 6)}ms" ${tip}></i>`;
+  const seen = jlSeen[j.label], runs = runsOf(j).filter((r) => r.end >= a && r.at <= b), live = j.state === "running"; let h = "";
+  const fin = runs.filter((r) => r.code != null);
+  if (j.interval && j.interval * 1000 / (b - a) < .025) { // marks would touch: a band while it kept running; only runs with news or a failure get their own mark
+    const gap = Math.max(600000, j.interval * 3000), bands = [];
+    for (const r of fin) { const l = bands[bands.length - 1]; if (l && r.at - l.b < gap) { l.b = Math.max(l.b, r.end); l.n += r.n; } else bands.push({ a: Math.max(a, r.at), b: r.end, n: r.n }); }
+    h += bands.map((x) => `<i class="bd" data-key="b${Math.round(x.a / 6e4)}" style="left:${pc(x.a)}%;width:${pc(x.b) - pc(x.a)}%;--d:${Math.round(pc(x.a) * 6)}ms" ${jtip(`${day(x.a)} to ${day(x.b)}`, `${x.n} runs, every ${human(j.interval)}`)}></i>`).join("");
+    if (j.loaded) h += `<i class="bd f" data-key="bf" style="left:${pc(now)}%;right:0;--d:300ms" ${jtip(`Every ${human(j.interval)}`)}></i>`;
+    h += fin.filter((r) => r.note || r.code).map((r) => at(r.at, r.code > 0 ? "bad" : "s", `r${r.at}`, jtip(`${day(r.at)} · ${runLen(r.ms || 0)}`, r.note || runWord(r)))).join("");
+  } else {
+    const from = Math.max(a, dueFrom(j)), late = j.interval || from === Infinity ? [] : dues(j, from, now - 120000);
+    for (const d of late) {
+      if (d.run && d.run.at - d.at < 120000) continue; // on time
+      if (!d.run && (live || !j.loaded || now - d.at < 600000)) continue;
+      const slept = sleeps.some(([x, y]) => x <= d.at && y >= d.at);
+      h += at(d.at, "m", `d${d.at}`, jtip(`Due ${day(d.at)}`, d.run ? `${slept ? "The Mac was asleep: ran" : "Ran"} ${day(d.run.at)}` : slept ? "Didn't run: the Mac was asleep" : "Didn't run: the Mac or the job was off")) + (d.run ? `<i class="jlate" data-key="l${d.at}" style="left:${pc(d.at)}%;width:${pc(d.run.at) - pc(d.at)}%"></i>` : "");
+    }
+    h += fin.map((r) => at(r.at, `${r.code > 0 ? "bad" : r.code < 0 ? "h" : ""}${seen && r.at > seen ? " new" : ""}`, `r${r.at}`, jtip(`${day(r.at)}${r.ms == null ? "" : ` · ${runLen(r.ms)}`}`, r.note || runWord(r)))).join("");
+    // before the history began launchd only knows the last run
+    if (!runsOf(j).length && j.lastLog >= a) h += at(j.lastLog, "h", "last", jtip(`${day(j.lastLog)}`, "Ran before the history began"));
+    const plan = !j.loaded ? [] : j.interval ? Array.from({ length: Math.min(60, Math.floor((b - nextAt(j)) / (j.interval * 1000)) + 1) }, (_, i) => nextAt(j) + i * j.interval * 1000) : dueAt(j, now, b);
+    h += plan.filter((t) => t <= b).map((t) => at(t, "f", `p${t}`, jtip(day(t), `Planned, ${whenAt(t)}`))).join("");
+  }
+  if (live) h += at(now, "live", "live", jtip("Running now", usual(runsOf(j)) ? `Usually ${runLen(usual(runsOf(j)))}` : ""));
+  jlSeen[j.label] = Math.max(1, fin[fin.length - 1]?.at || 0);
+  return `<div class="jlx">${sleeps.filter(([x, y]) => y > a && x < b).map(([x, y]) => `<i class="slp" data-key="z${x}" style="left:${Math.max(0, pc(x))}%;width:${pc(Math.min(y, b)) - Math.max(0, pc(x))}%"></i>`).join("")}<i class="nw" data-key="nw" style="left:${pc(now)}%"></i>${h}</div>`;
+}
+function jobAxis(now, a, b) {
+  const pc = (t) => (t - a) / (b - a) * 100, n = pc(now), out = [], d = new Date(a);
+  if (b - a > 2 * 864e5) for (d.setHours(12, 0, 0, 0); +d < b; d.setDate(d.getDate() + 1)) out.push([+d, DAYS[d.getDay()].slice(0, 3)]);
+  else { const step = b - a > 12 * 36e5 ? 4 : 2; for (d.setHours(Math.ceil(d.getHours() / step) * step, 0, 0, 0); +d < b; d.setHours(d.getHours() + step)) out.push([+d, d.toTimeString().slice(0, 5)]); }
+  return `<div class="jlx">${out.filter(([t]) => pc(t) > 3 && pc(t) < 97 && Math.abs(pc(t) - n) > (b - a < 12 * 36e5 ? 17 : 11)).map(([t, l]) => `<span data-key="${t}" style="left:${pc(t).toFixed(1)}%">${l}</span>`).join("")}<span class="jnow" data-key="now" style="left:${n}%">${new Date(now).toTimeString().slice(0, 5)}</span></div>`;
+}
+// the sheet's history: the last 20 runs as bars by length, then the last 5 in words (an hour of quiet runs is one entry, its average)
+function jobHist(j) {
+  const l = runsOf(j).filter((r) => r.code != null).slice(-20), m = Math.max(1, ...l.map((r) => r.ms || 0)), u = usual(runsOf(j));
+  if (!l.length) return fsec("Last runs", `<p class="jnone">${j.lastLog ? `Last ran ${whenAt(j.lastLog)}. ` : ""}The history starts with its next run.</p>`);
+  const when = (r) => `${whenAt(r.at)}${r.n > 1 ? `–${new Date(r.end).toTimeString().slice(0, 5)}` : ""}`;
+  return fsec(u ? `Last runs, usually ${runLen(u)}` : "Last runs", `<div class="jhist">${l.map((r, k) => `<i class="${r.code > 0 ? "bad" : r.code < 0 ? "s" : ""}" style="height:${Math.round(14 + (r.ms || 0) / m * 86)}%;--d:${k * 14}ms" ${jtip(`${when(r)} · ${r.ms == null ? "unknown length" : runLen(r.ms)}`, r.note || runWord(r))}></i>`).join("")}</div>
+    <div class="jruns">${l.slice(-5).reverse().map((r) => `<span>${when(r)}</span><span class="${r.code > 0 ? "b" : "m"}">${runWord(r)}</span><span class="m">${r.ms == null ? "" : runLen(r.ms)}</span><span title="${esc(r.note || "")}">${esc(r.note || (r.n > 1 ? `${r.n} runs, nothing new` : "Nothing to report"))}</span>`).join("")}</div>`);
+}
+function jobRow(j, i, now, a, b) {
+  const open = j.label === expanded, armed = j.label === removeArmed, [line, tone] = jobLine(j), p = pausedTo(j), run = j.state === "running";
+  const sub = j.task ? `${j.task.repo.split("/").pop()}, ${j.task.mode === "edit" ? "can edit" : "read only"}, ${j.task.model}` : j.sc ? `${j.sc.repo.split("/").pop()} · ${j.sc.cmd}` : "";
+  return `<tr class="jr r${open ? " on" : ""}${j.loaded ? "" : " off"}" data-key="${esc(j.label)}" data-i="${i}" aria-expanded="${open}">
+    <td class="x" title="${esc(sub || j.label)}"><div class="jt"><span class="ji">${jobIcon(j)}</span><div>${esc(jobTitle(j))}<small class="${tone}">${esc(line)}</small></div></div></td>
+    <td class="jl">${jobLane(j, now, a, b)}</td>
+    <td><button class="sw" role="switch" aria-checked="${j.loaded}" aria-label="${esc(jobTitle(j))}" data-act="toggle"></button></td></tr>
+    ${open ? `<tr class="jr dx" data-key="dx" data-i="${i}"><td colspan="3"><div class="jx${jxAnim ? " anim" : ""}">
+      <div class="jbtns">${run ? `<button class="sm" data-act="kill">${I.stop}Stop run</button>` : `<button class="sm go" data-act="run" ${j.loaded ? "" : "disabled"}>${I.play}Run now</button>${desktop?.pty && !j.sc && !j.task && j.args.length ? `<button class="sm" data-act="runterm" title="Runs it once in the Terminal tab, so you watch its output live; its lines stay there, not in the job's log">Run in terminal</button>` : ""}`}${j.deploys ? `<button class="sm" data-act="deploy">${I.up}Deploy now</button>` : ""}
+        ${p ? `<button class="sm" data-act="resume">${I.play}Resume now</button>` : j.loaded && !run ? `<button class="sm" data-act="phour">${I.pause}Pause 1 hour</button><button class="sm" data-act="pday">Pause until tomorrow</button>` : ""}<span style="flex:1"></span><span class="st ${tone}">${esc(p ? line : j.loaded ? (run ? "Running" : tone ? line.split(":")[0] : "On") : "Off")}</span></div>
+      ${jobHist(j)}${jobForm(j)}
+      ${EMBED()[j.label] ? `<div data-embed="${EMBED()[j.label]}"></div>` : ""}
+      ${fsec("Log", `<pre id="log" class="ld" data-own data-keepa="class aria-busy" aria-busy="true">Loading…</pre>`, "fpad")}
+      <div class="jbtns"><span style="flex:1"></span>${BUILTIN.has(j.label) ? `<span class="meta" title="Part of Dev Notch: it can be switched off or edited, not removed">Built-in</span>` : `<button class="sm rm${armed ? " armed" : ""}" data-act="remove" title="Stops the job and moves its plist to the Trash; its script stays">${I.x}${armed ? "Click again to remove" : "Remove job"}</button>`}</div>
+      ${saveBar(dDirty(`job:${j.label}`, jobBase(j)), jobErrs(j).length, "data-jd")}</div></td></tr>` : ""}`;
+}
+function jlClock() { // the countdown to the next run; jobs that run every few minutes don't count
+  const el = $("jl-cd"); if (!el) return;
+  const nx = nextJob(jobs.filter(inJobs)), s = nx ? Math.max(0, Math.round((nx.at - Date.now()) / 1000)) : 0, p2 = (n) => String(n).padStart(2, "0");
+  const t = !nx ? "" : s >= 86400 ? `${Math.floor(s / 86400)}d ${Math.floor(s / 3600) % 24}h` : `${Math.floor(s / 3600)}:${p2(Math.floor(s / 60) % 60)}:${p2(s % 60)}`;
+  if (el.textContent !== t) el.textContent = t;
+}
+setInterval(() => { if (view === "jobs" && !asleep && !document.hidden && (isOpen || mode !== "notch")) jlClock(); }, 1000);
+const jlEnter = () => { $("jobs").classList.add("enter"); clearTimeout(jlEnterT); jlEnterT = setTimeout(() => $("jobs").classList.remove("enter"), 1500); };
+function jlMenus(id) { for (const [b, m] of [["jl-pause", "jl-pm"], ["jl-new", "jl-nm"]]) { const on = b === id && $(m).hidden; $(m).hidden = !on; $(b).setAttribute("aria-expanded", on); if (on) $(m).querySelector("button:not([hidden])")?.focus(); } }
+function jlTip(el) { // a mark's details; Dev Notch's own pointer watch calls it too (pcPoint), the page gets no hover there
+  const t = $("jtip"); if (!el) { t.hidden = true; return; }
+  const [a, b] = el.dataset.jtip.split("|"), box = $("notch").getBoundingClientRect(), r = el.getBoundingClientRect();
+  t.html = `${esc(a)}${b ? `<small>${esc(b)}</small>` : ""}`; t.hidden = false;
+  t.style.left = `${Math.max(8, Math.min(box.width - t.offsetWidth - 8, r.left - box.left + r.width / 2 - t.offsetWidth / 2))}px`;
+  const top = r.top - box.top - t.offsetHeight - 6; t.style.top = `${top > 8 ? top : r.bottom - box.top + 6}px`;
+}
+document.addEventListener("mouseover", (e) => jlTip(e.target.closest?.("[data-jtip]")));
+document.addEventListener("click", (e) => { jlTip(null); if (!e.target.closest(".jm")) jlMenus(); });
+$("jl-pause").addEventListener("click", () => { const p = jobs.filter((j) => inJobs(j) && pausedTo(j)); if (p.length) busyBtn($("jl-pause"), () => resumeJobs(p)); else jlMenus("jl-pause"); });
+$("jl-new").addEventListener("click", () => jlMenus("jl-new"));
+$("jl-pm").addEventListener("click", (e) => { const how = e.target.closest("[data-jp]")?.dataset.jp; if (how) { jlMenus(); busyBtn($("jl-pause"), () => pauseJobs(jobs.filter((j) => inJobs(j) && j.loaded), how)); } });
+$("jl-nm").addEventListener("click", () => jlMenus());
+for (const m of ["jl-pm", "jl-nm"]) $(m).parentElement.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$(m).hidden) { e.stopPropagation(); jlMenus(); $(m).previousElementSibling.focus(); } });
+$("jl-sum").addEventListener("click", (e) => { const s = +e.target.closest("[data-span]")?.dataset.span; if (s && s !== jlSpan) { jlSpan = s; jlEnter(); renderJobs(); } });
+let jlW = 0; addEventListener("resize", () => { clearTimeout(jlW); jlW = setTimeout(() => view === "jobs" && mode !== "notch" && renderJobs(), 150); });
 function renderJobs() {
-  const row = jobRow;
-  const f = flt("jobs");
-  fbar("jobs-bar", "jobs", `${fq("jobs")}${fchk("jobs", "on", "Running only")}`, jobs.filter(inJobs).length);
-  const all = sorted("jobs", jobs.map((j, i) => ({ j, i })).filter(({ j }) => inJobs(j) && found("jobs", jobName(j)) && (!f.on || j.loaded)),
-    { name: ({ j }) => jobName(j), last: ({ j }) => -(j.lastLog || 0), st: ({ j }) => (j.loaded ? 0 : 1) });
+  const mine = jobs.filter(inJobs), on = mine.filter((j) => j.loaded), bad = on.filter(jobBad).length, late = on.filter((j) => !jobBad(j) && (jobLate(j) || missed(j))).length, off = mine.filter(pausedTo).length, nx = nextJob(mine);
+  const f = flt("jobs"), now = Math.floor(Date.now() / 60000) * 60000, [a, b] = jlRange(now), narrow = b - a < 12 * 36e5; // by the minute, so a redraw within it changes nothing
+  jlClock();
+  $("jl-who").html = !jobs.length ? "" : nx ? `<small>until the next run</small>${esc(jobTitle(nx.j))}` : "<small>Next run</small>Nothing planned";
+  $("jl-pause").html = off ? `${I.play}Resume ${off === 1 ? jobTitle(mine.find(pausedTo)) : "all"}` : `${I.pause}Pause all`; $("jl-pause").disabled = !off && !on.length; $("jl-new").html = `${svg('<path d="M12 5v14M5 12h14"/>')}New`;
+  $("jl-sum").html = !jobs.length ? "" : `<span>${on.length} on</span>${bad ? `<span class="st bad">${bad} failed</span>` : ""}${late ? `<span class="st warn">${late} late or missed</span>` : ""}${off ? `<span class="st">${off} paused</span>` : ""}<span class="sp"></span>${narrow ? "" : `<div class="segc" role="radiogroup" aria-label="Time shown">${[[12, "24 hours"], [84, "7 days"]].map(([v, t]) => `<button type="button" role="radio" aria-checked="${jlSpan === v}" data-span="${v}">${t}</button>`).join("")}</div>`}`;
+  fbar("jobs-bar", "jobs", `${fq("jobs")}${fchk("jobs", "on", "Running only")}`, mine.length);
+  const all = jobs.map((j, i) => ({ j, i })).filter(({ j }) => inJobs(j) && found("jobs", `${jobTitle(j)} ${jobName(j)}`) && (!f.on || j.loaded))
+    .sort((x, y) => mineJob(x.j) - mineJob(y.j) || jobTitle(x.j).localeCompare(jobTitle(y.j))); // Dev Notch's own first, then yours
   const markup = !jobs.length ? `<p class="msg">No ${esc(PREFIX)}*.plist files yet.</p>`
-    : all.length ? `<table class="t"><thead><tr><th><span class="sr">On</span></th>${th("jobs", "name", "Job")}<th>Schedule</th>${th("jobs", "st", "Status")}${th("jobs", "last", "Last run", "tm")}<th class="tm">Next</th></tr></thead>${grouped("jobs", all, ({ j }) => (BUILTIN.has(j.label) ? "builtin" : "mine"), [["builtin", "Built-in"], ["mine", "Your automations"]], 6, ({ j, i }) => row(j, i))}</table>`
+    : all.length ? `<table class="t"><thead><tr><th class="jn">Job</th><th class="jl">${jobAxis(now, a, b)}</th><th class="jw"><span class="sr">On</span></th></tr></thead><tbody>${all.map(({ j, i }) => jobRow(j, i, now, a, b)).join("")}</tbody></table>`
     : `<p class="msg">No job matches these filters.</p>`;
   if ($("jobs")._h !== markup) { // park embedded screens only when the table really changes, so typing in them keeps focus
     for (const e of document.querySelectorAll("#jobs .emb")) $("emb-park").append(e);
@@ -2336,17 +2555,18 @@ function renderJobs() {
     if (slot) for (const k of slot.dataset.embed.split(" ")) slot.append($(`emb-${k}`));
   }
   jxAnim = false;
-  const mine = jobs.filter(inJobs), on = mine.filter((j) => j.loaded).length;
-  $("n-jobs").textContent = mine.length ? `${on}/${mine.length}` : "";
+  $("jl-key").html = all.length ? `<span><i class="tk"></i>Ran</span><span><i class="tk bad"></i>Failed</span><span><i class="tk m"></i>Late or missed</span><span><i class="tk f"></i>Planned</span>${sleeps.some(([x, y]) => y > a && x < b) ? `<span><i class="slp"></i>Mac asleep</span>` : ""}` : "";
+  $("n-jobs").textContent = mine.length ? `${on.length}/${mine.length}` : "";
   if (view === "merge") renderAmJob();
-
 }
+const mineJob = (j) => +(j.label.startsWith(`${PREFIX}claude-`) || j.label.startsWith(`${PREFIX}script-`));
 async function jobAct(job, what) {
   const t = `gui/${uid}/${q(job.label)}`;
   const cmd = { start: `launchctl bootstrap gui/${uid} ${q(job.path)}`, stop: `launchctl bootout ${t}`, run: `launchctl kickstart ${t}`, kill: `launchctl kill SIGTERM ${t}`, deploy: `DEV_NOTCH_JOB=${q(jobName(job))} ${q(job.script)} --deploy` }[what];
   const r = await sh(cmd);
   if (r.code !== 0) { say(`${what} failed: ${(r.err || r.out).trim().slice(0, 140)}`, true); return false; }
   say(what === "deploy" ? "Deploy requested: Porta updates within a minute" : what === "run" && job.sc && desktop?.pty ? `${jobName(job).replace(/^script-/, "")}: running in the Terminal tab` : `${job.label.slice(PREFIX.length)}: ${{ start: "started", stop: "stopped", run: "running now", kill: "run stopped" }[what]}`);
+  if (what === "start" || what === "stop") await jobSwitched([job], what === "start");
   if (what === "deploy") setTimeout(slow, 8000);
   setTimeout(fast, what === "start" || what === "stop" ? 300 : 1500);
   return true;
@@ -2484,7 +2704,7 @@ function renderSvcs() {
   };
   const list = [...rows.sort((a, b) => !!b.run.length - !!a.run.length), ...other];
   svCur = list.find((x) => svKey(x) === svSel) || list[0] || null; svSel = svCur ? svKey(svCur) : "";
-  $("devs").html = !list.length ? (svAt ? `<p class="msg">Nothing to run in ${esc(PROJ.replace(home, "~"))}: no package.json with a dev script or compose file.</p>` : skel("Service|Status|Port:tm|a"))
+  $("devs").html = !list.length ? (svcAt ? `<p class="msg">Nothing to run in ${esc(PROJ.replace(home, "~"))}: no package.json with a dev script or compose file.</p>` : skel("Service|Status|Port:tm|a"))
     : `<div class="strip"><span><b>${devs.length}</b> running · ${svcs.length} services in ${esc(PROJ.replace(home, "~"))}</span><span class="sp"></span><button class="sm" data-sv="rescan">Rescan</button></div>
     <div class="svsplit"><div><table class="t"><thead><tr><th>Service</th><th><span class="sr">Status</span></th></tr></thead>
     ${grouped("dev", list, (x) => x.d ? "~other" : x.s.repo, [["~other", "Other running servers"]].concat(svcRepos(rows).map((r) => [r, r])), 2, row)}</table></div>${side(svCur)}</div>`;
@@ -2611,7 +2831,10 @@ function tmFit() {
 }
 window.pcPty = (id, b) => { if (id === tmShown && tmX) tmX.write(b64bytes(b)); };
 window.pcPtyNew = () => tmLoadList();
-window.pcPtyEnd = (id, code) => { if (id === tmShown && tmX) tmX.write(`\r\n\x1b[2m[${code ? `exited with ${code}` : "done"}]\x1b[0m\r\n\x1b[?25l`); tmLoadList(); };
+window.pcPtyEnd = (id, code) => {
+  // a scheduled script that ran in the Terminal tab: its run ends here, not in its launchd job
+  desktop.pty.list().then((l) => { const t = l.find((x) => x.id === id); if (t?.from === "job") DB(`--run ${q(`script-${t.title}`)} ${Math.floor(t.at / 1000)} ${+code || 0}`); }).catch(() => {});
+  if (id === tmShown && tmX) tmX.write(`\r\n\x1b[2m[${code ? `exited with ${code}` : "done"}]\x1b[0m\r\n\x1b[?25l`); tmLoadList(); };
 function renderTerm() {
   if (!$("term")) return;
   if (!desktop?.pty) { $("term").html = `<p class="msg">The terminal runs inside the Dev Notch app, not in a browser.</p>`; return; }
@@ -4022,7 +4245,7 @@ $("sp-lib").addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key
 
 /* summary in the pill, tray, events, loops */
 function setSummary() {
-  const on = jobs.filter((j) => j.loaded).length, badJob = jobs.some((j) => j.loaded && j.exit && j.exit !== "0" && !/never/.test(j.exit));
+  const on = jobs.filter((j) => j.loaded).length, badJob = jobs.some((j) => j.loaded && jobBad(j));
   $("pdot").className = `dot ${badJob ? "bad" : on ? "ok" : ""}`;
   $("sum").innerHTML = `${on}/${jobs.length} <span class="m">jobs</span>${devs.length ? ` · ${devs.length} <span class="m">dev</span>` : ""}`;
   renderPill();
@@ -4054,7 +4277,7 @@ function jobEdit(j, el) {
   const d = dEdit(`job:${j.label}`, jobBase(j)), a = el.dataset.act, f = el.dataset.jf;
   if (/^s(n|d|u|t|mode|add|del)$/.test(a || "")) d.sched = schedOf(schedFromUI(d.sched, el.closest("[data-sched]"), a, el), d.sched);
   else if (f === "icon" || f === "notify") d[f] = el.dataset.k;
-  else if (f === "weekly") d.weekly = el.checked;
+  else if (["weekly", "retry", "warn"].includes(f)) d[f] = el.checked;
   else if (f) d[f] = f === "prompt" || f === "cmd" ? el.value.trim() : el.value;
   else return false;
   jobRedraw(); return true;
@@ -4064,6 +4287,7 @@ async function jobSave(j) {
   if (JSON.stringify(d.sched) !== JSON.stringify(base.sched)) await setSchedule(j, d.sched.interval ? { interval: d.sched.interval } : d.sched.times.length ? { times: d.sched.times } : { login: true });
   if (d.icon !== base.icon) await setJobIcon(j, d.icon);
   if (d.notify !== base.notify && CFG) { CFG.notify = { ...(CFG.notify || {}), [noteKey(j)]: d.notify }; await saveConfig(); }
+  if ((d.retry !== base.retry || d.warn !== base.warn) && CFG) { CFG.job_opts = { ...(CFG.job_opts || {}), [jobName(j)]: { retry: d.retry, warn: d.warn } }; await saveConfig(); }
   if (d.weekly !== base.weekly) await setWeekly(j, d.weekly);
   if (j.task && ["repo", "mode", "model", "prompt"].some((k) => d[k] !== base[k])) { await saveTask(j, d); jobPrompt[j.label] = d.prompt; }
   if (j.sc && (d.cmd !== base.cmd || d.repo !== base.repo)) await saveScript(j, d);
@@ -4102,6 +4326,8 @@ function onJobClick(e) {
   if (jf) return jobEdit(j, jf);
   if (a === "smode" || a === "sadd" || a === "sdel") return jobEdit(j, b);
   if (a === "toggle") { const on = !j.loaded; optimistic(`job:${j.label}`, () => { j.loaded = on; }, () => jobAct(j, on ? "start" : "stop"), () => { j.loaded = !on; }, renderJobs); }
+  else if (a === "phour" || a === "pday") busyBtn(b, () => pauseJobs([j], a === "phour" ? "hour" : "day"));
+  else if (a === "resume") busyBtn(b, () => resumeJobs([j]));
   else if (a === "run" || a === "deploy" || a === "kill") busyBtn(b, () => jobAct(j, a));
   else if (a === "runterm") busyBtn(b, () => termOpen({ cmd: j.args.map(q).join(" "), cwd: home, title: `Run now · ${jobName(j)}`, from: "jobs" }));
   else if (a === "review") busyBtn(b, () => reviewNow(b));
@@ -4181,7 +4407,7 @@ function revalidate() {
 const REFRESH_GAP = 30000;
 $("refresh").onclick = () => {
   const b = $("refresh"); if (!desktop?.fs || b.disabled) return;
-  libAt = svcAt = tdAt = snAt = seAt = vcAt = amAt = prAt = relAt = clAt = cfAt = skAt = usAt = fullAt = slowAt = 0;
+  libAt = svcAt = tdAt = snAt = seAt = vcAt = amAt = prAt = relAt = clAt = cfAt = skAt = usAt = calAt = calGAt = fullAt = slowAt = 0;
   b.disabled = true; b.title = "Refreshed: you can refresh again in 30 seconds";
   setTimeout(() => { b.disabled = false; b.title = "Refresh"; }, REFRESH_GAP);
   Promise.all([fast(), slow()]).catch(console.error);
@@ -4338,11 +4564,11 @@ const tok = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.r
 /* Usage (Enes's pick A, Dec 2026): every Claude call Dev Notch makes, from notchdb.py (SQLite, dev-notch.db).
    Sessions you start yourself are in Claude > Usage. Cost is Claude's own total_cost_usd. */
 const US_SRC = { "card-task": ["Card tasks", "#d77757"], "release-review": ["Release reviews", "#3fb950"], assistant: ["Slack assistant", "#e5b84b"], "sentry-fix": ["Sentry fixes", "#6fa8dc"], "card-fix": ["Fix rounds", "#8d7fe0"],
-  "card-review": ["PR review fixes", "#7fbf7f"], "card-flow": ["Card one-shots", "#c9a27e"], "sentry-rank": ["Sentry ranking", "#9b8fd6"], "cleanup-review": ["Cleanup review", "#8a8780"], "skills-review": ["Skills review", "#6b6a65"] };
+  "card-review": ["PR review fixes", "#7fbf7f"], "card-flow": ["Card one-shots", "#c9a27e"], "sentry-rank": ["Sentry ranking", "#9b8fd6"], "cleanup-review": ["Cleanup review", "#8a8780"], "skills-review": ["Skills review", "#6b6a65"], scheduled: ["Scheduled prompts", "#5fb3b3"] };
 const usName = (k) => (k === "assistant" && CFG.slack?.nick) || US_SRC[k]?.[0] || k, usCol = (k) => US_SRC[k]?.[1] || "#555";
 const usd = (n) => `$${(+n || 0) < 100 ? (+n || 0).toFixed(2) : Math.round(+n)}`;
 const usTok = (x) => (x.input || 0) + (x.output || 0) + (x.cache_read || 0) + (x.cache_write || 0);
-const US_ONESHOT = new Set(["card-flow", "sentry-rank", "cleanup-review", "skills-review"]); // run with --no-session-persistence: nothing to open
+const US_ONESHOT = new Set(["card-flow", "sentry-rank", "cleanup-review", "skills-review", "scheduled"]); // run with --no-session-persistence: nothing to open
 async function loadUsage() {
   if (!desktop?.fs) return;
   usAt = Date.now();
@@ -5697,8 +5923,9 @@ async function seFix(g, runner, again) {
   }
   await loadCards(); await loadSeo();
 }
-// Calendar (Enes's pick A + macOS Calendar, Dec 2026, design/calendar-options.html): Google Calendar's Schedule view as a house table,
-// read from macOS Calendar by the app (desktop.calendar, EventKit; Google through Internet Accounts), read-only and free. The bar item is
+// Calendar (Enes's pick A, Dec 2026, design/calendar-options.html): Google Calendar's Schedule view as a house table, read-only and free:
+// from Google's API once signed in (CFG.calendar.email, google-calendar.py; for Macs whose organization blocks Internet Accounts), else
+// from macOS Calendar by the app (desktop.calendar, EventKit). The bar item is
 // the minutes to the next meeting; 2 minutes before one a `calendar` notification (a macOS banner) opens its sheet. Claude's daily brief
 // (calendar-brief.py, the calendar-brief job or Brief me now) sits above the table, its prep line in each meeting's sheet.
 let calData = null, calAt = 0, calOpen = "", calRange = "today", calBrief = null;
@@ -5714,11 +5941,18 @@ const calMe = (e) => (e.people || []).find((p) => p.me);
 const calMeeting = (e) => !e.allDay && !e.canceled && calMe(e)?.status !== 3 && ((e.people || []).length > 0 || !!calJoin(e)); // not focus blocks or declined ones
 const calToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 function calNext() { const now = Date.now() / 1000; return (calData?.events || []).filter((e) => calMeeting(e) && e.end > now && e.start - now < 43200).sort((a, b) => a.start - b.start)[0]; }
-async function loadCal() {
-  if (!desktop?.calendar) { calData = { unsupported: true }; return view === "cal" && renderCal(); }
+const GC = () => `${BIN}/google-calendar.py`;
+let calGAt = 0; // Google's last good answer: the 60 s loop asks again after 5 minutes, opening the tab or Refresh at once
+async function loadCal(fresh) {
+  const g = CFG.calendar?.email;
+  if (!g && !desktop?.calendar) { calData = { unsupported: true }; return view === "cal" && renderCal(); }
   calAt = Date.now();
-  const [r, b] = await Promise.all([desktop.calendar(7), desktop.fs.readFile(TD_FILE("calendar-brief.json"), "utf8").then(JSON.parse).catch(() => null), dbCards().catch(() => {})]);
-  calData = r || {}; calBrief = b?.date === calToday() ? b : null;
+  const read = !g ? desktop.calendar(7) : !fresh && calData?.events && Date.now() - calGAt < 290000 ? calData : sh(`${q(GC())} --events 7`, 60000).then(snJson);
+  const [r, b] = await Promise.all([read, desktop.fs.readFile(TD_FILE("calendar-brief.json"), "utf8").then(JSON.parse).catch(() => null), dbCards().catch(() => {})]);
+  if (CFG.calendar?.email !== g) return; // signed in or out meanwhile: that load draws
+  if (g && r.events && r !== calData) calGAt = Date.now();
+  calData = r?.error && r.error !== "signed-out" && calData?.events ? { ...calData, stale: r.error } : r || {}; // offline: keep the last list
+  calBrief = b?.date === calToday() ? b : null;
   const now = Date.now() / 1000, sent = new Set(JSON.parse(store.get("pc-cal-rem") || "[]"));
   for (const e of calData.events || []) if (calMeeting(e) && e.start > now && e.start - now <= CAL_REMIND && !sent.has(e.id)) {
     sent.add(e.id);
@@ -5734,7 +5968,11 @@ RERENDER.cal = () => renderCal();
 function renderCal() {
   const d = calData; if (!d) return;
   if (d.unsupported || d.denied) {
-    $("cal-strip").html = `<span>${d.unsupported ? "The Calendar tab needs the Dev Notch app: it reads macOS Calendar." : "Dev Notch can't read your calendar. Allow it in System Settings &gt; Privacy &amp; Security &gt; Calendars, with Full Access."}</span>${d.denied ? `<span class="sp"></span><button class="sm go" data-cal="privacy">Open Privacy settings</button>` : ""}`;
+    $("cal-strip").html = `<span>${d.unsupported ? "The Calendar tab needs the Dev Notch app: it reads macOS Calendar." : "Dev Notch can't read your calendar. Allow it in System Settings &gt; Privacy &amp; Security &gt; Calendars, with Full Access."}</span>${d.denied ? `<span class="sp"></span><button class="sm" data-cal="settings">Sign in with Google…</button><button class="sm go" data-cal="privacy">Open Privacy settings</button>` : ""}`;
+    $("cal-brief").html = ""; $("cal-list").html = ""; return;
+  }
+  if (d.error) {
+    $("cal-strip").html = `<span>${d.error === "signed-out" ? "Google signed Dev Notch out of your calendar." : `Couldn't read Google Calendar: ${esc(d.error)}`}</span><span class="sp"></span><button class="sm go" data-cal="settings">Open Settings</button>`;
     $("cal-brief").html = ""; $("cal-list").html = ""; return;
   }
   const now = Date.now() / 1000, t0 = new Date().setHours(0, 0, 0, 0) / 1000, day = 86400;
@@ -5744,7 +5982,7 @@ function renderCal() {
   const mins = left.reduce((s, e) => s + (e.end - Math.max(e.start, now)), 0) / 60;
   $("cal-strip").html = `<div class="cltabs" role="tablist" aria-label="Range">${CAL_RANGES.map(([k, t]) => `<button class="chip" role="tab" data-cal="range" data-r="${k}" aria-selected="${calRange === k}">${t}</button>`).join("")}</div>
     <span>${next ? `Next: <b>${esc(next.title)}</b> ${next.start <= now ? "now" : `in <b>${calIn(next.start - now)}</b>`}` : "No more meetings today"}${left.length ? ` · ${left.length} left today, ${Math.floor(mins / 60)}h ${Math.round(mins % 60)}m` : ""}</span>
-    <span class="sp"></span><button class="sm" data-cal="gcal" data-t="${a}">Open Google Calendar</button>`;
+    ${d.stale ? `<span class="meta" title="${esc(d.stale)}">Couldn't refresh</span>` : ""}<span class="sp"></span><button class="sm" data-cal="gcal" data-t="${a}">Open Google Calendar</button>`;
   const job = jobs.find((j) => j.label === `${PREFIX}calendar-brief`), br = calBrief;
   $("cal-brief").html = calRange === "tomorrow" ? "" : br ? `<div class="cbrief"><div class="cbh"><b>Your day</b><span class="meta">by Claude at ${calT(br.at)}${br.cost ? ` · $${br.cost.toFixed(2)}` : ""}${br.stale ? " · from an old copy of your calendar" : ""}</span><span class="sp"></span><button class="sm" data-cal="brief" title="One Claude call (Sonnet, no tools), a few cents">Brief me again</button></div>
       <p>${esc(br.summary || "")}</p>${(br.focus || []).length ? `<ul>${br.focus.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}${(br.free || []).length ? `<span class="meta">Free for deep work: ${esc(br.free.join(", "))}</span>` : ""}</div>`
@@ -5753,7 +5991,7 @@ function renderCal() {
   const order = calRange === "week" ? [...new Set(evs.map((e) => new Date(Math.max(e.start, a) * 1000).toDateString()))].map((k) => [k, calDay(new Date(k) / 1000)]) : [["all", "All day"], ["am", "Morning"], ["pm", "Afternoon"], ["eve", "Evening"]];
   const prep = (e) => (br?.meetings || []).find((m) => m.id === e.id)?.prep;
   const task = (e) => { const m = `${e.title} ${e.notes}`.match(/#([A-Za-z0-9]{8})\b/); return m && cardsDb[m[1]] ? m[1] : ""; };
-  $("cal-list").html = !evs.length ? `<p class="msg">${calRange === "today" ? "Nothing on your calendar today." : "Nothing on your calendar."} Calendars come from macOS Calendar: add Google in System Settings &gt; Internet Accounts.</p>`
+  $("cal-list").html = !evs.length ? `<p class="msg">${calRange === "today" ? "Nothing on your calendar today." : "Nothing on your calendar."}${CFG.calendar?.email ? "" : ` Calendars come from macOS Calendar. <a href="#" data-cal="settings">Sign in with Google</a> to read yours from Google instead.`}</p>`
     : `<table class="t"><thead><tr><th>Event</th><th>Calendar</th><th>Status</th><th class="tm">When</th><th><span class="sr">Join</span></th></tr></thead>${grouped("cal", evs, part, order, 5, (e) => {
       const j = calJoin(e), open = calOpen === e.id, past = e.end <= now, me = calMe(e), ppl = e.people || [], tk = task(e);
       const sub = [calKind(j), ppl.length ? `${ppl.length} people` : "", e.mine && ppl.length ? "you organise" : ""].filter(Boolean).join(" · ") || e.loc || "";
@@ -5787,8 +6025,36 @@ $("cal").addEventListener("click", (e) => {
   else if (k === "task") { showView("cards"); cfOpen = t.dataset.short; renderCards(); }
   else if (k === "gcal") { const d = new Date(+t.dataset.t * 1000); sh(`open ${q(`https://calendar.google.com/calendar/r/day/${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`)}`); }
   else if (k === "privacy") sh("open 'x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars'");
+  else if (k === "settings") { showView("settings"); showSetTab("cal"); }
   else if (k === "brief") busyBtn(t, calBriefRun);
 });
+// Settings > Calendar: Google sign-in (google-calendar.py --login). The page keeps the client ID and, once signed in, the email in config.json
+let gcSigning = false;
+async function loadCalSettings() {
+  const c = CFG.calendar || {};
+  if (document.activeElement !== $("gc-cid")) $("gc-cid").value = c.client_id || "";
+  $("gc-sec").placeholder = (await sh("security find-generic-password -s dev-notch-google -a client_secret >/dev/null 2>&1 && echo y")).out.trim() === "y" ? "Saved in Keychain" : "Client secret";
+  $("gc-out").hidden = !c.email; $("gc-in").textContent = c.email ? "Sign in again" : "Sign in with Google";
+  if (!gcSigning) $("gc-who").textContent = c.email ? `Signed in as ${c.email}. The token is in Keychain.` : "Not signed in.";
+}
+async function gcSet(v) { // the signed-in account decides where the tab reads from, so the old list goes
+  CFG.calendar = { ...(CFG.calendar || {}), ...v };
+  await saveConfig(); calData = null; calGAt = 0;
+  await loadCalSettings(); loadCal(true);
+}
+$("gc-console").onclick = () => sh("open https://console.cloud.google.com/auth/clients");
+$("gc-in").onclick = () => busyBtn($("gc-in"), async () => {
+  const client_id = $("gc-cid").value.trim(), sec = $("gc-sec").value.trim();
+  if (!/^[\w-]+\.apps\.googleusercontent\.com$/.test(client_id)) return say("The Client ID ends in .apps.googleusercontent.com", true);
+  if (sec) { const r = snJson(await sh(`printf %s ${q(sec)} | ${q(GC())} --secret`)); if (r.error) return say(r.error, true); $("gc-sec").value = ""; }
+  CFG.calendar = { ...(CFG.calendar || {}), client_id }; await saveConfig();
+  gcSigning = true; $("gc-who").textContent = "Approve Dev Notch in the browser. Waiting…";
+  const r = snJson(await sh(`${q(GC())} --login`, 330000));
+  gcSigning = false;
+  say(r.ok ? `Signed in to Google as ${r.email}` : `Sign-in failed: ${r.error}`, !r.ok);
+  if (r.ok) await gcSet({ email: r.email }); else await loadCalSettings();
+});
+$("gc-out").onclick = () => busyBtn($("gc-out"), async () => { await sh(`${q(GC())} --logout`, 40000); await gcSet({ email: undefined }); say("Signed out of Google"); });
 // Settings > OpenSEO: the house form (fsec/frow) with its edits in a draft behind the save bar (Dec 2026); the API key goes to Keychain at once
 let seSet = null; // {has, repos, projects}
 const SE_SET = "seo-set"; // its draft's key
@@ -5922,7 +6188,7 @@ function renderAccount() {
     : `<div class="acprof">${acAv(null, "l")}<div><b>Not signed in</b><small>${esc(acct.gh?.error || "")}</small><span class="acbtns"><button class="sm go" data-acct="login">Sign in with GitHub…</button><button class="sm" data-acct="check">Check again</button></span></div></div>`;
   $("acct-body").html = prof + (g ? `<div class="fsec"><h4>Team</h4><div class="fgrp"><div class="frow"><div class="fl"><b>GitHub organisations</b><small>Your team in Dev Notch. Orgs that need SSO show once you authorise them.</small></div><span>${g.orgs.length ? g.orgs.map((o) => `<span class="acchip"><img class="acav xs" src="https://github.com/${esc(o)}.png?size=36" alt="">${esc(o)}</span>`).join("") : `<span class="acst">None</span>`}</span></div></div></div>` : "")
     + `<div class="fsec"><h4>Signed in to</h4><div class="fgrp">${row("G", "#238636", "GitHub", !!g, g ? "@" + g.login : "", "")}${row("T", "#0c66e4", "Trello", !acct.tr.error, acct.tr.name || "", open("trello", !acct.tr.error))}`
-    + `${tabOn("todo") ? row("#", "#4a154b", "Slack", acct.sl, "Signed in", open("slack", acct.sl)) : ""}${tabOn("sentry") ? row("S", "#6c5fc7", "Sentry", acct.sn, "Signed in", open("sentry", acct.sn)) : ""}${tabOn("seo") ? row("O", "#2f6ee5", "OpenSEO", acct.se, "API key saved", open("seo", acct.se)) : ""}</div></div>`
+    + `${tabOn("todo") ? row("#", "#4a154b", "Slack", acct.sl, "Signed in", open("slack", acct.sl)) : ""}${tabOn("sentry") ? row("S", "#6c5fc7", "Sentry", acct.sn, "Signed in", open("sentry", acct.sn)) : ""}${tabOn("seo") ? row("O", "#2f6ee5", "OpenSEO", acct.se, "API key saved", open("seo", acct.se)) : ""}${tabOn("cal") && CFG.calendar?.client_id ? row("C", "#1a73e8", "Google Calendar", !!CFG.calendar.email, CFG.calendar.email, open("cal", !!CFG.calendar.email)) : ""}</div></div>`
     + `<div class="fsec"><h4>Your data</h4><div class="fgrp"><div class="frow"><div class="fl"><b>On this Mac only</b><small>Logs, Claude usage, notifications, cards and the queue, assistant memory, and every sign-in (Keychain)</small></div></div>`
     + `<div class="frow"><div class="fl"><b>Shared with your team</b><small>Only through Trello and GitHub: card members, the 🤖 working label, PR assignees. Dev Notch has no server.</small></div></div></div></div>`;
 }
@@ -6070,7 +6336,7 @@ async function loadSettings() {
   $("set-login").disabled = r.code !== 0;
   for (const c of document.querySelectorAll("#settings [data-mode]")) { c.setAttribute("aria-pressed", c.dataset.mode === mode); c.setAttribute("aria-checked", c.dataset.mode === mode); }
   if (document.activeElement !== $("set-proj")) $("set-proj").value = (CFG.projects || "").replace(home, "~"); // don't overwrite what is being typed
-  loadTrello(); loadSentrySettings(); loadSeoSettings(); loadSlackSettings(); renderSlotsSet();
+  loadTrello(); loadSentrySettings(); loadSeoSettings(); loadSlackSettings(); loadCalSettings(); renderSlotsSet();
 }
 // Settings > Claude: card-flow's queue.slots (slots(): 1 per 8 GB of memory unless set). A card task or Sentry fix takes 2 slots, a fix round or review 1.
 let memGB = 0;
@@ -6211,7 +6477,7 @@ async function boot() {
     try {
       if (perms["full-access"] === "denied") await desktop.permissions.manage();
       const now = await desktop.permissions.request(["full-access", "menu-bar"]);
-      if (now["full-access"] === "granted") { $("jobs").innerHTML = skel("c|Job|Schedule|Status|Last run:tm|Next:tm"); start(); }
+      if (now["full-access"] === "granted") { $("jobs").innerHTML = skel("Job|Timeline|a"); start(); }
     } catch (e) { say(e.message, true); }
   });
 }

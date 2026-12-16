@@ -1,0 +1,288 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Jobs: redesign options</title><style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#1a1a1a;color:#f5f5f7;font:13px -apple-system,"SF Pro Text",sans-serif;padding:28px;display:flex;flex-direction:column;align-items:center;gap:44px}
+header.top,section.opt,section.wide{width:1000px}
+header.top h1{font-size:20px;margin:0 0 6px}header.top p{color:#aaa;margin:6px 0;line-height:1.55;max-width:860px}header.top b,.note b{color:#fff}
+section.opt{display:grid;grid-template-columns:680px 1fr;gap:12px 24px;align-items:start}
+h2{grid-column:1/-1;margin:0;font-size:16px}h2 small{color:#aaa;font-weight:400;margin-left:8px}
+.note{color:#aaa;line-height:1.55;font-size:12.5px}.note ul{padding-left:18px;margin:6px 0}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+/* frame, shared by every option; each option sets the variables */
+.frame{position:relative;width:680px;height:560px;border-radius:0 0 26px 26px;background:var(--bg);color:var(--ink);overflow:hidden;display:grid;grid-template-columns:50px 1fr;box-shadow:0 0 0 1px #ffffff1a}
+.rail{padding:12px 8px;display:flex;flex-direction:column;gap:8px;align-items:center;border-right:1px solid var(--line)}
+.rail i{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;color:var(--mute)}.rail i svg{width:18px;height:18px}.rail i.sel{background:var(--card2);color:var(--acc)}
+.main{padding:14px 16px 16px;min-width:0;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.row{display:flex;align-items:center;gap:8px}.sp{flex:1}
+.b{min-height:28px;padding:0 11px;border-radius:8px;background:var(--card2);font-weight:500;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:background .18s,transform .18s}.b:hover{background:color-mix(in oklab,var(--card2),var(--ink) 12%)}.b:active{transform:scale(.96)}
+.b.go{background:var(--acc);color:var(--on-acc)}.b.go:hover{background:color-mix(in oklab,var(--acc),#fff 18%)}
+.b svg.i{width:13px;height:13px}
+.seg{display:inline-flex;background:var(--card);border-radius:8px;padding:2px}.seg button{padding:4px 10px;border-radius:6px;color:var(--mute);transition:background .18s,color .18s}.seg button[aria-pressed=true]{background:var(--card2);color:var(--ink)}
+.sw{width:30px;height:18px;border-radius:9px;background:var(--card2);position:relative;transition:background .25s;flex:none}.sw::after{content:"";position:absolute;width:14px;height:14px;border-radius:50%;background:#fff;top:2px;left:2px;transition:transform .3s cubic-bezier(.3,1.5,.5,1)}.sw[aria-checked=true]{background:var(--sw)}.sw[aria-checked=true]::after{transform:translateX(12px)}
+small{color:var(--mute);font-size:11.5px}
+.num{font-variant-numeric:tabular-nums}
+.bad{color:var(--bad)}.run{color:var(--acc)}
+/* tooltip */
+#tip{position:fixed;z-index:9;pointer-events:none;background:#2c2c2e;box-shadow:0 0 0 1px #fff2,0 8px 24px #000a;border-radius:8px;padding:6px 9px;font-size:12px;opacity:0;transition:opacity .15s;max-width:240px}#tip small{display:block;color:#aaa}
+
+/* A: timeline, Apple Clock */
+#A{--bg:#000;--ink:#f5f5f7;--mute:#98989f;--line:#1f1f21;--card:#131315;--card2:#2a2a2d;--acc:#ff9f0a;--on-acc:#201200;--bad:#ff5147;--sw:#30d158}
+.hero{display:flex;align-items:flex-end;gap:12px}
+.hero .cd{font:300 42px/1 ui-rounded,"SF Pro Rounded",-apple-system,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.hero .who{padding-bottom:3px;line-height:1.35}.hero .who small{display:block}
+.tl{position:relative;background:var(--card);border-radius:14px;padding:0 12px 6px;flex:none;--nm:164px;--rt:34px}
+.ax{position:relative;height:26px;margin:0 calc(var(--rt) + 10px) 0 calc(var(--nm) + 10px);color:var(--mute);font-size:10.5px}.ax span{position:absolute;top:8px;transform:translateX(-50%);white-space:nowrap}
+.ax .nowl{color:var(--on-acc);background:var(--acc);border-radius:8px;padding:1px 6px;top:6px;font-weight:600;z-index:2}
+.ln{display:grid;grid-template-columns:var(--nm) 1fr var(--rt);gap:10px;align-items:center;height:46px;border-top:1px solid var(--line);cursor:pointer}
+.ln .nm{display:flex;gap:9px;align-items:center;min-width:0}.ln .nm div{min-width:0}.ln .nm b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ln .nm small{white-space:nowrap;display:block;overflow:hidden;text-overflow:ellipsis}
+.ln .nm svg{color:var(--mute);transition:color .18s}.ln:hover .nm svg{color:var(--ink)}
+.tr{position:relative;height:100%}
+.tr::before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:#ffffff12}
+.tk{position:absolute;top:50%;width:5px;height:18px;border-radius:3px;background:#d1d1d6;transform:translate(-50%,-50%);animation:tk .45s cubic-bezier(.3,1.6,.5,1) backwards;transition:height .18s}
+.tk::after{content:"";position:absolute;inset:-8px -6px}.tk:hover{height:26px}
+.tk.f{background:none;box-shadow:inset 0 0 0 1.5px #77777d}.tk.x{background:var(--bad);height:24px}.tk.m{background:none;box-shadow:none;border:1.5px dashed #77777d}
+.tk.live{background:var(--acc);animation:live 1s ease-in-out infinite alternate;width:8px}
+.tk.new{animation:drop .6s cubic-bezier(.3,1.6,.5,1)}
+.late{position:absolute;top:50%;height:0;border-top:1.5px dotted #77777d}
+.bd{position:absolute;top:50%;height:6px;margin-top:-3px;border-radius:3px;background:#5c5c62;transform-origin:0 50%;animation:bd .7s cubic-bezier(.2,.8,.3,1) backwards}.bd.f{background:repeating-linear-gradient(90deg,#55555b 0 3px,transparent 3px 8px)}
+.slp{position:absolute;top:26px;bottom:6px;background:repeating-linear-gradient(135deg,#ffffff0b 0 4px,transparent 4px 9px);border-radius:4px;pointer-events:none}.slp span{position:absolute;bottom:4px;left:6px;font-size:10px;color:#8a8a90;display:flex;gap:4px;align-items:center}
+.nowbar{position:absolute;top:22px;bottom:6px;width:2px;margin-left:-1px;background:var(--acc);border-radius:1px;pointer-events:none;animation:nb 2.4s ease-in-out infinite}
+.ov{position:absolute;left:calc(12px + var(--nm) + 10px);right:calc(12px + var(--rt) + 10px);top:0;bottom:0;pointer-events:none}
+.ln.off .nm,.ln.off .tr{opacity:.42}.ln .nm,.ln .tr{transition:opacity .25s}
+.key{display:flex;gap:14px;color:var(--mute);font-size:11px;align-items:center}.key span{display:flex;gap:5px;align-items:center}.key .tk,.key .late{position:static;transform:none;height:11px;animation:none;display:inline-block}
+@keyframes tk{from{transform:translate(-50%,-50%) scaleY(0)}}
+@keyframes bd{from{transform:scaleX(0)}}
+@keyframes drop{0%{transform:translate(-50%,-190%);opacity:0}}
+@keyframes live{from{height:14px}to{height:28px}}
+@keyframes nb{50%{opacity:.55}}
+
+/* sheet, shared by A, B and D */
+.shade{position:absolute;inset:0;background:#000a;display:grid;place-items:center;animation:fd .18s;z-index:5}.shade[hidden]{display:none}
+.sheet{width:560px;max-height:500px;background:color-mix(in oklab,var(--bg),#fff 9%);border-radius:14px;box-shadow:0 0 0 1px #fff2,0 20px 60px #000;padding:14px 16px;display:flex;flex-direction:column;gap:12px;animation:up .26s cubic-bezier(.2,.9,.3,1);overflow:auto}
+@keyframes fd{from{opacity:0}}@keyframes up{from{opacity:0;transform:translateY(14px) scale(.98)}}
+.sheet h3{margin:0;font-size:15px}
+.hist{display:flex;gap:3px;align-items:flex-end;height:54px}.hist i{flex:1;min-width:0;border-radius:2px;background:#9a9aa1;animation:gr .5s cubic-bezier(.2,.9,.3,1) backwards;transform-origin:50% 100%}.hist i.x{background:var(--bad)}.hist i.new{background:var(--acc)}
+@keyframes gr{from{transform:scaleY(0)}}
+.runs{display:grid;grid-template-columns:auto auto auto 1fr;gap:6px 14px;font-size:12px}.runs span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.runs .m{color:var(--mute)}
+.set{background:#ffffff0c;border-radius:10px}.set>div{display:flex;align-items:center;gap:10px;padding:8px 12px;min-height:38px}.set>div+div{border-top:1px solid #ffffff12}.set .sp small{display:block}
+.st::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:6px}
+
+/* B: tiles, Apple Shortcuts */
+#B{--bg:#1c1c1e;--ink:#fff;--mute:#a1a1a8;--line:#2b2b2e;--card:#2a2a2d;--card2:#3a3a3e;--acc:#0a84ff;--on-acc:#fff;--bad:#ff6b5e;--sw:#30d158}
+.gh{font-weight:600;margin-bottom:8px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.tile{position:relative;height:132px;border-radius:18px;padding:12px;display:flex;flex-direction:column;background:var(--c);cursor:pointer;transition:transform .25s cubic-bezier(.3,1.5,.5,1),filter .3s,background .3s;animation:pop .4s cubic-bezier(.3,1.4,.5,1) backwards;color:#fff}
+.tile:hover{transform:translateY(-3px)}.tile:active{transform:scale(.97)}.tile.off{background:#333337;color:#b5b5bb}
+.tile b{font-weight:600;line-height:1.2}.tile small{color:#ffffffd9;margin-top:3px}.tile.off small{color:#a1a1a8}
+.tile.add{background:none;border:1.5px dashed #5a5a60;color:var(--mute);align-items:center;justify-content:center;gap:6px}
+.ring{position:relative;width:40px;height:40px;display:grid;place-items:center;margin-bottom:auto}.ring>svg:first-child{position:absolute;inset:0;transform:rotate(-90deg)}.ring circle{fill:none;stroke-width:3;stroke:#ffffff40}.ring circle+circle{stroke:#fff;stroke-linecap:round;stroke-dasharray:var(--p) 113;transition:stroke-dasharray .6s}
+.tile.running .ring>svg:first-child{animation:sp 1s linear infinite}.tile.running .ring circle+circle{stroke-dasharray:30 113}
+.tile .pl{position:absolute;top:12px;right:12px;width:28px;height:28px;border-radius:50%;background:#0003;display:grid;place-items:center}.tile .pl:hover{background:#0006}.tile .pl svg{width:12px;height:12px}
+.tile .bdg{position:absolute;top:-5px;right:-5px;background:#ff3b30;border-radius:10px;min-width:20px;height:20px;display:grid;place-items:center;font-size:11px;font-weight:700;box-shadow:0 0 0 3px var(--bg)}
+@keyframes pop{from{opacity:0;transform:scale(.85)}}@keyframes sp{to{transform:rotate(270deg)}}
+
+/* C: list and pane, status page bars */
+#C{--bg:#101418;--ink:#e8edf2;--mute:#93a0ad;--line:#232b33;--card:#171d23;--card2:#26303a;--acc:#4aa8ff;--on-acc:#04182b;--bad:#ff6b6b;--ok:#3ecf8e;--sw:#3ecf8e}
+.split{display:grid;grid-template-columns:236px 1fr;gap:10px;flex:1;min-height:0}.pn{background:var(--card);border-radius:10px;border:1px solid var(--line);overflow:hidden;min-width:0}
+.li{display:grid;grid-template-columns:1fr auto;gap:3px 8px;padding:8px 11px;border-top:1px solid var(--line);cursor:pointer;transition:background .18s;width:100%;text-align:left}.li:first-child{border:0}.li:hover{background:#ffffff08}.li[aria-selected=true]{background:#4aa8ff1f;box-shadow:inset 3px 0 var(--acc)}
+.li b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.li.off{opacity:.5}
+.mb{display:flex;gap:2px;grid-column:1/-1;height:13px}.mb i{flex:1;border-radius:1.5px;background:var(--ok)}.mb i.x{background:var(--bad)}.mb i.n{background:#33404b}.mb i.r{background:var(--acc);animation:live2 .7s infinite alternate}.mb i.new{animation:slide .5s cubic-bezier(.3,1.4,.5,1)}
+@keyframes live2{to{opacity:.35}}@keyframes slide{from{transform:translateX(10px) scaleY(0)}}
+.side{display:flex;flex-direction:column;padding:12px 14px;gap:12px}.side h3{margin:0;font-size:15px}
+.facts{display:grid;grid-template-columns:repeat(4,auto);gap:2px 14px;justify-content:space-between}.facts b{font-weight:500;white-space:nowrap}
+#C .hist i:not(.x):not(.new){background:var(--ok)}
+.log{flex:1;min-height:0;overflow:hidden;background:#0a0d10;border-radius:8px;padding:9px 11px;font:11.5px/1.6 ui-monospace,"SF Mono",Menlo,monospace;color:#c5ced6;margin:0;white-space:pre-wrap}.log .d{color:#7b8894}
+
+/* D: departures board */
+#D{--bg:#0e0e0f;--ink:#f4efe1;--mute:#9d988b;--line:#222;--card:#161617;--card2:#2b2b2c;--acc:#ffd23f;--on-acc:#231a00;--bad:#ff6a4d;--sw:#ffd23f}
+.bh{display:grid;grid-template-columns:84px 244px 98px 1fr 30px;gap:12px;color:var(--mute);font-size:11px;padding:0 10px}
+.bdw{background:#060606;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:7px}
+.br{display:grid;grid-template-columns:84px 244px 98px 1fr 30px;gap:12px;align-items:center;cursor:pointer;height:31px}.br.off{opacity:.45}
+.fl{display:flex;gap:1.5px}.fl i{width:13.6px;height:25px;border-radius:3px;background:linear-gradient(#262627 49%,#000 49% 52%,#1e1e1f 52%);display:grid;place-items:center;font:600 14px/1 "SF Compact Rounded",ui-rounded,-apple-system,sans-serif;font-style:normal;color:var(--ink);transform-origin:50% 50%}
+.fl.y i{color:var(--acc)}.fl.r i{color:var(--bad)}.fl i.fp{animation:fp .16s linear}
+@keyframes fp{0%{transform:scaleY(1)}50%{transform:scaleY(.08);filter:brightness(1.8)}100%{transform:scaleY(1)}}
+
+/* icons */
+.icg{display:grid;grid-template-columns:200px repeat(4,90px) 1fr;gap:10px 16px;align-items:center;background:#000;border-radius:18px;padding:18px 22px;margin-top:12px}
+.icg .h{color:#98989f;font-size:12px;text-align:center}.icg .d{color:#aaa;line-height:1.45;font-size:12.5px}.icg .t{font-weight:600}
+.cell{display:flex;gap:10px;align-items:center;justify-content:center}.cell .bg{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:#2a2a2d}
+.jic{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:#ff9f0a;overflow:visible}.jic.failed{color:#ff5147}.jic.paused{color:#8e8e93}
+.bg .jic{width:20px;height:20px}.cell>.jic{width:36px;height:36px}.jic *{transform-box:view-box}
+.dial .trk{opacity:.28}.dial .arc{stroke-dasharray:38 60;transform:rotate(-90deg);transform-origin:12px 12px;animation:drain 12s linear infinite}
+.dial .hd{transform-origin:12px 12px;transform:rotate(228deg)}.dial.running .hd{animation:rot .9s linear infinite}.dial.running .arc{stroke-dasharray:14 60;animation:rot2 .9s linear infinite}
+.dial.failed .arc,.dial.paused .arc{animation:none;stroke-dasharray:60 60}.dial.failed{animation:shk .5s 1s 3}.dial .pz,.dial .ex{display:none}.dial.paused .pz,.dial.failed .ex{display:block}.dial:is(.paused,.failed) .hd{display:none}
+@keyframes drain{from{stroke-dasharray:56 60}to{stroke-dasharray:0 60}}@keyframes rot{to{transform:rotate(588deg)}}@keyframes rot2{to{transform:rotate(270deg)}}@keyframes shk{20%{transform:translateX(-2px)}50%{transform:translateX(2px)}80%{transform:translateX(-1px)}}
+.beat .w{stroke-dasharray:50;animation:none}.beat.running .w{animation:bt 1.1s linear infinite}.beat .fl0{display:none}.beat.paused .w{display:none}.beat.paused .fl0{display:block}.beat.failed .w{animation:bt 2.6s steps(6) infinite}
+@keyframes bt{from{stroke-dashoffset:50}to{stroke-dashoffset:-50}}
+.lanes .nw{stroke-width:1.6}.lanes .s{animation:none}.lanes.running .s{animation:ls 1.4s ease-in-out infinite alternate}.lanes.running .s:nth-child(2){animation-delay:-.5s}.lanes.running .s:nth-child(3){animation-delay:-1s}.lanes.paused .nw{opacity:.3}.lanes.failed .s:nth-child(2){stroke-dasharray:2 3}
+@keyframes ls{from{transform:translateX(3px)}to{transform:translateX(-3px)}}
+.flap .tp{transform-origin:12px 12px}.flap.running .tp{animation:ft .6s ease-in infinite}.flap.failed{animation:shk .5s 1s 3}@keyframes ft{0%{transform:scaleY(1)}100%{transform:scaleY(-1);opacity:.4}}
+.flap text{font:700 10px ui-rounded,-apple-system,sans-serif;fill:currentColor;stroke:none;text-anchor:middle}
+table.caps{border-collapse:collapse;width:100%;margin-top:12px;line-height:1.45}table.caps th{text-align:left;color:#98989f;font-weight:500;padding:6px 12px 6px 0;border-bottom:1px solid #333}table.caps td{padding:8px 12px 8px 0;border-bottom:1px solid #2a2a2a;vertical-align:top;color:#bbb}table.caps td:first-child{color:#fff;font-weight:500;width:210px}table.caps td:last-child{width:230px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<header class="top">
+<h1>Jobs tab: pick a direction</h1>
+<p><b>Enes picked A with the Dial icon (Dec 2026).</b> The three optional capabilities were not built.</p>
+<p><b>What's wrong today:</b> a table of six columns where Schedule, Last run, Next and Status are four separate words about one thing: time. It can't answer "what ran while I was away", "is this slower than usual" or "what runs next". launchd keeps no history, so only the last run is known.</p>
+<p><b>Every option shares:</b> the same jobs and ground rules (built-in jobs can be switched off, never removed; removing takes two presses), switches that react at once, and a new <b>run history</b> behind it all: each run's start, length and result in dev-notch.db. History starts the day it's built. Two-minute jobs are stored as hourly counts, plus any run that failed or had news.</p>
+<p><b>Looked at:</b> Airflow (a bar chart of recent runs per job, next run beside it), Dagster (next tick, tick history and run history for each schedule), Healthchecks.io (Up, Late, Down, Paused, with a grace time before Late), GitHub Actions (average time and failure rate per job), Vercel Cron Jobs (Run, View logs, Disable), Apple Shortcuts' automations and Apple's Clock.</p>
+<p>All four are live: click a job, press Run, flip a switch. A job also runs by itself every few seconds, so you can see the motion. Run times and results are sample data.</p>
+</header>
+
+<section class="opt"><h2>A. Timeline <small>recommended · Apple Clock's black and orange</small></h2>
+<div class="frame" id="A"></div>
+<div class="note">Every job is a lane through time. Left of the orange line is what ran, right of it is what will. Runs that went fine stay grey; <b>only trouble and the present have colour</b>.
+<ul><li>The big number counts down to the next run.</li><li>Stripes show when the Mac slept, so a 03:00 job that ran at 08:52 explains itself.</li><li>24 hours / 7 days switch, for weekly jobs.</li><li>Hover a mark for that run; click a lane for its sheet.</li></ul>
+<b>Motion:</b> marks grow in from left to right on opening, a run drops onto the line and pulses until it ends.<br><br>
+<b>Borrows:</b> Airflow, Dagster, Apple Clock.<br><b>Reuses:</b> the sheet, the forms and the schedule editor.<br><b>Trade-off:</b> the lane needs width. In the narrow window it becomes the next 6 hours only.<br><b>New code:</b> medium, about 250 lines.</div></section>
+
+<section class="opt"><h2>B. Tiles <small>Apple Shortcuts</small></h2>
+<div class="frame" id="B"></div>
+<div class="note">Each job is a button. The ring around its icon fills as the next run gets closer, and spins while it runs.
+<ul><li>The play button runs it; a click opens the sheet.</li><li>A failed job gets a red badge, an off one goes grey.</li><li>The dashed tile makes a new job.</li></ul>
+<b>Motion:</b> tiles pop in and lift under the pointer, rings fill and spin.<br><br>
+<b>Borrows:</b> Shortcuts, Home.<br><b>Reuses:</b> the same sheet as A.<br><b>Trade-off:</b> the friendliest, but the least information: history is only in the sheet, and past about 12 jobs it scrolls. Colour means "which job", so trouble stands out less.<br><b>New code:</b> small, about 150 lines.</div></section>
+
+<section class="opt"><h2>C. List and pane <small>status-page bars</small></h2>
+<div class="frame" id="C"></div>
+<div class="note">The Servers layout you picked. Each job shows its last 20 runs as bars; the one you pick shows facts, run lengths and its log on the right.
+<ul><li>Log always in view, followed live.</li><li>Best for finding out why something failed.</li></ul>
+<b>Motion:</b> a running bar blinks, then settles as the others shift left; the log types in.<br><br>
+<b>Borrows:</b> status pages, GitHub Actions, your Servers and Terminal tabs.<br><b>Reuses:</b> the most: <code>.svsplit</code>, the log follower. The settings form moves to an Edit sheet.<br><b>Trade-off:</b> the third tab with this layout, so the least new feeling, and no sense of when things happen.<br><b>New code:</b> small, about 150 lines.</div></section>
+
+<section class="opt"><h2>D. Departures <small>a station board</small></h2>
+<div class="frame" id="D"></div>
+<div class="note">Jobs in the order they'll run next. Letters flip when a row changes, and the board reorders itself after each run.
+<ul><li>The most character, and the answer to "what's next" is the first row.</li></ul>
+<b>Motion:</b> split flaps, on opening and on each change.<br><br>
+<b>Borrows:</b> station boards.<br><b>Reuses:</b> the same sheet as A.<br><b>Trade-off:</b> names are cut at 16 letters, all capitals read slower, and history is only in the sheet. The joke may wear off on a tab you open daily.<br><b>New code:</b> medium, about 200 lines.</div></section>
+
+<section class="wide"><h2>Tab icon <small>works with any option; the notch bar uses the same one</small></h2>
+<div class="icg" id="icons"></div></section>
+
+<section class="wide"><h2>New capabilities <small>the first five come with any option; the last three are your call</small></h2>
+<table class="caps"><tr><th>Capability</th><th>What it does</th><th>Cost</th></tr>
+<tr><td>Run history</td><td>Every run's start, length, result and its own log lines, not one long log. Scheduled prompts also show their cost.</td><td>One new table; each job script records its start and end</td></tr>
+<tr><td>Pause for a while</td><td>1 hour, until tomorrow, or until you resume; for one job or all of them. Today a switch stays off until you remember it.</td><td>Small. Resumes when Dev Notch is running, or at its next start</td></tr>
+<tr><td>Slow and late warnings</td><td>Tells you when a run takes 3 times its usual length, not only when it fails.</td><td>Small, uses the history</td></tr>
+<tr><td>Slept through it</td><td>Shows a run the sleeping Mac delayed, and offers Run now for one it missed while switched off.</td><td>Small, worked out from gaps in the 2-minute job</td></tr>
+<tr><td>Try again once</td><td>A failed run gets a second try 5 minutes later, before it bothers you. Off by default, per job.</td><td>Small. Only while Dev Notch runs</td></tr>
+<tr><td>Optional: Run after…</td><td>Start a job when another one finishes, such as Skills review after Cleanup.</td><td>Medium</td></tr>
+<tr><td>Optional: Only when…</td><td>Plugged in, or on Wi-Fi. Otherwise the run waits.</td><td>Medium: your own scripts and prompts first, built-in jobs later</td></tr>
+<tr><td>Optional: Explain this failure</td><td>A button on a failed run that asks Claude about its log lines.</td><td>Uses tokens: one Sonnet call per press, about $0.02 (estimate)</td></tr></table></section>
+<div id="tip"></div>
+
+<script>
+const ic=(d)=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const I={sync:ic('<path d="M4 12a8 8 0 0114-5l2 2M20 4v5h-5M20 12a8 8 0 01-14 5l-2-2M4 20v-5h5"/>'),broom:ic('<path d="M14 4l6 6M4 20c5 0 9-1 11-5l-6-6c-4 2-5 6-5 11zM9 9l6 6"/>'),flag:ic('<path d="M5 21V4h12l-2 4 2 4H5"/>'),sun:ic('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5"/>'),star:ic('<path d="M12 3l2.6 5.8 6.4.7-4.8 4.3 1.4 6.2-5.6-3.2L6.400 20l1.4-6.200L3 9.500l6.400-.700z"/>'),term:ic('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/>'),chat:ic('<path d="M4 5h16v11H9l-5 4z"/>'),play:ic('<path d="M7 4l13 8-13 8z" fill="currentColor"/>'),pause:ic('<path d="M8 5v14M16 5v14"/>'),plus:ic('<path d="M12 5v14M5 12h14"/>'),x:ic('<path d="M6 6l12 12M18 6L6 18"/>')};
+const H=3600e3,D=24*H,NOW=+new Date(2026,11,16,14,20),SLEEP=[+new Date(2026,11,16,0,40),+new Date(2026,11,16,8,52)];
+// at: [hour, minute, weekday?]; every: minutes; bad: run times that failed
+const T=(d,h,m)=>+new Date(2026,11,d,h,m);
+const J=[
+ {id:"cards",n:"Card tasks",sub:"Every 2 min",i:"sync",every:2,dur:4,c:"#b4530f",ok:"2 cards checked, nothing new"},
+ {id:"cal",n:"Daily brief",sub:"Every day, 10:00",i:"sun",at:[[10,0]],dur:31,c:"#b3261e",ok:"4 meetings, 2 open tasks"},
+ {id:"clean",n:"Cleanup scan",sub:"Every day, 10:00",i:"broom",at:[[10,0]],dur:48,c:"#0b6b63",ok:"3 branches ready to delete"},
+ {id:"rank",n:"Sentry ranking",sub:"Every day, 15:30",i:"flag",at:[[15,30]],dur:29,c:"#5b3fb0",ok:"41 issues ranked",off:0},
+ {id:"skills",n:"Skills review",sub:"Mondays, 10:30",i:"star",at:[[10,30,1]],dur:66,c:"#8a2b62",ok:"2 skills to improve"},
+ {id:"tests",n:"nightly-tests",sub:"Every day, 03:00",i:"term",at:[[3,0]],dur:212,c:"#2c5f2d",ok:"418 passed",bad:[T(16,3,0),T(13,3,0)],err:"2 failed: checkout.spec.ts",mine:1},
+ {id:"deps",n:"dependency-check",sub:"Weekdays, 18:00",i:"chat",at:[[18,0,1],[18,0,2],[18,0,3],[18,0,4],[18,0,5]],dur:74,c:"#1d4f91",ok:"Nothing urgent",mine:1},
+ {id:"db",n:"backup-notes",sub:"Every day, 22:00",i:"term",at:[[22,0]],dur:9,c:"#4d5560",ok:"Copied 212 files",off:1,mine:1}];
+const times=(j,a,b)=>{const o=[];for(let d=-9;d<9;d++)for(const[h,m,w]of j.at||[]){const t=new Date(2026,11,16+d,h,m);if((w==null||t.getDay()===w)&&+t>=a&&+t<=b)o.push(+t)}return o.sort((x,y)=>x-y)};
+const next=(j)=>j.off?Infinity:j.every?NOW+90e3:times(j,NOW,NOW+9*D)[0]??Infinity;
+const hm=(t)=>new Date(t).toTimeString().slice(0,5),day=(t)=>["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][new Date(t).getDay()];
+const len=(s)=>s<60?`${s} s`:`${Math.floor(s/60)} min ${s%60} s`;
+const inT=(t)=>{const m=Math.round((t-NOW)/6e4);return t===Infinity?"Off":m<2?"in 1 min":m<60?`in ${m} min`:m<1440?`in ${Math.floor(m/60)} h ${m%60?m%60+" min":""}`:`${day(t)} ${hm(t)}`};
+const ran=(t)=>t>SLEEP[0]&&t<SLEEP[1]?SLEEP[1]:t, failed=(j)=>!!j.bad&&!j.fixed;
+const rnd=(i,k)=>.78+((i*37+k*17)%45)/100, esc=(s)=>s.replace(/"/g,"&quot;");
+const live=new Set(),news={},$=(s,r=document)=>r.querySelector(s);
+// the last 20 runs: [length in s, failed]
+const hist=(j)=>Array.from({length:20},(_,k)=>[Math.max(1,Math.round(j.dur*rnd(j.n.length,k))),!!j.bad&&(k===16||k===19)]).concat((news[j.id]||[]).map(()=>[j.dur,false,true])).slice(-20);
+const bars=(j)=>{const h=hist(j),m=Math.max(...h.map((x)=>x[0]));return `<div class="hist">${h.map(([s,x,n],k)=>`<i class="${x?"x":n?"new":""}" style="height:${20+s/m*80}%;animation-delay:${k*14}ms" data-tip="${len(s)}|${x?"Failed":"OK"}"></i>`).join("")}</div>`};
+const rail=(sel)=>`<div class="rail"><i class="sel">${sel}</i>${['<path d="M12 4l9 16H3z"/>','<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/>','<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3"/>','<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>','<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'].map((d)=>`<i>${ic(d)}</i>`).join("")}<span class="sp"></span><i>${ic('<circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M5 19l3-3M16 8l3-3"/>')}</i></div>`;
+/* icons */
+const IC={
+ dial:(s)=>`<svg class="jic dial ${s}" viewBox="0 0 24 24"><circle class="trk" cx="12" cy="12" r="9"/><circle class="arc" cx="12" cy="12" r="9"/><path class="hd" d="M12 12V7.500"/><path class="pz" d="M10 9.500v5M14 9.500v5"/><path class="ex" d="M12 8v4.500M12 15.800v.01"/></svg>`,
+ lanes:(s)=>`<svg class="jic lanes ${s}" viewBox="0 0 24 24"><path class="s" d="M3 6h7"/><path class="s" d="M8 12h11"/><path class="s" d="M5 18h6"/><path class="nw" d="M14.500 2.500v19"/></svg>`,
+ beat:(s)=>`<svg class="jic beat ${s}" viewBox="0 0 24 24"><path class="w" d="M2 12h5l2.500-7 5 14 2.500-7h5"/><path class="fl0" d="M2 12h20"/></svg>`,
+ flap:(s)=>`<svg class="jic flap ${s}" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path class="tp" d="M4 12h16" /><text x="12" y="${s==="failed"?16:15.600}">${s==="failed"?"!":s==="paused"?"–":"6"}</text></svg>`};
+$("#icons").innerHTML=`<span></span>${["Waiting","Running","Failed","All paused"].map((x)=>`<span class="h">${x}</span>`).join("")}<span></span>`+[
+ ["dial","1. Dial","recommended","The arc is the time left until the next run, so the icon is a small countdown. The hand spins while something runs."],
+ ["lanes","2. Lanes","matches A","The timeline in small: lanes crossing the now line. They slide while running. Close to a sliders icon."],
+ ["beat","3. Heartbeat","","A pulse that travels while something runs and goes flat when paused. Reads as health, less as schedule."],
+ ["flap","4. Flap","matches D","A flap card with the number of jobs on. It flips while running. Busy at 20 px."]].map(([k,t,r,d])=>`<span class="t">${t} <small>${r}</small></span>${["","running","failed","paused"].map((s)=>`<span class="cell"><span class="bg">${IC[k](s)}</span>${IC[k](s)}</span>`).join("")}<span class="d">${d}</span>`).join("");
+const word=(j)=>j.off?["Off",""]:live.has(j.id)?["Running","run"]:failed(j)?["Failed","bad"]:["OK",""];
+/* A */
+let span=12,fresh=true;
+function A(){
+ const a=NOW-span*H,b=NOW+span*H,p=(t)=>(t-a)/(b-a)*100,nx=J.filter((j)=>!j.off&&!j.every).sort((x,y)=>next(x)-next(y))[0];
+ const ax=[];if(span===12)for(let t=T(16,4,0);t<b;t+=4*H)ax.push([t,hm(t)]);else for(let d=13;d<20;d++)ax.push([T(d,12,0),day(T(d,12,0))]);
+ const lane=(j,r)=>{const an=(x)=>fresh?`animation-delay:${Math.round(x*6+r*25)}ms`:"animation:none";let m="";
+  if(j.every){const w=span===12?[[a,SLEEP[1]>a?Math.max(a,SLEEP[0]):NOW],[SLEEP[1],NOW]]:[...Array(5)].map((_,k)=>[Math.max(a,T(12+k,9,0)),Math.min(NOW,T(13+k,0,40))]);
+   m=w.filter(([x,y])=>y>x).map(([x,y])=>`<i class="bd" style="left:${p(x)}%;width:${p(y)-p(x)}%;${an(p(x))}" data-tip="${hm(x)} to ${hm(y)}|Ran every 2 min, all OK"></i>`).join("")+`<i class="bd f" style="left:${p(NOW)}%;right:0;${an(50)}" data-tip="Every 2 min|Next in 1 min"></i>`}
+  else m=times(j,a,b).map((t)=>{if(j.off&&t>NOW)return"";const x=(j.bad||[]).includes(t),q=ran(t),lt=q!==t;
+   return t>NOW?`<i class="tk f" style="left:${p(t)}%;${an(p(t))}" data-tip="${span>12?day(t)+" ":""}${hm(t)}|${inT(t)}"></i>`
+   :(lt?`<i class="tk m" style="left:${p(t)}%;${an(p(t))}" data-tip="Due ${hm(t)}|The Mac was asleep"></i><i class="late" style="left:${p(t)}%;width:${p(q)-p(t)}%"></i>`:"")+`<i class="tk${x?" x":""}" style="left:${p(q)}%;${an(p(q))}" data-tip="${span>12?day(q)+" ":""}${hm(q)} · ${len(j.dur)}|${x?j.err:j.ok}"></i>`}).join("");
+  if(live.has(j.id))m+=`<i class="tk live" style="left:50%" data-tip="Running|Usually ${len(j.dur)}"></i>`;else if(news[j.id])m+=`<i class="tk${news[j.id].n?" new":""}" style="left:50%;${news[j.id].n?"":"animation:none"}" data-tip="${hm(NOW)} · ${len(j.dur)}|${j.ok}"></i>`;
+  const w=word(j);
+  return `<div class="ln${j.off?" off":""}" data-j="${j.id}"><div class="nm">${I[j.i]}<div><b>${j.n}</b><small class="${w[1]}">${w[1]==="bad"?"Failed: 2 tests":w[1]==="run"?"Running…":j.off?"Off":j.sub}</small></div></div><div class="tr">${m}</div>${sw(j)}</div>`};
+ const s=span===12?[[Math.max(a,SLEEP[0]),SLEEP[1]]]:[...Array(4)].map((_,k)=>[T(13+k,0,40),T(13+k,8,52)]);
+ paint("#A",IC.dial(live.size?"running":""),`<div class="hero"><span class="cd" id="cd"></span><div class="who"><small>until the next run</small>${nx?nx.n:"Nothing planned"}</div><span class="sp"></span><button class="b" data-demo>${I.pause}Pause all</button><button class="b go" data-demo>${I.plus}New</button></div>
+ <div class="row"><span>${J.filter((j)=>!j.off).length} on</span>${J.some(failed)?`<span class="bad st">1 failed</span>`:""}<span class="sp"></span><span class="seg"><button data-span="12" aria-pressed="${span===12}">24 hours</button><button data-span="84" aria-pressed="${span===84}">7 days</button></span></div>
+ <div class="tl"><div class="ov">${s.map(([x,y],k)=>`<div class="slp" style="left:${p(x)}%;width:${p(y)-p(x)}%">${span===12?"<span>Mac asleep</span>":""}</div>`).join("")}<div class="nowbar" style="left:50%"></div></div><div class="ax">${ax.filter(([t])=>Math.abs(p(t)-50)>11&&p(t)>1&&p(t)<99).map(([t,l])=>`<span style="left:${p(t)}%">${l}</span>`).join("")}<span class="nowl num" style="left:50%">${hm(NOW)}</span></div>${J.map(lane).join("")}</div>
+ <div class="key"><span><i class="tk"></i>Ran</span><span><i class="tk x"></i>Failed</span><span><i class="tk m"></i>Delayed by sleep</span><span><i class="tk f"></i>Planned</span></div>`);
+ fresh=false;for(const k in news)news[k].n=0;cd()}
+const t0=Date.now();function cd(){const nx=Math.min(...J.filter((j)=>!j.every).map(next)),e=$("#cd");if(!e)return;const s=Math.max(0,Math.floor((nx-NOW-(Date.now()-t0))/1000));e.textContent=nx===Infinity?"–":`${Math.floor(s/3600)}:${String(Math.floor(s/60)%60).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`}
+setInterval(cd,1000);
+const sw=(j)=>`<button class="sw" role="switch" aria-checked="${!j.off}" aria-label="${j.n}" data-sw="${j.id}"></button>`;
+// each frame keeps its open sheet across redraws
+function paint(f,icon,html){const el=$(f),sh=$(".shade",el);el.innerHTML=rail(icon)+`<div class="main">${html}</div>`;if(sh)el.append(sh)}
+/* B */
+let bf=true;
+function B(){const t=(j,k)=>{const w=word(j),nx=next(j),p=j.off?0:j.every?60:Math.max(6,113*(1-Math.min(1,(nx-NOW)/(24*H))));
+ return `<div class="tile${j.off?" off":""}${live.has(j.id)?" running":""}" style="--c:${j.c};--p:${p};${bf?`animation-delay:${k*35}ms`:"animation:none"}" data-j="${j.id}"><span class="ring"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18"/><circle cx="20" cy="20" r="18"/></svg>${I[j.i]}</span>${j.off?"":`<button class="pl" data-run="${j.id}" aria-label="Run ${j.n} now">${I.play}</button>`}${failed(j)?'<span class="bdg">!</span>':""}<b>${j.n}</b><small>${live.has(j.id)?"Running…":failed(j)?"Failed at 08:52":j.off?"Off":j.every?j.sub:inT(nx)}</small></div>`};
+ paint("#B",IC.dial(live.size?"running":""),`<div class="row"><span>${J.filter((j)=>!j.off).length} on</span><span class="sp"></span><button class="b" data-demo>${I.pause}Pause all</button></div><div><div class="gh">Built-in</div><div class="tiles">${J.filter((j)=>!j.mine).map(t).join("")}</div></div><div><div class="gh">Yours</div><div class="tiles">${J.filter((j)=>j.mine).map((j,k)=>t(j,k+5)).join("")}<div class="tile add" data-demo>${I.plus}New job</div></div></div>`);bf=false}
+/* C */
+let cs="tests",cl="";
+function C(){const j=J.find((x)=>x.id===cs),w=word(j),h=hist(j),avg=Math.round(h.reduce((s,x)=>s+x[0],0)/h.length),on=live.has(j.id);
+ const mb=(x)=>`<span class="mb">${hist(x).slice(live.has(x.id)?1:0).map(([,f,n],k,a)=>`<i class="${x.off?"n":f?"x":""}${n&&news[x.id]?.c&&k===a.length-1?" new":""}"></i>`).join("")}${live.has(x.id)?'<i class="r"></i>':""}</span>`;
+ paint("#C",IC.beat(live.size?"running":""),`<div class="row"><span>${J.filter((x)=>!x.off).length} on</span>${J.some(failed)?'<span class="bad st">1 failed</span>':""}<span class="sp"></span><button class="b" data-demo>${I.pause}Pause all</button><button class="b go" data-demo>${I.plus}New</button></div>
+ <div class="split"><div class="pn">${J.map((x)=>`<button class="li${x.off?" off":""}" data-c="${x.id}" aria-selected="${x.id===cs}"><b>${x.n}</b><small class="num">${live.has(x.id)?"now":x.off?"Off":x.every?"2 min":inT(next(x)).replace("in ","")}</small>${mb(x)}</button>`).join("")}</div>
+ <div class="pn side"><div class="row"><h3>${j.n}</h3><span class="st ${w[1]}" style="${w[1]?"":"color:var(--ok)"}">${w[0]}</span><span class="sp"></span>${sw(j)}</div>
+ <div class="facts"><small>Runs</small><small>Next</small><small>Usually</small><small>Worked</small><b>${j.sub.replace("Every day,","Daily")}</b><b>${inT(next(j))}</b><b>${len(avg)}</b><b>${h.filter((x)=>!x[1]).length} of 20</b></div>
+ <div><small>Length of the last 20 runs</small>${cl===cs?bars(j).replace(/animation-delay:\d+ms/g,"animation:none"):bars(j)}</div>
+ <div class="row"><button class="b go" data-run="${j.id}" ${on?"disabled":""}>${I.play}${on?"Running…":"Run now"}</button><button class="b" data-demo>${I.pause}Pause…</button><button class="b" data-demo>Edit</button></div>
+ <pre class="log">${on?`<span class="d">14:20:00</span> started by hand\n<span class="d">14:20:01</span> working…`:news[j.id]?`<span class="d">14:20:00</span> started by hand\n<span class="d">14:20:04</span> ${j.ok}`:failed(j)?`<span class="d">08:52:11</span> started, due 03:00, the Mac was asleep\n<span class="d">08:52:14</span> npm test\n<span class="d">08:55:40</span> 416 passed\n<span class="bad">08:55:43 2 failed: checkout.spec.ts\n08:55:43 exited with 1</span>`:`<span class="d">${hm(j.every?NOW-6e4:ran(times(j,NOW-9*D,NOW).pop()))}:00</span> started\n<span class="d">${hm(j.every?NOW-6e4:ran(times(j,NOW-9*D,NOW).pop()))}:${String(Math.min(59,j.dur)).padStart(2,"0")}</span> ${j.ok}`}</pre></div></div>`);if(news[j.id])news[j.id].c=0;cl=cs}
+/* D */
+const old={};
+const fl=(k,s,n,c="")=>{s=s.toUpperCase().slice(0,n).padEnd(n);const o=old[k]??" ".repeat(n);old[k]=s;return `<span class="fl ${c}" aria-label="${esc(s.trim())}">${[...s].map((ch,i)=>`<i${ch!==o[i]?` class="fp" data-to="${esc(ch)}" style="animation-delay:${i*28}ms;animation-iteration-count:${2+(i+k.length)%3}"`:""}>${ch===" "?"":ch}</i>`).join("")}</span>`};
+function Dd(){const r=[...J].sort((x,y)=>(live.has(y.id)-live.has(x.id))||next(x)-next(y));
+ const left=(j)=>{const m=Math.round((next(j)-NOW)/6e4);return j.off?"":live.has(j.id)?"NOW":m<60?`${Math.max(1,m)} MIN`:m<1440?`${Math.floor(m/60)}H${String(m%60).padStart(2,"0")}`:`${Math.floor(m/1440)} DAYS`};
+ paint("#D",IC.flap(live.size?"running":""),`<div class="row"><b style="font-size:15px;font-weight:600">Next runs</b><span class="sp"></span><span class="num" style="color:var(--acc);font:600 18px ui-rounded,sans-serif">${hm(NOW)}</span><button class="b" data-demo>${I.pause}Pause all</button><button class="b go" data-demo>${I.plus}New</button></div>
+ <div class="bh"><span>Time</span><span>Job</span><span>In</span><span>Status</span><span></span></div><div class="bdw">${r.map((j,k)=>{const w=word(j);return `<div class="br${j.off?" off":""}" data-j="${j.id}">${fl(k+"t",next(j)===Infinity?"--:--":next(j)-NOW>D?day(next(j)):hm(next(j)),5,"y")}${fl(k+"n",j.n.replace(/-/g," "),16)}${fl(k+"i",left(j),6)}${fl(k+"s",w[0]==="Running"?"RUN":w[0]==="Failed"?"FAIL":w[0],4,w[1]==="bad"?"r":w[1]==="run"?"y":"")}${sw(j)}</div>`}).join("")}</div>
+ <div class="row"><small>Sorted by next run. A click opens the job's history and settings.</small></div>`)}
+/* sheet */
+function sheet(f,j){const el=$(f);$(".shade",el)?.remove();const w=word(j),lst=j.every?[NOW-6e4,NOW-18e4,NOW-30e4]:times(j,NOW-9*D,NOW).slice(-3).reverse().map((t)=>t);
+ el.insertAdjacentHTML("beforeend",`<div class="shade"><div class="sheet" role="dialog" aria-label="${j.n}"><div class="row">${I[j.i]}<h3>${j.n}</h3><span class="st ${w[1]}">${w[0]}</span><span class="sp"></span><button data-x aria-label="Close">${I.x}</button></div>
+ <div class="row"><button class="b go" data-run="${j.id}">${I.play}Run now</button><button class="b" data-demo>${I.pause}Pause for 1 hour</button><button class="b" data-demo>Until tomorrow</button>${failed(j)?'<button class="b" data-demo>Explain this failure</button>':""}</div>
+ <div><div class="row"><small>Last 20 runs, by length</small><span class="sp"></span><small>Usually ${len(j.dur)}</small></div>${bars(j)}</div>
+ <div class="runs">${lst.map((t)=>{const x=(j.bad||[]).includes(t);return `<span class="num">${day(t)} ${hm(ran(t))}</span><span class="${x?"bad":"m"}">${x?"Failed":"OK"}</span><span class="m num">${len(j.dur)}</span><span>${x?j.err:j.ok}</span>`}).join("")}</div>
+ <div class="set"><div><span class="sp">Schedule</span><small>${j.sub}</small><button class="b" data-demo>Edit</button></div><div><span class="sp">Try again once<small>5 minutes after a failed run</small></span><button class="sw" role="switch" aria-checked="${!!j.mine}" aria-label="Try again once" data-tg></button></div><div><span class="sp">Tell me when it's slow<small>Over ${len(j.dur*3)}</small></span><button class="sw" role="switch" aria-checked="true" aria-label="Tell me when it's slow" data-tg></button></div></div></div></div>`)}
+const all=()=>{A();B();C();Dd()};
+function run(id){const j=J.find((x)=>x.id===id);if(!j||j.off||live.has(id))return;live.add(id);all();setTimeout(()=>{live.delete(id);const a=[...(news[id]||[]),1];a.n=a.c=1;news[id]=a;j.fixed=true;all()},2600)}
+document.addEventListener("click",(e)=>{const g=(s)=>e.target.closest(s);let x;
+ if(x=g("[data-tg]"))return x.setAttribute("aria-checked",x.getAttribute("aria-checked")!=="true");
+ if(g("[data-x]")||e.target.classList.contains("shade"))return g(".shade").remove();
+ if(x=g("[data-run]")){g(".shade")?.remove();return run(x.dataset.run)}
+ if(x=g("[data-sw]")){const j=J.find((k)=>k.id===x.dataset.sw);x.setAttribute("aria-checked",!!j.off);j.off=!j.off;return setTimeout(all,300)}
+ if(x=g("[data-span]")){span=+x.dataset.span;fresh=true;return A()}
+ if(x=g("[data-c]")){cs=x.dataset.c;return C()}
+ if(g("[data-demo]"))return;
+ if(x=g("[data-j]"))sheet("#"+g(".frame").id,J.find((k)=>k.id===x.dataset.j))});
+const tip=$("#tip");document.addEventListener("mouseover",(e)=>{const t=e.target.closest?.("[data-tip]");tip.style.opacity=t?1:0;if(!t)return;const[a,b]=t.dataset.tip.split("|"),r=t.getBoundingClientRect();tip.innerHTML=`${a}<small>${b}</small>`;tip.style.left=Math.min(innerWidth-250,r.left+r.width/2-40)+"px";tip.style.top=r.top-tip.offsetHeight-8+"px"});
+all();
+// a job runs by itself now and then, so the motion shows
+let dm=0;if(!matchMedia("(prefers-reduced-motion:reduce)").matches)setInterval(()=>{if(!document.hidden&&!$(".shade"))run(["cal","clean","deps","rank"][dm++%4])},8000);
+</script></body></html>

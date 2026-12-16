@@ -5,3 +5,4 @@ n-check.html
 .DS_Store
 __pycache__/
 notch/local.env
+design/next-session-prompt.md

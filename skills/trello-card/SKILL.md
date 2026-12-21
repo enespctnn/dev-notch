@@ -13,6 +13,7 @@ Write the card in your team's language: the Language section of your team settin
 
 - **Title:** plain, what the work is or what the user sees (e.g. "Banner links in the card list don't open").
 - **Description:** what and where, why it matters, and any links (Sentry, Figma, PR, Slack). Add a short "Technical note" when a developer needs the cause or the plan.
+- **Reach** (in the description, for a change in the product): trace everything that shares the changed code or data as a user or tester meets it (screens, texts, notifications, analytics events), and write three short lines: *Changes:* what this card changes; *Changes with it:* what updates on its own because it shares the code or data (or "none"); *Checked, unchanged:* where the same thing appears and stays as it is. It tells the tester what to look at and the team what the card does not touch.
 - **List:** leave `list` out to use the first list picked in Dev Notch, unless told otherwise.
 - **Labels**, by exact name, from the Labels section of your team settings, `~/Library/Application Support/dev-notch/trello-card.md` (kept out of the repo). Pick the ones that fit; never invent one. With no settings file, use only labels the caller names.
 - **Checklist "Test"** (optional): steps a tester follows, no technical words, one check per item. Leave it out when the work isn't testable (use the Technical label).

@@ -17,6 +17,7 @@
     resources: window.__pcRes || "", // the app bundle's Resources: bundled page and bin/ scripts
     label: window.__pcLabel || "", // this build's login item, which Open at login edits
     nativeMode: () => call("mode"),
+    bars: (b) => call("setBars", b), // for the other monitors' picture of the closed bar: {rects: [left half, right half], size: {displayId: {w, h, flat}}}
     cursor: (on) => call("cursor", { on }),
     clipImage: (png) => call("clipImage", { png }), // png: base64; Dev Notch only
     notify: (id, title, body) => call("notify", { id, title, body }), // a macOS notification from Dev Notch; a click calls window.pcNote(id)

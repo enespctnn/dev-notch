@@ -9,7 +9,9 @@ update branches that fell behind and merge PRs that meet their conditions, and r
   --deploy [ID]  triggers every rule's deploy hook, or just that rule's (the Auto-merge view's Deploy now)
   --releases                  each release repo: how far its head is ahead, the PRs it carries, the next version, its open release PR
   --release-learn REPO        guesses the repo's release PRs (base, head, title prefix) from its last merged one; the panel saves them
-  --pulls                     every open PR in your account's and organisations' repos, with review and check state (the Pull requests pane)
+  --pulls                     every open PR in your account's and organisations' repos, with review and check state, and the closed ones Claude reviewed (the Pull requests pane)
+  --pr-checks REPO N          a PR's checks with their state, times and whether GitHub requires them (its sheet's Checks list)
+  --check-names REPO BASE     the checks an automation into BASE can wait for
   --pr-review REPO N          the same Claude review as a release's, for any PR (the PR sheet's Review with Claude), posted on the PR as comments on its lines
   --pr-post REPO N            posts that PR's saved Claude notes on it as a comment review
   --release-write REPO N TITLE BODY  opens the release PR with your own title and text (N 0), or saves them on the open one N (no Claude)
@@ -22,7 +24,7 @@ update branches that fell behind and merge PRs that meet their conditions, and r
 Rules live in ~/Library/Application Support/dev-notch/automerge.json, edited in the automerge job's row:
   {"rules": [{"id", "on", "repo": "owner/name", "base": "main", "head": "glob or empty",
               "card": "Approved" | "",   # the PR's branch is #<card>-…, and that Trello card's Status is this
-              "checks": bool,            # every check at the head commit passed (none pending)
+              "checks": true | "required" | [names] | false,  # wait for every check at the head commit, GitHub's required ones, or these and the required ones
               "reviewed": bool,          # GitHub's review decision is APPROVED (before any auto-approve)
               "authors": [..], "label": "",  # only PRs by these authors / with this label
               "approve": bool,           # approve the PR as you first, when it isn't yet (never your own PRs)
@@ -41,6 +43,7 @@ Drafts are never merged. Merged branches are left in place (tg-cleanup offers th
 """
 import fnmatch
 import importlib.util
+import fcntl
 import json
 import os
 import re
@@ -48,6 +51,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from urllib.parse import quote
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -56,7 +60,7 @@ import notchdb  # noqa: E402  logs, notifications and Claude usage, in dev-notch
 HERE = Path(__file__).resolve().parent
 STATE_DIR = Path(os.environ.get("CARD_FLOW_STATE") or Path.home() / "Library/Application Support/dev-notch")
 RULES = STATE_DIR / "automerge.json"
-LAST = STATE_DIR / "automerge-state.json"  # {rule id: when it last checked}
+LAST = STATE_DIR / "automerge-state.json"  # {rule id: when it last checked, "reviews": {"repo#n": Claude's review, kept after the PR closes}}
 DEFAULT_SCHED = {"every": 300}
 GH = os.environ.get("CARD_FLOW_GH") or "gh"
 REPO = re.compile(r"^[\w.-]+/[\w.-]+$")
@@ -135,6 +139,24 @@ def save_rules(c):
     tmp.replace(RULES)
 
 
+def put_state(change):
+    """One change to automerge-state.json at a time, written whole: reviews and the minute job write it side by side, and it holds every Claude review."""
+    LAST.parent.mkdir(parents=True, exist_ok=True)
+    with open(LAST.with_suffix(".lock"), "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            st = json.loads(LAST.read_text())
+        except FileNotFoundError:
+            st = {}
+        except ValueError:  # kept aside, not written over
+            LAST.replace(LAST.with_suffix(".bad.json"))
+            st = {}
+        change(st)
+        tmp = LAST.with_suffix(".tmp")
+        tmp.write_text(json.dumps(st))
+        tmp.replace(LAST)
+
+
 def seed():
     """First run: the old porta-automerge as a rule (switched off: turn it on once porta-automerge is removed)."""
     try:
@@ -172,18 +194,84 @@ class Cards:
         return self.seen[short]
 
 
+def check_name(c):
+    return c.get("name") or c.get("context") or ""
+
+
+def check_state(c):
+    """'ok', 'pending' or 'failed' for one entry of a PR's statusCheckRollup."""
+    st = (c.get("conclusion") or c.get("state") or "").upper()
+    if (c.get("status") and c["status"].upper() != "COMPLETED") or st in ("PENDING", "EXPECTED", "QUEUED", "IN_PROGRESS", ""):
+        return "pending"
+    return "ok" if st in OK_CHECKS else "failed"
+
+
+def latest_checks(rollup):
+    """One entry per check: a check that ran again counts by its newest run, as in `gh pr checks`; one still going is the newest."""
+    out = {}
+    for c in sorted(rollup or [], key=lambda c: (check_state(c) == "pending", c.get("startedAt") or "")):
+        out[(c.get("workflowName") or "", check_name(c))] = c
+    return list(out.values())
+
+
 def checks_state(rollup):
     """'ok', 'pending' or 'failed' for a PR's statusCheckRollup (no checks counts as ok)."""
-    pending = False
-    for c in rollup or []:
-        st = (c.get("conclusion") or c.get("state") or "").upper()
-        if c.get("status") and c["status"].upper() != "COMPLETED":
-            pending = True
-        elif st in ("PENDING", "EXPECTED", "QUEUED", "IN_PROGRESS", ""):
-            pending = True
-        elif st not in OK_CHECKS:
-            return "failed"
-    return "pending" if pending else "ok"
+    got = {check_state(c) for c in latest_checks(rollup)}
+    return "failed" if "failed" in got else "pending" if "pending" in got else "ok"
+
+
+def required_checks(repo, base):
+    """The checks GitHub requires before merging into base, by name: from its rulesets and its classic branch protection."""
+    b = quote(base, safe="")
+    names = gh("api", f"repos/{repo}/branches/{b}", "--jq", ".protection.required_status_checks.contexts[]?").splitlines()
+    try:
+        names += gh("api", f"repos/{repo}/rules/branches/{b}?per_page=100", "--paginate", "--jq",
+                    '.[] | select(.type == "required_status_checks") | .parameters.required_status_checks[].context').splitlines()
+    except RuntimeError as e:
+        if "Upgrade to GitHub" not in str(e):  # a private repo on a free plan has no rulesets
+            raise
+    return {n for n in names if n}
+
+
+def checks_wait(mode, rollup, required):
+    """What a rule's checks still wait for: True = every check, "required" = GitHub's required ones (every check when there are none),
+    [names] = those and the required ones. A named check that hasn't started is waited for, never taken as passed."""
+    want = None if mode is True or (mode == "required" and not required) else set(required) | (set(mode) if isinstance(mode, list) else set())
+    # GitHub reports a job group as "Group" when it's skipped and as "Group / job" when it runs: a picked name matches both,
+    # else it would be waited for forever
+    group = lambda n: n.split(" / ")[0]
+    picked = set(mode) if isinstance(mode, list) else set()
+    cs = [c for c in latest_checks(rollup) if want is None or check_name(c) in want or group(check_name(c)) in picked]
+    skipped = {check_name(c) for c in rollup or [] if (c.get("conclusion") or "").upper() == "SKIPPED"}
+    seen = {check_name(c) for c in cs} | ({group(check_name(c)) for c in cs} - required)
+    missing = {n for n in (want or set()) - seen if n in required or group(n) not in skipped}
+    for word, names in (("failed", [check_name(c) for c in cs if check_state(c) == "failed"]),
+                        ("pending", [check_name(c) for c in cs if check_state(c) == "pending"] + sorted(missing))):
+        if names:
+            return [f"checks {word}: {', '.join(names[:3])}{f' and {len(names) - 3} more' if len(names) > 3 else ''}"]
+    return []
+
+
+def pr_checks(repo, n):
+    """A PR's checks for its sheet: {name, state: run | bad | ok | skip | wait (required, not started), required, start, end, url}."""
+    pr = json.loads(gh("pr", "view", str(n), "--repo", repo, "--json", "baseRefName,statusCheckRollup"))
+    required, out = required_checks(repo, pr["baseRefName"]), []
+    at = lambda v: v if v and not v.startswith("0001") else ""  # gh's zero time: not started, or not finished
+    for c in latest_checks(pr["statusCheckRollup"]):
+        st = {"pending": "run", "failed": "bad", "ok": "skip" if c.get("conclusion") == "SKIPPED" else "ok"}[check_state(c)]
+        out.append({"name": check_name(c), "state": st, "required": check_name(c) in required, "start": at(c.get("startedAt")),
+                    "end": at(c.get("completedAt")), "url": c.get("detailsUrl") or c.get("targetUrl") or ""})
+    out += [{"name": x, "state": "wait", "required": True, "start": "", "end": "", "url": ""} for x in sorted(required - {c["name"] for c in out})]
+    return {"checks": out, "required": sorted(required)}
+
+
+def check_names(repo, base):
+    """The checks an automation can wait for: the ones seen on the last 20 PRs into base, and the required ones."""
+    prs = json.loads(gh("pr", "list", "--repo", repo, "--base", base, "--state", "all", "--limit", "20", "--json", "statusCheckRollup"))
+    required = required_checks(repo, base)
+    names = {check_name(c) for p in prs for c in p["statusCheckRollup"] or []} - {""}
+    groups = {n.split(" / ")[0] for n in names | required if " / " in n}  # a skipped group's own name: its jobs are listed
+    return {"names": sorted(names - groups - required), "required": sorted(required)}
 
 
 TYPE_LABELS = {"fix": ["bug"], "feat": ["enhancement"], "test": ["testing"], "refactor": ["refactor"], "ci": ["ci/cd"], "style": ["ui"], "perf": ["enhancement"]}
@@ -289,14 +377,50 @@ def pulls():
     rv, ratio = reviews(), cost_ratio("release-review")
     for x in out:
         x["est"] = estimate("release-review", x["add"] + x["del"], ratio=ratio)
-        r = rv.get(f"{x['repo']}#{x['n']}")
-        x["claude"] = r and {"verdict": r["verdict"], "notes": r["notes"], "at": r["at"], "cut": r.get("cut"), "sha": r.get("sha"),
-                             "old": r.get("sha") != x["sha"], "posted": r.get("posted")}
-    return {"me": me, "prs": out}
+        x["claude"] = claude_notes(rv.get(f"{x['repo']}#{x['n']}"), x["sha"])
+    return {"me": me, "prs": out, "reviewed": reviewed_before(rv, {f"{x['repo']}#{x['n']}" for x in out})}
 
 
-def waits(rule, pr, me, card_status):
-    """What this PR still waits for under the rule: [] means merge it."""
+def claude_notes(r, sha):
+    return r and {"verdict": r["verdict"], "notes": r["notes"], "at": r["at"], "cut": r.get("cut"), "sha": r.get("sha"), "old": r.get("sha") != sha, "posted": r.get("posted")}
+
+
+def closed_pr(key):
+    """A reviewed PR that left the open list, in the list's shape; None when GitHub can't say (asked again next time)."""
+    repo, n = key.rsplit("#", 1)
+    try:
+        d = json.loads(gh("pr", "view", n, "--repo", repo, "--json", "title,url,state,isDraft,author,baseRefName,headRefName,createdAt,updatedAt,closedAt,headRefOid,additions,deletions,labels,assignees"))
+    except (RuntimeError, ValueError) as e:
+        return log(f"{key} reviewed PR not read: {e}")
+    return {"repo": repo, "n": int(n), "title": d["title"], "url": d["url"], "state": d["state"], "draft": d["isDraft"], "author": (d["author"] or {}).get("login", ""),
+            "base": d["baseRefName"], "head": d["headRefName"], "created": d["createdAt"], "updated": d.get("closedAt") or d["updatedAt"], "review": "", "checks": "",
+            "labels": [x["name"] for x in d["labels"]], "assignees": [x["login"] for x in d["assignees"]], "requested": [], "comments": None,
+            "add": d["additions"], "del": d["deletions"], "conflict": False, "sha": d["headRefOid"]}
+
+
+def reviewed_before(rv, still_open):
+    """PRs Claude reviewed that aren't open any more, newest review first (Enes's ask, Dec 17, 2026: they vanished from the pane once merged).
+    Each is read from GitHub once after it closes, then kept beside its review."""
+    from concurrent.futures import ThreadPoolExecutor
+    gone = [k for k in rv if k not in still_open]
+    ask = [k for k in gone if not rv[k].get("pr")]
+    with ThreadPoolExecutor(8) as ex:
+        found = {k: x for k, x in zip(ask, ex.map(closed_pr, ask)) if x}
+    ended, again = {k: x for k, x in found.items() if x["state"] != "OPEN"}, [k for k in still_open if (rv.get(k) or {}).get("pr")]  # again: reopened
+    if ended or again:
+        def keep(st):
+            for k, r in (st.get("reviews") or {}).items():
+                if k in ended:
+                    r["pr"] = ended[k]
+                elif k in again:
+                    r.pop("pr", None)
+        put_state(keep)
+    prs = {k: rv[k].get("pr") or found.get(k) for k in gone}
+    return [{**x, "claude": claude_notes(rv[k], x["sha"])} for k, x in sorted(prs.items(), key=lambda i: -rv[i[0]]["at"]) if x]
+
+
+def waits(rule, pr, me, card_status, required=lambda repo, base: set()):
+    """What this PR still waits for under the rule: [] means merge it. required(repo, base) is asked only when the rule needs it."""
     w = []
     if pr.get("isDraft"):
         w.append("draft")
@@ -312,10 +436,13 @@ def waits(rule, pr, me, card_status):
         st = card_status(m.group(1)) if m else None
         if st != rule["card"]:
             w.append(f"card {st or 'unread'}" if m else "no card in branch")
-    if rule.get("checks"):
-        cs = checks_state(pr.get("statusCheckRollup"))
-        if cs != "ok":
-            w.append(f"checks {cs}")
+    mode = rule.get("checks")
+    if mode or mode == []:
+        try:
+            w += checks_wait(mode, pr.get("statusCheckRollup"), set() if mode is True else required(rule.get("repo"), rule.get("base")))
+        except RuntimeError as e:  # never merged on a guess
+            w.append("the required checks, which couldn't be read")
+            log(f"{rule.get('repo')}: required checks not read: {e}")
     approved = pr.get("reviewDecision") == "APPROVED"
     if rule.get("reviewed") and not approved:
         w.append("review")
@@ -363,6 +490,12 @@ def run(act=True, force=False):
         return []
     me = gh("api", "user", "--jq", ".login").strip()
     cards, out, hooks, have = Cards(), [], set(), {}
+    req = {}
+
+    def required(repo, base):
+        if (repo, base) not in req:
+            req[repo, base] = required_checks(repo, base)
+        return req[repo, base]
     labels_of = lambda repo: have.setdefault(repo, set(json.loads(gh("label", "list", "--repo", repo, "--limit", "200", "--json", "name", "--jq", "[.[].name]")) or []))
     for rule in rules:
         res = {"id": rule.get("id"), "repo": rule["repo"], "base": rule["base"], "prs": []}
@@ -389,7 +522,7 @@ def run(act=True, force=False):
                         log(f"{rule['repo']}#{pr['number']} {d}")
                 except RuntimeError as e:
                     log(f"{rule['repo']}#{pr['number']} action failed: {e}")
-            w = ["merging is off"] if rule.get("merge") is False else waits(rule, pr, me, cards.status)
+            w = ["merging is off"] if rule.get("merge") is False else waits(rule, pr, me, cards.status, required)
             res["prs"].append({"n": pr["number"], "title": pr["title"], "url": pr["url"], "author": (pr.get("author") or {}).get("login", ""), "branch": pr.get("headRefName", ""), "waits": w})
             if w or not act:
                 continue
@@ -409,13 +542,8 @@ def run(act=True, force=False):
                     hooks.add(rule["hook"])
             except RuntimeError as e:
                 log(f"{tag} not merged, retrying next run: {e}")
-    if act:  # re-read first: a release review from the panel may have written meanwhile
-        try:
-            last = json.loads(LAST.read_text())
-        except (OSError, ValueError):
-            last = {}
-        last.update({r.get("id"): int(now) for r in rules})
-        LAST.write_text(json.dumps(last))
+    if act:
+        put_state(lambda st: st.update({r.get("id"): int(now) for r in rules}))
     for h in hooks:  # one deploy per run covers every PR merged in it
         deploy(h, "after merges")
     return out
@@ -731,8 +859,7 @@ def post_review(repo, n):
     """Posts the saved notes on the PR's lines as a comment review (also the sheet's Post on GitHub for notes made before Dec 15, 2026)."""
     if not REPO.match(repo):
         raise RuntimeError("bad repo")
-    st = json.loads(LAST.read_text())
-    rec = (st.get("reviews") or {}).get(f"{repo}#{n}")
+    rec = reviews().get(f"{repo}#{n}")
     if not rec:
         raise RuntimeError(f"#{n} has no Claude review to post")
     rec.pop("post_error", None)
@@ -748,7 +875,7 @@ def post_review(repo, n):
         rec["posted"] = json.loads(out).get("html_url") or True
     except (RuntimeError, ValueError) as e:
         rec["post_error"] = str(e)[-200:]
-    LAST.write_text(json.dumps(st))
+    put_state(lambda st: st.setdefault("reviews", {}).update({f"{repo}#{n}": rec}))
     return rec
 
 
@@ -768,12 +895,7 @@ def release_review(repo, n, post=False):
     out = card_flow().ask_claude(prompt, REVIEW_SCHEMA, timeout=900, what=f"review #{n}", src="release-review", budget=REVIEW_BUDGET, ref=f"{repo}#{n}",
                                  size=(pr["additions"] + pr["deletions"], None))
     rec = {"n": n, "sha": pr["headRefOid"], "at": int(time.time()), "verdict": out.get("verdict", "notes"), "notes": [place(x, refs) for x in (out.get("notes") or [])[:50]], "cut": cut}
-    try:
-        st = json.loads(LAST.read_text())
-    except (OSError, ValueError):
-        st = {}
-    st.setdefault("reviews", {})[f"{repo}#{n}"] = rec
-    LAST.write_text(json.dumps(st))
+    put_state(lambda st: st.setdefault("reviews", {}).update({f"{repo}#{n}": rec}))
     if post:
         rec = post_review(repo, n)
     log(f"{repo}#{n} Claude release review: {rec['verdict']}, {len(rec['notes'])} notes")
@@ -825,8 +947,62 @@ def test_rules_file():
     STATE_DIR, RULES = old
 
 
+def test_reviews_kept():
+    """A reviewed PR stays listed once it's merged, GitHub is asked about it once, and a broken state file is kept aside."""
+    global LAST, gh
+    import tempfile
+    old, asked = (LAST, gh), []
+    with tempfile.TemporaryDirectory() as d:
+        LAST = Path(d) / "automerge-state.json"
+        rec = lambda at, **k: {"sha": "s", "at": at, "verdict": "ok", "notes": [], **k}
+        put_state(lambda st: st.update(rule=1, reviews={"o/r#1": rec(1), "o/r#2": rec(2), "o/r#3": rec(3), "o/r#4": rec(4, pr={"state": "CLOSED"})}))
+
+        def gh(*a, **k):
+            asked.append(a[2])
+            if a[2] == "3":
+                raise RuntimeError("gone")
+            return json.dumps({"title": "t", "url": "u", "state": "MERGED", "isDraft": False, "author": {"login": "dana"}, "baseRefName": "main", "headRefName": "x", "createdAt": "a",
+                               "updatedAt": "b", "closedAt": "c", "headRefOid": "new", "additions": 1, "deletions": 2, "labels": [], "assignees": []})
+        try:
+            out = reviewed_before(reviews(), {"o/r#1", "o/r#4"})
+            assert [(x["n"], x["state"], x["claude"]["old"]) for x in out] == [(2, "MERGED", True)] and sorted(asked) == ["2", "3"], out
+            assert reviews()["o/r#2"]["pr"]["state"] == "MERGED" and "pr" not in reviews()["o/r#4"] and json.loads(LAST.read_text())["rule"] == 1
+            asked.clear()
+            assert len(reviewed_before(reviews(), {"o/r#1", "o/r#4"})) == 1 and asked == ["3"]
+            LAST.write_text('{"reviews": ')
+            put_state(lambda st: st.update(rule=2))
+            assert LAST.with_suffix(".bad.json").read_text() == '{"reviews": ' and json.loads(LAST.read_text()) == {"rule": 2}
+        finally:
+            LAST, gh = old
+
+
+def test_checks():
+    """Which checks hold a merge: all, the required ones, or picked ones."""
+    c = lambda name, concl="", start="1", **k: {"name": name, "workflowName": "CI", "status": "COMPLETED" if concl else "IN_PROGRESS", "conclusion": concl, "startedAt": start, **k}
+    roll = [c("lint", "SUCCESS"), c("build"), c("visual", "FAILURE"), c("shots", "SKIPPED"), {"context": "Vercel", "state": "SUCCESS"}]
+    assert checks_wait(True, roll, set()) == ["checks failed: visual"]
+    assert checks_wait("required", roll, {"lint", "build"}) == ["checks pending: build"] and checks_wait("required", roll, {"lint"}) == []
+    assert checks_wait("required", roll, set()) == ["checks failed: visual"]  # nothing required: every check
+    assert checks_wait("required", roll, {"lint", "gate"}) == ["checks pending: gate"]  # required, not started
+    assert checks_wait(["Vercel"], roll, {"lint"}) == [] and checks_wait(["visual"], roll, set()) == ["checks failed: visual"] and checks_wait([], roll, set()) == []
+    assert checks_wait([], roll, {"build"}) == ["checks pending: build"]  # GitHub's own are always waited for
+    assert checks_wait(["shots / a"], roll, set()) == [] and checks_wait(["shots / a"], roll, {"shots / a"}) == ["checks pending: shots / a"]
+    assert checks_wait(["shots"], [c("shots / a", "FAILURE")], set()) == ["checks failed: shots / a"] and checks_wait(["shots"], [c("shots / a", "SUCCESS")], set()) == []
+    assert checks_wait([], [c("gate / a", "SUCCESS")], {"gate"}) == ["checks pending: gate"]  # a required name is exact, as GitHub reads it
+    again = [c("lint", "FAILURE", "1"), c("lint", "SUCCESS", "2")]
+    assert checks_state(again) == "ok" and checks_state(again[::-1]) == "ok" and checks_state(again + [c("lint", start="")]) == "pending"
+    pr = {"author": {"login": "me"}, "statusCheckRollup": roll}
+
+    def boom(*a):
+        raise RuntimeError("no")
+    assert waits({"checks": "required"}, pr, "me", None, boom) == ["the required checks, which couldn't be read"] and waits({"checks": False}, pr, "me", None, boom) == []
+    assert waits({"checks": "required"}, pr, "me", None, lambda *a: {"lint"}) == []
+
+
 def test():
+    test_checks()
     test_rules_file()
+    test_reviews_kept()
     me, st = "me", {"abcdEFGH": "Approved", "zzzzZZZZ": "Testing"}.get
     pr = {"number": 1, "author": {"login": "dana"}, "isDraft": False, "headRefName": "#abcdEFGH-loan-pages", "labels": [], "reviewDecision": "REVIEW_REQUIRED",
           "statusCheckRollup": [{"status": "COMPLETED", "conclusion": "SUCCESS"}, {"state": "SUCCESS"}]}
@@ -940,6 +1116,13 @@ if __name__ == "__main__":
         only = sys.argv[sys.argv.index("--deploy") + 1:]  # --deploy RULE_ID deploys that rule's hook only
         for h in {r["hook"] for r in load_rules() if r.get("hook") and (not only or r.get("id") == only[0])}:
             deploy(h, "manual")
+    elif "--pr-checks" in sys.argv or "--check-names" in sys.argv:
+        a = sys.argv
+        try:
+            out = pr_checks(a[a.index("--pr-checks") + 1], int(a[a.index("--pr-checks") + 2])) if "--pr-checks" in a else check_names(*a[a.index("--check-names") + 1:][:2])
+        except (RuntimeError, ValueError, IndexError, TypeError) as e:
+            out = {"error": str(e)}
+        print(json.dumps(out, ensure_ascii=False))
     elif "--pulls" in sys.argv or "--pr-review" in sys.argv or "--pr-post" in sys.argv:
         a = sys.argv
         try:

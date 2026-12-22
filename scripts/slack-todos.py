@@ -2,9 +2,10 @@
 """Slack to-dos for Dev Notch's Todos tab. Free: Slack's to-dos API (todos.list / create / update) with your own user token.
 Saved-for-later messages are to-dos since Slack's Oct 2026 change, so they come with them.
 
-  --list                    pending and snoozed to-dos, plus the last 20 completed, as JSON (also cached in todos.json)
-  --create                  reads {title, due} on stdin (due: Unix seconds or 0)
-  --update                  reads {id, status?, title?, due?, snooze?} on stdin
+  --list                    pending and snoozed to-dos, plus the last 200 completed, as JSON (also cached in todos.json)
+  --create                  reads {title, due, desc?, items?} on stdin (due: Unix seconds or 0; items: [{id, text, done}])
+  --update                  reads {id, status?, title?, due?, snooze?, desc?, items?, tick?: {id, done}} on stdin. Slack has no field for
+                            a description or checklist, so desc, items and tick stay in dev-notch.db (todos) on this Mac
   --rules                   runs the automations in todo-rules.json once (the todo-rules job, every 5 minutes); each acts
                             once per to-do. Free, except a "claude" rule, which only queues a session you start yourself
   --digest                  today's summary as a notification and in todo-digest.json (the todo-digest job, 09:00)
@@ -219,28 +220,64 @@ def plain(t, people):
 
 
 def list_all():
-    d = {"at": int(time.time()), "todos": fetch("pending") + fetch("snoozed") + fetch("completed", 20)}
-    people = (read(USERS, {}).get("users") or users()) if any("<@" in t["title"] for t in d["todos"]) else {}
+    # shortcut: Slack sorts only by when a to-do was added, so one older than 200 finished ones is missing once done; raise it then
+    d = {"at": int(time.time()), "todos": fetch("pending") + fetch("snoozed") + fetch("completed", 200)}
+    more = notchdb.todos_load()
+    shown(d["todos"])
     for t in d["todos"]:
-        raw = t["title"]
-        t["title"] = plain(raw, people)
-        t["text"] = plain(re.sub(r"<(https?:[^|>]+)\|([^>]*)>", r"\2 (\1)", raw), people)  # with its links' addresses: what automations match and cards quote
+        t.update(more.get(t["id"], {}))
     write(CACHE, d)
     return d
+
+
+def shown(todos):
+    """Titles as they read in Slack, and `text`, with their links' addresses: what automations match and cards quote."""
+    people = (read(USERS, {}).get("users") or users()) if any("<@" in t["title"] for t in todos) else {}
+    for t in todos:
+        raw = t["title"]
+        t["title"] = plain(raw, people)
+        t["text"] = plain(re.sub(r"<(https?:[^|>]+)\|([^>]*)>", r"\2 (\1)", raw), people)
+    return todos
+
+
+def details(j):
+    """The description and checklist in j, checked; {} when it has neither."""
+    out = {}
+    if "desc" in j:
+        out["desc"] = str(j["desc"] or "")
+    if "items" in j:
+        if not isinstance(j["items"], list) or not all(isinstance(i, dict) and i.get("id") and str(i.get("text") or "").strip() for i in j["items"]):
+            fail("a checklist item needs a text")
+        out["items"] = [{"id": str(i["id"]), "text": str(i["text"]).strip(), "done": bool(i.get("done"))} for i in j["items"]]
+    if len(json.dumps(out)) > 200_000:
+        fail("that's too long for one to-do")
+    return out
+
+
+def as_text(t):
+    """The description and checklist as text, for a Claude prompt."""
+    items = "\n".join(f"- [{'x' if i['done'] else ' '}] {i['text']}" for i in t.get("items") or [])
+    return (f"\n\n{t['desc'].strip()}" if (t.get("desc") or "").strip() else "") + (f"\n\nChecklist:\n{items}" if items else "")
 
 
 def create(j):
     title = str(j.get("title", "")).strip()
     if not 1 <= len(title) <= 500:
         fail("a to-do needs a title of 1 to 500 characters")
-    due = int(j.get("due") or 0)
-    return todo(slack("todos.create", title=title, date_due=due or None)["todo"])
+    due, more = int(j.get("due") or 0), details(j)
+    t = shown([todo(slack("todos.create", title=title, date_due=due or None)["todo"])])[0]
+    if more.get("desc") or more.get("items"):
+        try:
+            t.update(notchdb.todo_save(t["id"], lambda d: d.update(more)))
+        except Exception as e:  # it's in Slack already: failing here would have you add it twice
+            t["warn"] = f"its description and checklist weren't saved: {e}"
+    return t
 
 
 def update(j):
     if not isinstance(j.get("id"), str) or not j["id"]:
         fail("no to-do id")
-    args = {"todo_id": j["id"]}
+    args, more = {"todo_id": j["id"]}, details(j)
     if j.get("status") in ("pending", "completed", "snoozed"):
         args["status"] = j["status"]
     if j.get("snooze"):
@@ -249,7 +286,17 @@ def update(j):
         args["date_due"] = int(j["due"] or 0)
     if j.get("title"):
         args["title"] = str(j["title"])[:500]
-    return todo(slack("todos.update", **args)["todo"])
+    out = shown([todo(slack("todos.update", **args)["todo"])])[0] if len(args) > 1 else {"id": j["id"]}
+    tick = j.get("tick")
+
+    def change(d):
+        d.update(more)
+        for i in d["items"] if tick else []:
+            if i["id"] == tick["id"]:
+                i["done"] = bool(tick["done"])
+    if more or tick:
+        notchdb.todo_save(j["id"], change)  # not in the answer: a tick made meanwhile would be undone on screen
+    return out
 
 
 # ---- automations ----
@@ -300,13 +347,14 @@ def act(r, t):
         notify(f"To-do: {t['title']}", "todo-rules", "todo:todos")
         return {"ok": True}
     if r["do"] == "card":  # a Trello card on your board, the Slack message attached
-        return card_flow("--new-card", stdin=json.dumps({"name": t["title"][:200], "desc": what, "list": r.get("list"),
+        lists = [{"name": "Checklist", "items": [{"name": i["text"], "checked": i["done"]} for i in t["items"]]}] if t.get("items") else []
+        return card_flow("--new-card", stdin=json.dumps({"name": t["title"][:200], "desc": what + as_text({"desc": t.get("desc")}), "list": r.get("list"), "checklists": lists,
                                                         "url": t["link"] or None, "url_name": "Slack message"}))
     if r["do"] == "claude":  # queued like a Sentry fix: the Claude app opens with the prompt filled in; you press Return
         repo = os.path.expanduser(r.get("repo") or "")
         if not Path(repo, ".git").exists():
             return {"error": f"no repo at {repo}"}
-        ask = f"Here is a to-do from my Slack. Read the repo, then work on it with me; ask before anything outward-facing.\n\n---\n{what}"
+        ask = f"Here is a to-do from my Slack. Read the repo, then work on it with me; ask before anything outward-facing.\n\n---\n{what}{as_text(t)}"
         return card_flow("--enqueue", stdin=json.dumps({"kind": "todo", "label": f"To-do: {t['title'][:80]}", "wt": repo, "runner": "app", "ask": ask}))
     return {"error": f"unknown action {r['do']}"}
 
@@ -679,6 +727,12 @@ def guard(root, j):
     return all(p == root or root in p.parents for p in paths) and ".." not in str(i.get("pattern") if j.get("tool_name") == "Glob" else "")
 
 
+def muho_model():
+    """The Assistant pane's Model choice; the aliases follow new releases. Never Haiku."""
+    m = (cfg().get("muhobot") or {}).get("model")
+    return m if m in ("opus", "sonnet") else "opus"
+
+
 def muho_answer(prompt, sid=None):
     """{reply, task?, sid}: one read-only session; the task (only filled for people who may give tasks) is acted on by the script.
     With sid it resumes that session (a conversation still open), and falls back to a fresh one if it can't."""
@@ -686,7 +740,7 @@ def muho_answer(prompt, sid=None):
     cwd = proj if proj.is_dir() else Path(tempfile.mkdtemp(prefix="dev-notch-"))
     hook = {"PreToolUse": [{"matcher": "Read|Glob|Grep", "hooks": [{"type": "command", "command": f"{shlex.quote(str(Path(__file__).resolve()))} --guard {shlex.quote(str(cwd))}"}]}]}
     new = str(uuid.uuid4())
-    r = subprocess.run([claude_bin(), "-p", prompt, *(["--resume", sid] if sid else ["--session-id", new]), "--model", "sonnet", "--effort", "medium", "--max-budget-usd", MUHO_BUDGET, "--strict-mcp-config",
+    r = subprocess.run([claude_bin(), "-p", prompt, *(["--resume", sid] if sid else ["--session-id", new]), "--model", muho_model(), "--effort", "medium", "--max-budget-usd", MUHO_BUDGET, "--strict-mcp-config",
                         "--settings", json.dumps({"hooks": hook}),
                         "--allowedTools", *MUHO_TOOLS, "--disallowedTools", *MUHO_DENY, "--output-format", "json", "--json-schema", json.dumps(MUHO_SCHEMA)],
                        cwd=cwd, capture_output=True, text=True, timeout=420, stdin=subprocess.DEVNULL,
@@ -1076,6 +1130,27 @@ def test():
     assert matches({"since": 10}, {**man, "created": 11}, now) and not matches({"since": 10}, {**man, "created": 9}, now)
     t = todo({"id": "x", "title": "t", "status": "pending", "date_created": 5, "date_due": 5, "source_type": "manual"})
     assert t["due"] is None and t["source"] == "manual"  # a cleared due date comes back equal to date_created
+    # a description and checklist stay here: no call to Slack for them, a tick changes one item, and a new to-do survives a failed save
+    g, calls = globals(), []
+    real_slack, g["slack"] = g["slack"], lambda m, **k: calls.append((m, k)) or {"todo": {"id": "T1", "title": k.get("title", "<https://a.co|a>")}}
+    real_save = notchdb.todo_save
+    try:
+        two = [{"id": "a", "text": " one ", "done": False}, {"id": "b", "text": "two", "done": False}]
+        assert create({"title": "T", "desc": "why", "items": two})["items"][0]["text"] == "one"
+        assert update({"id": "T1", "tick": {"id": "b", "done": True}}) == {"id": "T1"} and len(calls) == 1
+        assert [i["done"] for i in notchdb.todos_load()["T1"]["items"]] == [False, True] and notchdb.todos_load()["T1"]["desc"] == "why"
+        assert as_text(notchdb.todos_load()["T1"]) == "\n\nwhy\n\nChecklist:\n- [ ] one\n- [x] two" and as_text({}) == ""
+        assert update({"id": "T1", "due": 0, "desc": ""})["title"] == "a" and len(calls) == 2 and "desc" not in calls[1][1]
+        assert notchdb.todos_load()["T1"] == {"desc": "", "items": [{"id": "a", "text": "one", "done": False}, {"id": "b", "text": "two", "done": True}]}
+        notchdb.todo_save = lambda *a: 1 / 0
+        assert "warn" in create({"title": "T", "desc": "x"})
+        try:
+            update({"id": "T1", "title": "n", "items": [{"id": "a", "text": " "}]})
+            raise AssertionError("blank item")
+        except SystemExit:
+            assert len(calls) == 3  # refused before Slack was asked
+    finally:
+        g["slack"], notchdb.todo_save = real_slack, real_save
     for bad in ({"channel": "#general", "text": "x"}, {"channel": "C0123ABCD", "text": " "}):
         try:
             post(bad)

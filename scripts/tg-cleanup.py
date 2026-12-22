@@ -210,7 +210,7 @@ def busy_dirs():
 def open_cards():
     """Short ids of the cards card-flow still watches: it removes their worktrees itself once they're deployed."""
     try:
-        return set(notchdb.cards_load())
+        return {k for k, v in notchdb.cards_load().items() if not v.get("archived")}
     except Exception:  # no database yet, or it's busy: the worktree is still listed, as not merged yet
         return set()
 
@@ -354,9 +354,18 @@ def where(dest):
     return f"Trash ({dest.name})" if dest else "deleted permanently"
 
 
+def prune(report, gone):
+    """Takes what was removed off the report: a worktree's branch goes with it, and so does anything inside a removed folder."""
+    dirs = [Path(i["path"]) for i in report["items"] if i["id"] in gone and i["kind"] != "branch"]
+    brs = {(i["repo"], i["branch"]) for i in report["items"] if i["id"] in gone and i.get("branch")}
+    report["items"] = [i for i in report["items"] if i["id"] not in gone and (i["kind"] != "branch" or (i["repo"], i["branch"]) not in brs)
+                       and (i["kind"] == "branch" or not any(d in Path(i["path"]).parents for d in dirs))]
+    return report
+
+
 def apply(ids):
     report = json.loads(REPORT.read_text())
-    want, busy = set(ids), busy_dirs()
+    want, busy, gone = set(ids), busy_dirs(), set()
     in_use = lambda p: any(b == p or p in b.parents for b in busy)
     for it in report["items"]:
         if it["id"] not in want:
@@ -377,23 +386,30 @@ def apply(ids):
                 log(f"worktree {p} -> {where(dest)}, HEAD {sha}")
                 if it["branch"] and git(main, "branch", "-D", it["branch"]) is not None:
                     log(f"branch {it['repo']}:{it['branch']} deleted (restore: git branch {it['branch']} {sha})")
+                gone.add(it["id"])
             elif it["kind"] == "branch":
                 if git(p, "rev-parse", "--verify", "--quiet", f"refs/heads/{it['branch']}") != it["sha"]:
                     log(f"kept branch {it['repo']}:{it['branch']}: moved since the scan"); continue
                 if git(p, "branch", "-D", it["branch"]) is not None:
                     log(f"branch {it['repo']}:{it['branch']} deleted (restore: git branch {it['branch']} {it['sha']})")
+                    gone.add(it["id"])
             elif it["kind"] in ("file", "junk"):
-                if not file_ok(p):
+                if not file_ok(p, busy):
                     log(f"kept {p}: changed or in use since the scan"); continue
                 log(f"file {p} -> {where(trash(p))}")
+                gone.add(it["id"])
             elif it["kind"] == "cache" and p.is_dir() and p.name in CACHES:
                 if in_use(p.parent):
                     log(f"kept cache {p}: a program is running in its project"); continue
                 dest = trash(p)
                 log(f"cache {p} -> {where(dest)}")
+                gone.add(it["id"])
         except Exception as e:  # one failure must not stop the rest
             log(f"failed {it['id']}: {e}")
-    scan()
+    # no rescan: a full scan (fetch, gh, du, the rules review) took minutes and the panel gave up waiting
+    tmp = REPORT.with_suffix(".tmp")
+    tmp.write_text(json.dumps(prune(report, gone), indent=1))
+    tmp.replace(REPORT)
 
 
 if __name__ == "__main__":
@@ -434,6 +450,9 @@ if __name__ == "__main__":
                           (({}, "", True, False, {"Ab12"}), "Unpushed commits"), (({}, "", False, False, {"Ab12"}), "Card still open"), (({}, "", False, False, set()), "Not merged yet")):
             assert blocked_why(w, *args) == why, (args, why)
         assert blocked_why(Path("/elsewhere/x"), {}, "", False, False, set()) == "Outside the projects folder"
+        rep = {"items": [{"id": "w", "kind": "worktree", "repo": "r", "path": "/p/r-cards/x", "branch": "x"}, {"id": "b", "kind": "branch", "repo": "r", "path": "/p/r", "branch": "x"},
+                         {"id": "c", "kind": "cache", "repo": "r", "path": "/p/r-cards/x/node_modules"}, {"id": "k", "kind": "branch", "repo": "r", "path": "/p/r", "branch": "y"}]}
+        assert [i["id"] for i in prune(rep, {"w"})["items"]] == ["k"]
         print("ok")
     else:
         print(__doc__)

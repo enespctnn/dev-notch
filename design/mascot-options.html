@@ -1,0 +1,40 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Claude mascot animation options</title><style>
+body{margin:0;background:#111;color:#f2f2f7;font:13px -apple-system,"SF Pro Text",sans-serif;padding:28px;display:flex;flex-direction:column;gap:20px;align-items:center}
+h1{font-size:17px;margin:0}p.n{color:#98989f;margin:-8px 0 0;width:680px;line-height:1.45}
+.opt{box-sizing:border-box;width:680px;background:#1c1c1e;border-radius:14px;padding:16px 18px;box-shadow:0 0 0 1px #38383a;display:grid;gap:12px}
+.opt.rec{box-shadow:0 0 0 1.5px #d77757}.opt h2{margin:0;font-size:15px}.opt h2 small{color:#d77757;font-weight:500;margin-left:8px}
+.row{display:flex;gap:14px;align-items:flex-end}.st{display:grid;gap:6px;justify-items:center;color:#98989f;font-size:11.5px}
+.big{background:#000;border-radius:10px;padding:14px 18px;color:#d77757}.big svg{width:96px;height:78px}
+.bar{background:#000;border-radius:0 0 12px 12px;height:34px;display:flex;align-items:center;padding:0 14px;gap:4px;font-weight:600;font-size:13px}.bar svg{width:16px;height:13px;color:#d77757}.bar i{width:120px}
+.rail{background:#000;border-radius:10px;width:36px;height:36px;display:grid;place-items:center}.rail svg{width:24px;height:19.5px;color:#d77757}
+.off svg{color:#6b6b70!important}.why{color:#98989f;line-height:1.45}
+</style></head><body>
+<h1>Claude's mascot: what it does while Claude works</h1>
+<p class="n"><b style="color:#d77757">Enes picked C (Dec 2026).</b> The poses are Claude Code's own (2.1.346): look left, look right, arms up, crouch and jump. Shared by every option: one pixel of the mascot is a whole number of screen pixels, so nothing bends; a one-shot timer swaps the drawing only when the pose changes; it stops when nothing is working, while the screen sleeps and with reduced motion. Each card shows it enlarged, then at its real size in the closed bar and in the rail.</p>
+<div id="o"></div>
+<script>
+// b: how far the body is down (-1 up), l1/l2: each leg pair lifted, e: eyes sideways, k: eyes shut, a: arms up
+const P = ({ b = 0, l1 = 0, l2 = 0, e = 0, k = 0, a = 0, j = 0 } = {}) => {
+  const y = b - j, A = y + (a ? 2 : 4), f = 10 - j, leg = (x, u) => `M${x} ${y + 8}h1V${f - u}h-1z`;
+  const eye = (x) => k ? `M${x + e} ${y + 3}v1h1v-1z` : `M${x + e} ${y + 2}v2h1v-2z`;
+  return `M3 ${y}v8h12v-8zM1 ${A}v2h2v-2zM15 ${A}v2h2v-2z${eye(5)}${eye(12)}${leg(4, l1)}${leg(11, l1)}${leg(6, l2)}${leg(13, l2)}`;
+};
+const R = P(), w = [[P({ l2: 1 }), 250], [P({ b: -1, l1: 1 }), 250]], walk = (n) => Array(n).fill(w).flat();
+const look = [[P({ e: -1 }), 700], [R, 250], [P({ e: 1 }), 700], [R, 300]], blink = [[P({ k: 1 }), 130], [R, 500]];
+const hop = [[P({ b: 1 }), 160], [P({ j: 2 }), 200], [P({ b: 1 }), 130], [R, 600]], cheer = [[P({ a: 1 }), 320], [R, 220], [P({ a: 1 }), 320], [R, 500]];
+const routine = [...walk(5), ...look, ...walk(4), ...blink, ...hop, ...walk(4), ...cheer];
+const wave = [[P({ a: 1 }), 450], [R, 450]], done = [...hop, ...cheer, [R, 2500]];
+const O = [
+  ["0", "Walk only", "what the app did, with the drawing fixed", [["Working", walk(1)]], "Two frames, four changes a second. Only says that Claude is working."],
+  ["A", "Routine", "", [["Working", routine]], "Walks, stops to look left and right, blinks, hops and throws its arms up, about 12 seconds round. Closest to Claude Code's own mascot. It rests between moves, so it changes less often than the walk."],
+  ["B", "One move per state", "", [["Working", walk(1)], ["Asks you something", wave], ["Just finished (once)", done], ["Nothing running", [[R, 1e9]], 1]], "Each move means something: you can tell from the bar that Claude is waiting for you or has just finished. The bell already counts the questions, so part of it is said twice."],
+  ["C", "Routine, and a jump when it finishes", "recommended", [["Working", routine], ["Just finished (once)", done], ["Nothing running", [[R, 1e9]], 1]], "A's routine while Claude works, and B's hop and cheer once when a session finishes, then it stands still and grey. Lively without repeating the bell."],
+];
+const svg = '<svg viewBox="1 -2 16 13" fill="currentColor" shape-rendering="crispEdges"><path fill-rule="evenodd"/></svg>';
+document.getElementById("o").outerHTML = O.map(([k, t, r, s, y]) => `<div class="opt${r === "recommended" ? " rec" : ""}"><h2>${k === "0" ? "Before" : k} · ${t}${r ? `<small>${r}</small>` : ""}</h2><div class="row">${s.map(([n, , off], i) => `<div class="st${off ? " off" : ""}" data-s="${k}${i}"><div class="big">${svg}</div>${n}</div>`).join("")}</div>
+<div class="row"><div class="bar" data-s="${k}0">${svg}2<i></i></div><div class="rail" data-s="${k}0">${svg}</div></div><div class="why">${y}</div></div>`).join("");
+for (const [k, , , s] of O) s.forEach(([, seq], i) => {
+  const ps = document.querySelectorAll(`[data-s="${k}${i}"] path`); let n = -1;
+  (function step() { n = (n + 1) % seq.length; for (const p of ps) p.setAttribute("d", seq[n][0]); if (seq[n][1] < 1e6) setTimeout(step, seq[n][1]); })();
+});
+</script></body></html>

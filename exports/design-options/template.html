@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Order filters: options</title>
+<meta name="claude:search" content="A design comparison page. Try each working option in different states and widths, read its trade-offs, pick one and copy the reply.">
+<style>
+/* Page chrome: leave as it is. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17181a);--ink:light-dark(#16181b,#f1f2f4);--mute:light-dark(#5c636b,#a3aab2);--line:light-dark(#d9dde1,#363a3f);--soft:light-dark(#f2f4f5,#222427);--acc:light-dark(#0b57d0,#8ab4f8);--on:light-dark(#fff,#10233f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:auto;padding:32px 16px 48px}h1{font-size:34px;line-height:1.1;margin:0 0 12px}h2{font-size:22px;margin:0}h3{font-size:16px;margin:24px 0 8px}
+p,header ul{max-width:70ch}a{color:var(--acc)}button,textarea{font:inherit;color:inherit}:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.scroll{overflow-x:auto}.prac{border-collapse:collapse;width:100%;font-size:14px}.prac th,.prac td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}.prac .y{text-align:center;width:60px}
+.bar{display:flex;flex-wrap:wrap;gap:8px 24px;position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 0;margin-top:24px;border-bottom:1px solid var(--line)}
+.sw{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:14px}.sw button{border:1px solid var(--line);background:none;border-radius:8px;min-height:36px;padding:0 12px;cursor:pointer}.sw [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.opt{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px 24px;padding:32px 0;border-bottom:1px solid var(--line)}.opt>h2{grid-column:1/-1}.rec{font-size:13px;font-weight:500;color:var(--acc);margin-left:8px}
+.note{font-size:14px}.note dt{font-weight:600;margin-top:10px}.note dd{margin:0;color:var(--mute)}.pick{margin-top:16px;width:100%;min-height:44px;border:1px solid var(--acc);border-radius:8px;background:none;color:var(--acc);font-weight:600;cursor:pointer}.pick[aria-pressed=true]{background:var(--acc);color:var(--on)}
+.frame{width:100%;max-width:var(--w,100%);justify-self:center;align-self:start;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.reply{padding-top:32px;display:grid;gap:12px;max-width:720px}.reply textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--soft)}.reply .pick{width:auto;justify-self:start;padding:0 20px;margin:0}
+@media(max-width:820px){.opt{grid-template-columns:minmax(0,1fr)}}
+
+/* The mockups: REPLACE with the project's own tokens and component shapes. Everything stays under .frame. */
+.frame{--f-bg:#fff;--f-ink:#1f2430;--f-mute:#667085;--f-line:#e4e7ec;--f-acc:#175cd3;color-scheme:light;background:var(--f-bg);color:var(--f-ink);font:14px/1.45 system-ui,sans-serif}
+.frame .in{display:flex;flex-wrap:wrap;gap:8px;padding:14px;border-bottom:1px solid var(--f-line)}.frame .side{display:grid;grid-template-columns:150px 1fr}.frame .side .in{flex-direction:column;border:0;border-right:1px solid var(--f-line)}
+.frame button{border:1px solid var(--f-line);background:none;border-radius:6px;min-height:32px;padding:0 10px;cursor:pointer}.frame button[aria-pressed=true]{border-color:var(--f-acc);color:var(--f-acc)}
+.frame .row{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;border-bottom:1px solid var(--f-line)}.frame .row span,.frame .msg{color:var(--f-mute)}.frame .msg{padding:40px 14px;text-align:center}.frame .sk{height:14px;margin:14px;border-radius:4px;background:var(--f-line)}
+</style></head><body><main>
+
+<!-- REPLACE: feature, problems found, what stays. After the pick, add: <p><b>Picked B (Mon YYYY).</b> …</p> -->
+<header><h1>Order filters: options</h1>
+<p>People open this list to find orders that need action. Sample data throughout.</p>
+<h3>What's wrong today</h3><ul><li>Filters sit in a dialog, so you can't see which ones are on.</li><li>An empty result looks the same as a list with no orders yet.</li></ul>
+<h3>What every option keeps</h3><ul><li>The same three statuses and the current URL parameters.</li></ul></header>
+
+<h3>Common practices</h3><div class="scroll"><table class="prac" id="prac"></table></div>
+<div class="bar"><div class="sw" id="states"></div><div class="sw" id="widths"></div></div>
+<div id="opts"></div>
+<section class="reply"><h2>Your pick</h2><label for="say">Anything to change or take from another option?</label><textarea id="say" rows="3"></textarea>
+<label for="out">Reply to paste back</label><textarea id="out" rows="3" readonly></textarea><button class="pick" id="copy">Copy reply</button></section>
+</main>
+<script>{
+// REPLACE from here …
+const FEATURE="Order filters", STATES=["Filled","Empty","Loading","Error"];
+// [practice, who does it, source URL you read, who follows it: "0" is today's version]
+const PRACTICES=[["Active filters stay visible","Sample source","https://example.com","AB"],["An empty result offers to clear the filters","Sample source","https://example.com","AB"],["The first view needs no choice","Sample source","https://example.com","0AB"]];
+const ORDERS=[["#1042 Desk lamp","Late"],["#1041 Office chair","Paid"],["#1039 Monitor arm","Paid"],["#1036 Notebook set","Refunded"]];
+const on={A:"All",B:"All"};                      // each option's own state
+const chips=k=>["All","Late","Paid","Refunded"].map(s=>`<button data-f="${k}:${s}" aria-pressed="${on[k]===s}">${s}</button>`).join("");
+const list=(k,st)=>{
+  if(st==="Loading")return '<div class="sk"></div>'.repeat(4);
+  if(st==="Error")return '<div class="msg">Couldn\'t load orders. <button>Try again</button></div>';
+  const r=st==="Empty"?[]:ORDERS.filter(o=>on[k]==="All"||o[1]===on[k]);
+  return r.map(o=>`<div class="row"><b>${o[0]}</b><span>${o[1]}</span></div>`).join("")||`<div class="msg">No orders match. <button data-f="${k}:All">Clear filters</button></div>`;
+};
+const OPTIONS=[
+ {k:"A",name:"Chips above the list",rec:"Recommended: one click to filter, and it reuses the list as it is.",view:st=>`<div class="in">${chips("A")}</div>${list("A",st)}`,
+  note:{Borrows:"Filter chips, from the sample source",Better:"The current filter is always in view","Trade-off":"Runs out of room past six filters",Reuses:"Button, list row","New code":"Small"}},
+ {k:"B",name:"Filter sidebar",view:st=>`<div class="side"><div class="in">${chips("B")}</div><div>${list("B",st)}</div></div>`,
+  note:{Borrows:"Faceted sidebar, from the sample source",Better:"Room for many filters","Trade-off":"Takes width from the list, worst on phones",Reuses:"Button, list row","New code":"Medium"}}];
+document.addEventListener("click",e=>{const f=e.target.closest("[data-f]");if(f){const[k,s]=f.dataset.f.split(":");on[k]=s;draw()}}); // the mockups' own clicks
+// … to here. The rest is the page's own.
+
+const $=i=>document.getElementById(i),KEY="options:"+FEATURE,WIDTHS={Full:"100%",Phone:"375px"};
+let ui={state:STATES[0],width:"Full",pick:"",say:""};
+try{ui={...ui,...JSON.parse(localStorage.getItem(KEY)||"{}")}}catch{}
+const sw=(id,label,list,key)=>$(id).innerHTML=label+" "+list.map(v=>`<button data-u="${key}:${v}" aria-pressed="${ui[key]===v}">${v}</button>`).join("");
+$("prac").innerHTML=`<tr><th>Practice</th><th>Seen in</th><th class="y">Today</th>${OPTIONS.map(o=>`<th class="y">${o.k}</th>`).join("")}</tr>`+PRACTICES.map(([p,who,url,by])=>`<tr><td>${p}</td><td><a href="${url}">${who}</a></td>${["0",...OPTIONS.map(o=>o.k)].map(k=>`<td class="y">${by.includes(k)?"Yes":"–"}</td>`).join("")}</tr>`).join("");
+$("opts").innerHTML=OPTIONS.map(o=>`<section class="opt"><h2>${o.k}. ${o.name}${o.rec?'<span class="rec">Recommended</span>':""}</h2><div class="frame" id="f-${o.k}"></div><div class="note">${o.rec?`<b>${o.rec}</b>`:""}<dl>${Object.entries(o.note).map(([t,d])=>`<dt>${t}</dt><dd>${d}</dd>`).join("")}</dl><button class="pick" data-u="pick:${o.k}">Pick ${o.k}</button></div></section>`).join("");
+$("say").value=ui.say;
+function draw(){
+  sw("states","State",STATES,"state");sw("widths","Width",Object.keys(WIDTHS),"width");
+  document.documentElement.style.setProperty("--w",WIDTHS[ui.width]);
+  for(const o of OPTIONS){$("f-"+o.k).innerHTML=o.view(ui.state);const b=document.querySelector(`[data-u="pick:${o.k}"]`);b.setAttribute("aria-pressed",ui.pick===o.k);b.textContent=(ui.pick===o.k?"Picked ":"Pick ")+o.k}
+  const o=OPTIONS.find(o=>o.k===ui.pick);
+  $("out").value=o?`${FEATURE}: I pick ${o.k} (${o.name}).${ui.say.trim()?" "+ui.say.trim():""} Record the pick, then build it.`:"Pick an option above first.";$("copy").disabled=!o;
+  try{localStorage.setItem(KEY,JSON.stringify(ui))}catch{}
+}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-u]");if(!b)return;const key=b.dataset.u.split(":")[0],v=b.dataset.u.slice(key.length+1);ui[key]=v;draw();if(key!=="pick")document.querySelector(`[data-u="${b.dataset.u}"]`).focus()});
+$("say").addEventListener("input",e=>{ui.say=e.target.value;draw()});
+$("copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("out").value);$("copy").textContent="Copied"}catch{$("out").select();$("copy").textContent="Press Cmd/Ctrl+C"}setTimeout(()=>$("copy").textContent="Copy reply",2000)});
+draw();
+}</script></body></html>

@@ -1,0 +1,124 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Who Claude asks: people per role, options</title><style>
+:root{color-scheme:dark;--bg:#000;--ink:#e8e6df;--mute:#8a8780;--line:#2a2a2a;--card2:#141414;--acc:#d77757;--bad:#ff6b61;--warn:#e5b454;--ok:#7fbf6a}
+*{box-sizing:border-box}body{margin:0;background:#1a1a1a;color:#f5f5f7;font:13px/1.4 -apple-system,"SF Pro Text",sans-serif;padding:28px;display:flex;flex-direction:column;align-items:center;gap:44px}
+header.top,section.opt{width:1040px}header.top h1{font-size:20px;margin:0 0 6px}header.top p{color:#aaa;margin:6px 0;line-height:1.55}header.top b,.note b{color:#fff}header.top a{color:#d77757}
+section.opt{display:grid;grid-template-columns:680px 1fr;gap:12px 24px;align-items:start}h2{grid-column:1/-1;margin:0;font-size:16px}h2 small{color:#aaa;font-weight:400;margin-left:8px}.rec{border:1px solid var(--ok);color:var(--ok);border-radius:4px;padding:1px 6px;font-size:11px;margin-left:8px}
+.note{color:#aaa;line-height:1.55;font-size:12.5px}.note ul{padding-left:18px;margin:6px 0}
+button{font:inherit;color:inherit;cursor:pointer}:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.frame{position:relative;width:680px;height:640px;border-radius:0 0 26px 26px;background:#000;padding:8px 40px;box-shadow:0 0 0 1px #d7775766;overflow:hidden;font:12px/1.45 ui-monospace,"SF Mono",Menlo,monospace;color:var(--ink)}
+.sheet{height:100%;border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;overflow:hidden;background:#000;position:relative}
+.hd{display:flex;align-items:flex-start;gap:10px;padding:14px 18px 6px;font-weight:600;font-size:13.5px}.hd span{flex:1}.hd>i{color:var(--mute);font-style:normal;font-weight:400}
+.meta{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:0 18px 10px;color:var(--mute);font-size:11.5px}
+.dot{display:inline-flex;align-items:center;gap:5px;color:var(--ink)}.dot:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--warn)}.dot.ok:before{background:var(--ok)}
+.in{overflow-y:auto;padding:2px 18px 18px;flex:1}.in::-webkit-scrollbar{width:10px}.in::-webkit-scrollbar-thumb{background:#2c2c2c;border-radius:5px;border:3px solid #000}
+h4{margin:14px 0 6px;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);font-weight:600;display:flex;align-items:center;gap:8px}h4 em{flex:1}
+.grp{border:1px solid var(--line);border-radius:10px}
+.b{background:none;border:1px solid #444;border-radius:5px;min-height:26px;padding:0 9px;font-size:12px;white-space:nowrap;transition:background-color .18s,border-color .18s}.b:hover{background:#1c1c1c}.b.go{border-color:var(--acc);color:var(--acc)}.b.go:hover{background:#d777571c}.b.red{color:var(--bad);border-color:#ff6b6188}.b.ic{padding:0 7px}
+.lk{border:0;background:none;padding:0;color:var(--acc);font-size:11.5px;white-space:nowrap}.lk:hover{text-decoration:underline}.lk.m{color:var(--mute)}
+.bar{display:flex;gap:6px;align-items:center;padding:0 18px 12px;border-bottom:1px solid var(--line)}.bar i{flex:1}
+.dl{display:grid;grid-template-columns:96px 1fr auto;gap:0;margin:0}.dl>*{padding:7px 12px;border-top:1px solid var(--line);margin:0;min-width:0}.dl>:nth-child(-n+3){border-top:0}.dl dt{color:var(--mute)}.dl dd{overflow-wrap:anywhere}.dl .ac{display:flex;gap:6px;align-items:center;justify-content:flex-end}
+.dl2{display:grid;grid-template-columns:96px 1fr;margin:0}.dl2>*{padding:7px 12px;border-top:1px solid var(--line);margin:0;min-width:0}.dl2>:nth-child(-n+2){border-top:0}.dl2 dt{color:var(--mute)}.dl2 dd{overflow-wrap:anywhere}
+.bch{display:inline-block;max-width:100%;background:#1a1a1a;border:1px solid var(--line);border-radius:5px;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
+small.s{display:block;color:var(--mute);font-size:11px}
+.tl{list-style:none;margin:0;padding:8px 12px 8px 36px;position:relative}.tl:before{content:"";position:absolute;left:20px;top:14px;bottom:14px;width:1px;background:var(--line)}
+.tl li{position:relative;display:flex;gap:8px;padding:5px 0}.tl li>b{position:absolute;left:-24px;top:5px;width:17px;height:17px;border-radius:5px;display:grid;place-items:center;font:700 9px -apple-system,sans-serif;color:#000}
+.tl .tx{flex:1;min-width:0}.tl .tm{color:var(--mute);font-size:11px;white-space:nowrap}.tl .ln{display:flex;gap:12px;flex-wrap:wrap;margin-top:2px}
+.T{background:#579dff}.C{background:#d77757}.G{background:#3fb950}.S{background:#ecb22e}
+.frow{display:flex;gap:12px;align-items:center;padding:9px 12px;border-top:1px solid var(--line)}.frow:first-child{border-top:0}.frow .fl{flex:1;min-width:0}.frow .fl small{display:block;color:var(--mute);font-size:11px}
+.segc{display:inline-flex;gap:2px;padding:2px;border-radius:8px;background:var(--card2);flex-wrap:wrap}.segc button{background:none;border:0;min-height:24px;padding:0 10px;border-radius:6px;color:var(--mute);font-size:11.5px}.segc button.on{background:#000;color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.sin{background:#0c0c0c;border:1px solid var(--line);border-radius:6px;color:var(--ink);font:inherit;padding:4px 8px;width:220px}
+.menu{position:absolute;right:18px;top:92px;width:250px;background:#111;border:1px solid #444;border-radius:10px;padding:4px;box-shadow:0 14px 40px #000;z-index:2}
+.menu button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:6px;padding:6px 10px;font-size:12px}.menu button:hover{background:#1f1f1f}.menu button small{display:block;color:var(--mute);font-size:10.5px}.menu hr{border:0;border-top:1px solid var(--line);margin:4px 2px}.menu .red{color:var(--bad)}
+.dz{border-color:#ff6b6144}.dz .frow .b{flex:none}
+.cols{display:grid;grid-template-columns:1fr 200px;flex:1;min-height:0}.cols>div{overflow-y:auto;padding:2px 14px 16px}.side{border-left:1px solid var(--line);padding:4px 12px 14px!important}
+.side dl{margin:0}.side dt{color:var(--mute);font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;margin-top:10px}.side dd{margin:3px 0 0;overflow-wrap:anywhere}.side .b{width:100%;margin-top:6px;text-align:left}.side select{width:100%;background:#0c0c0c;border:1px solid var(--line);border-radius:6px;color:var(--ink);font:inherit;padding:3px 6px}
+.frame.short{height:400px}.stack{display:flex;flex-direction:column;gap:10px}.cap{color:#aaa;font-size:11.5px;margin:0 0 -4px}
+.qz{display:flex;gap:6px;padding:0 18px 10px;color:var(--mute);font-size:11px}.qz span{flex:1;border-top:2px solid var(--line);padding-top:4px}.qz span.on{border-color:var(--acc);color:var(--ink)}.qz span.done{border-color:#d7775766}
+h3{margin:4px 0 2px;font-size:14px}.mt{color:var(--mute);font-size:11.5px;margin:0 0 10px}
+.rl{display:grid;grid-template-columns:110px 1fr auto;align-items:center}.rl>*{padding:8px 12px;border-top:1px solid var(--line);min-width:0}.rl>:nth-child(-n+3){border-top:0}.rl dt{color:var(--ink);font-weight:600}.rl dt small{display:block;font-weight:400;color:var(--mute);font-size:10.5px}
+.pk{display:inline-flex;align-items:center;gap:7px;background:#0c0c0c;border:1px solid var(--line);border-radius:6px;padding:3px 8px;min-width:180px}.pk:after{content:"▾";margin-left:auto;color:var(--mute);font-size:10px}
+.av{width:18px;height:18px;border-radius:50%;display:inline-grid;place-items:center;font:700 9px -apple-system,sans-serif;color:#000;flex:none}
+.a1{background:#e8a0bf}.a2{background:#9ec5fe}.a3{background:#a3d9a5}.a4{background:#f5c77e}.a5{background:#c3b1e1}.a6{background:#8fd3d0}
+.why{font-size:10.5px;border-radius:4px;padding:1px 6px;white-space:nowrap;color:var(--mute);border:1px solid var(--line)}.why.c{color:#579dff;border-color:#579dff66}.why.d{color:var(--acc);border-color:#d7775766}
+.qzf{display:flex;gap:6px;padding:10px 18px;border-top:1px solid var(--line)}.qzf i{flex:1}
+.quote{margin:8px 0 0;padding:8px 10px;border-left:2px solid #579dff;background:#0b1220;color:#b8c7e0;font-size:11px;border-radius:0 6px 6px 0}.quote mark{background:#579dff33;color:#cfe0ff;border-radius:3px;padding:0 2px}
+.split2{display:grid;grid-template-columns:170px 1fr;height:100%}.split2>div{padding:10px 12px;overflow:hidden}.split2 .l{border-right:1px solid var(--line)}
+.ri{display:flex;justify-content:space-between;padding:6px 8px;border-radius:6px;color:var(--mute)}.ri.on{background:#1c1c1c;color:var(--ink)}.ri em{font-style:normal;font-size:11px}
+.ml{list-style:none;margin:0;padding:0}.ml li{display:flex;align-items:center;gap:8px;padding:7px 4px;border-top:1px solid var(--line)}.ml li:first-child{border-top:0}.ml .n{color:var(--mute);width:16px;text-align:right}.ml .h{color:var(--mute);cursor:grab}.ml .tx{flex:1}.ml small{color:var(--mute);display:block;font-size:10.5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:14px;padding:2px 9px 2px 3px;font-size:11.5px}.chip.on{border-color:var(--acc);background:#d777571a}
+.esc{color:var(--mute);font-size:11px;margin-top:6px}
+.sg li{display:flex;align-items:center;gap:8px;padding:7px 12px;border-top:1px solid var(--line)}.sg{list-style:none;margin:0;padding:0}.sg li:first-child{border-top:0}.sg .tx{flex:1;min-width:0}.sg small{display:block;color:var(--mute);font-size:10.5px}.ck{width:14px;height:14px;border:1px solid #555;border-radius:3px;flex:none;display:grid;place-items:center;font-size:10px}.ck.on{background:var(--acc);border-color:var(--acc);color:#000}
+</style></head><body>
+<header class="top"><h1>Who Claude asks: a person per role for each task (Dec 2026)</h1>
+<p><b style="color:#7fbf6a">Enes picked A (Dec 18, 2026).</b> Built with the quiz step after Questions, rows in the sheet's right column, and Team roles as a form in Settings &gt; Slack (name, words, people in order).</p>
+<p><b>Asked for:</b> for any task, pick who Claude tags in each team (designer, product, tester…), not only where it asks; with defaults, a priority among the people of a role, and suggestions read from the Trello card's description when it names someone.</p>
+<p><b>Today:</b> New task's Questions step and the sheet's <i>Questions go to</i> pick only the channel. <code>slack_where</code> writes every channel member with their Slack title into <code>.card-flow/slack.md</code>, and the <code>slack-ask</code> skill guesses the right person from the titles. Nothing says "for design, ask Ece", and a card that says <i>Tasarım: Ece</i> is ignored.</p>
+<p><b>The same in all three:</b> the session still never posts itself; card-flow writes the picked people into <code>slack.md</code> as "Designer → U0… Ece (picked for this task)", and the skill asks that person for that kind of question (others in the channel only when no role fits). Suggestions from the card are free (the description is already read by <code>--cards</code>; names are matched against the channel's members, no Claude call). The picks are stored on the card as Slack IDs only, no names. Your own questions still come to the bell. Claude's terminal theme; fake names.</p>
+<p><b>Looked at:</b> GitHub's reviewers box (Suggestions from who touched the files, CODEOWNERS as the default), Linear's team settings (a default assignee and triage owner per team), PagerDuty's escalation policies (a priority list: if the first doesn't answer, the next) and Discord's Roles &gt; Manage Members (your User permissions pane).</p></header>
+
+<section class="opt"><h2>A. Team roles with a default, picked per task<span class="rec">Recommended</span><small>Linear's team defaults, GitHub's Suggestions</small></h2>
+<div class="stack"><p class="cap">New task, a new step after Questions (and the same rows in the task's sheet)</p>
+<div class="frame"><div class="sheet">
+<div class="hd"><span>New task</span><i>✕</i></div>
+<div class="qz"><span class="done">Card</span><span class="done">Automate</span><span class="done">Questions</span><span class="on">Who to ask</span><span>Prompt</span></div>
+<div class="in">
+<h3>Who should Claude ask?</h3><p class="mt">One person per role, in #web-squad. Your team's default is picked; the card can change it.</p>
+<div class="grp"><dl class="rl">
+<dt>Design<small>Figma, copy, layout</small></dt><dd><span class="pk"><b class="av a1">E</b>Ece Kaya</span></dd><dd><span class="why c">From the card</span></dd>
+<dt>Product<small>Scope, rules</small></dt><dd><span class="pk"><b class="av a2">D</b>Deniz Arslan</span></dd><dd><span class="why d">Default</span></dd>
+<dt>Testing<small>How to check it</small></dt><dd><span class="pk"><b class="av a3">C</b>Cem Yıldız</span></dd><dd><span class="why">Card member</span></dd>
+<dt>Backend<small>APIs, data</small></dt><dd><span class="pk" style="color:var(--mute)">Nobody: don't ask</span></dd><dd><span class="why d">Default</span></dd>
+</dl></div>
+<div class="quote">From the card's description: "…yeni kart tasarımı <mark>Tasarım: @ece</mark> onayladı, metinler Figma'da…"</div>
+<p class="mt" style="margin-top:10px">Questions that fit no role go to the channel's members by their Slack title, as today. Questions about the session come to you.</p>
+</div>
+<div class="qzf"><button class="b">Back</button><i></i><button class="b">Cancel</button><button class="b go">Next</button></div>
+</div></div>
+<p class="cap">Settings &gt; Slack &gt; Team roles (the defaults; order is priority)</p>
+<div class="frame short"><div class="sheet"><div class="hd"><span>Team roles</span></div><div class="in">
+<div class="grp"><dl class="rl">
+<dt>Design</dt><dd><span class="chips"><span class="chip on"><b class="av a4">M</b>1 · Mert</span><span class="chip"><b class="av a1">E</b>2 · Ece</span></span></dd><dd><button class="lk">Edit</button></dd>
+<dt>Product</dt><dd><span class="chips"><span class="chip on"><b class="av a2">D</b>1 · Deniz</span></span></dd><dd><button class="lk">Edit</button></dd>
+<dt>Testing</dt><dd><span class="chips"><span class="chip on"><b class="av a3">C</b>1 · Cem</span><span class="chip"><b class="av a5">A</b>2 · Ada</span></span></dd><dd><button class="lk">Edit</button></dd>
+<dt>Backend</dt><dd><span class="chips"><span class="chip"><b class="av a6">B</b>1 · Burak</span></span><small class="s">Off by default: picked per task</small></dd><dd><button class="lk">Edit</button></dd>
+</dl></div><p class="mt" style="margin-top:10px"><button class="lk">+ Add role</button> · The first person is the default; the others are offered first in the picker.</p></div></div></div>
+</div>
+<div class="note"><b>Set your team once, change one person per task when needed.</b><ul><li>Settings > Slack gets a Team roles list: a role, its people in priority order (the first is the default), and a few words on what it answers, which the skill uses to route.</li><li>New task gets a "Who to ask" step after Questions, skipped when nothing differs from the defaults (like the Repo step; Back reaches it). The sheet's right column shows the same rows under Questions go to.</li><li><b>Suggestions, strongest first:</b> a person the card's description names next to a role word (<i>Tasarım:</i>, <i>design</i>, <i>PO</i>, <i>test</i>) or by @mention; a card member whose Slack title fits the role; the role's default. The tag says which.</li><li>Priority means the order in the picker and the default, not waiting for one person and then asking the next.</li></ul><b>Trade-off:</b> one setup screen before it helps. <b>New code:</b> medium: config <code>slack.roles</code>, a quiz step and sheet rows with the house combobox, the description match in <code>card-flow.py</code>, a line in <code>slack.md</code> and in <code>slack-ask</code>.</div></section>
+
+<section class="opt"><h2>B. Roles with an escalation order<small>PagerDuty's escalation policies, Discord's Manage Members</small></h2>
+<div class="stack"><p class="cap">Settings &gt; Slack &gt; Team roles, laid out like User permissions</p>
+<div class="frame"><div class="sheet"><div class="hd"><span>Team roles</span><i></i></div>
+<div class="split2"><div class="l">
+<div class="ri on">Design<em>2</em></div><div class="ri">Product<em>1</em></div><div class="ri">Testing<em>2</em></div><div class="ri">Backend<em>1</em></div><div style="margin-top:8px"><button class="lk">+ Add role</button></div></div>
+<div><h4 style="margin-top:0"><em>Design: asked in this order</em><button class="lk">Add people</button></h4>
+<div class="grp" style="padding:2px 10px"><ul class="ml">
+<li><span class="h">⠿</span><span class="n">1</span><b class="av a4">M</b><span class="tx">Mert Demir<small>Product Designer</small></span><button class="lk m">Remove</button></li>
+<li><span class="h">⠿</span><span class="n">2</span><b class="av a1">E</b><span class="tx">Ece Kaya<small>UI Designer</small></span><button class="lk m">Remove</button></li></ul></div>
+<h4>When the first doesn't answer</h4>
+<div class="grp"><div class="frow"><div class="fl">Ask the next one after<small>A new tag in the same thread</small></div><div class="segc"><button>Never</button><button class="on">4 h</button><button>Next work day</button></div></div></div>
+<h4>What this role answers</h4><div class="grp"><div class="frow"><div class="fl" style="color:var(--mute)">Figma, copy, colours, layout, empty states</div></div></div>
+<p class="mt" style="margin-top:10px">On a task: the sheet shows Design → Mert, with Ece next. A card that names someone puts them first for that task.</p>
+</div></div></div></div></div>
+<div class="note"><b>"Priority" as a real chain.</b><ul><li>Each role is an ordered list (drag to reorder, as in the rail). Claude's question tags the first; if they haven't replied after the wait, card-flow tags the next in the same thread, free.</li><li>Per task: the sheet's right column lists each role's first person with a dropdown; the card's description can move someone to the top for that task.</li><li>Built on the User permissions pane's split, so it looks at home in the Slack tab's settings.</li></ul><b>Trade-off:</b> the most behaviour to get right (time-outs, holidays, someone answering late after the next was tagged), and more pings for the team. <b>New code:</b> the most: A plus a timed re-ask in <code>slack_asks</code>.</div></section>
+
+<section class="opt"><h2>C. No setup: pick people per task from suggestions<small>GitHub's reviewers box</small></h2>
+<div class="stack"><p class="cap">New task's Questions step, extended (and the same box in the sheet)</p>
+<div class="frame"><div class="sheet">
+<div class="hd"><span>New task</span><i>✕</i></div>
+<div class="qz"><span class="done">Card</span><span class="done">Automate</span><span class="on">Questions</span><span>Prompt</span></div>
+<div class="in">
+<h3>Where and whom should Claude ask?</h3><p class="mt">#web-squad · tick the people Claude may tag. It picks among them by their Slack title.</p>
+<h4>Suggested</h4><div class="grp"><ul class="sg">
+<li><span class="ck on">✓</span><b class="av a1">E</b><span class="tx">Ece Kaya · UI Designer<small>Named in the card's description: "Tasarım: @ece"</small></span></li>
+<li><span class="ck on">✓</span><b class="av a3">C</b><span class="tx">Cem Yıldız · QA<small>Member of the card</small></span></li>
+<li><span class="ck on">✓</span><b class="av a2">D</b><span class="tx">Deniz Arslan · Product Owner<small>Answered 6 questions on Frontend cards</small></span></li>
+<li><span class="ck"></span><b class="av a4">M</b><span class="tx">Mert Demir · Product Designer<small>Answered 2 questions on Frontend cards</small></span></li></ul></div>
+<h4>Anyone else</h4><input class="sin" style="width:100%" placeholder="Search #web-squad…">
+<p class="mt" style="margin-top:10px">Nobody ticked: Claude may ask anyone in the channel, as today.</p>
+</div>
+<div class="qzf"><button class="b">Back</button><i></i><button class="b">Cancel</button><button class="b go">Next</button></div>
+</div></div></div>
+<div class="note"><b>Nothing to set up; it learns from the card and from who answered before.</b><ul><li>Suggestions: people the description names, card members, then who answered Claude's questions on cards with the same label (from the cards' <code>asks</code>, already stored as IDs).</li><li>No roles: the ticked people go into <code>slack.md</code> as the only ones to ask, and Claude still matches a question to a person by Slack title.</li><li>"Priority" is only the suggestion order.</li></ul><b>Trade-off:</b> no "always ask Mert for design" default, so every task with Automate on needs a look; if titles are vague, Claude may still ask the wrong ticked person. <b>New code:</b> least: one list in the existing step and sheet, the description match, a line in <code>slack.md</code>.</div></section>
+
+<p style="width:1040px;color:#aaa"><b style="color:#fff">Recommendation: A.</b> It gives defaults you set once, the card's names win when they're there, and each task shows exactly who will be tagged for what, with the least new behaviour to go wrong. B's timed re-ask can be added on top later if a role often goes unanswered.</p>
+</body></html>

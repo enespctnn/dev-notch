@@ -31,6 +31,8 @@ func topLeft(_ r: NSRect) -> [String: Double] {
 }
 func notchScreen() -> NSScreen { NSScreen.screens.first { $0.safeAreaInsets.top > 0 } ?? NSScreen.main ?? NSScreen.screens[0] }
 
+func screenID(_ s: NSScreen) -> Int { (s.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.intValue ?? 0 }
+
 func run(_ cmd: String, timeout: Double) -> [String: Any] {
     let p = Process()
     p.executableURL = URL(fileURLWithPath: "/bin/sh")
@@ -251,19 +253,28 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
         // and a global mouse-move monitor (no permission needed) wakes it as soon as the pointer heads for the notch.
         watchTimer(fast: false)
         NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged]) { [weak self] _ in
-            guard let self = self, !self.fastWatch, self.near() else { return }
+            guard let self = self else { return }
+            self.follow()
+            guard !self.fastWatch, self.near() else { return }
             self.watch(); self.watchTimer(fast: true)
         }
         // a monitor plugged in or the lid closed: the notch moves to the screen it belongs on (macOS sends several in a row)
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
             self?.screenWork?.cancel()
             let w = DispatchWorkItem { [weak self] in
-                guard let self = self, mode == "notch", !NSScreen.screens.isEmpty, self.win.frame != self.notchFrame() else { return }
-                self.makeWindow()
+                guard let self = self, self.mode == "notch", !NSScreen.screens.isEmpty, self.screensKey() != self.screensWere else { return }
+                if self.win.frame != self.notchFrame() { self.makeWindow() } else { self.syncCopies() }
                 self.web.evaluateJavaScript("window.pcScreens && window.pcScreens()")
             }
             self?.screenWork = w
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: w)
+        }
+        // an app went full screen or left it: looked at again a second later, since some windows grow after the switch
+        for name in [NSWorkspace.activeSpaceDidChangeNotification, NSWorkspace.didActivateApplicationNotification] {
+            NSWorkspace.shared.notificationCenter.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                self?.showBars()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self?.showBars() }
+            }
         }
         // nothing to show while the screen sleeps or is locked: the page stops refreshing until it wakes
         let ws = NSWorkspace.shared.notificationCenter, dn = DistributedNotificationCenter.default()
@@ -291,6 +302,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
     }
     func watch() {
         guard mode == "notch", win.isVisible else { return }
+        follow()
+        if moving || win.alphaValue == 0 { win.ignoresMouseEvents = true; return watchTimer(fast: false) }
         watchTimer(fast: near())
         let hit = hitRect(), at = NSEvent.mouseLocation, now = NSMouseInRect(at, hit, false)
         // clicks outside the visible pill or panel go through to the apps below
@@ -307,8 +320,94 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
 
     // as tall as the screen allows (less room for the Dock): the open panel's height is the page's choice, per tab, within it
     func notchFrame() -> NSRect {
-        let s = notchScreen(), size = NSSize(width: WINDOW_SIZE.width, height: max(WINDOW_SIZE.height, min(s.frame.height - 90, 1100)))
+        let s = liveScreen(), size = NSSize(width: WINDOW_SIZE.width, height: max(WINDOW_SIZE.height, min(s.frame.height - 90, 1100)))
         return NSRect(x: s.frame.midX - size.width / 2, y: s.frame.maxY - size.height, width: size.width, height: size.height)
+    }
+    // A bar on every monitor (Enes's pick A, Dec 2026, design/monitors-options.html). There is one page: its panel moves to the
+    // monitor the pointer is on while the bar is closed. The other monitors show a still picture of the closed bar, taken again
+    // only when the bar changed (setBars). Not a web view each: two of them took 40 MB and 11% CPU (Enes's ask, Dec 17, 2026).
+    var live: Int?, moving = false, screensWere = ""
+    var copies: [Int: NSPanel] = [:]
+    var barSize: [String: [String: Any]] = [:], barParts: [NSImage?] = [nil, nil] // each monitor's bar size; the bar's two halves
+    var liveFrame = NSRect.zero // the panel's monitor, so a pointer move within it costs nothing
+    func liveScreen() -> NSScreen { NSScreen.screens.first { screenID($0) == live } ?? notchScreen() }
+    func screensKey() -> String { NSScreen.screens.map { "\(screenID($0)) \($0.frame) \($0.safeAreaInsets.top)" }.joined(separator: ";") }
+    func follow() {
+        guard mode == "notch", !moving, hit.height < 60, !NSMouseInRect(NSEvent.mouseLocation, liveFrame, false), win.isVisible,
+              let s = NSScreen.screens.first(where: { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) }), screenID(s) != screenID(liveScreen()) else { return }
+        moving = true; inside = false; lastPt = []
+        web.evaluateJavaScript("window.pcHover && window.pcHover(false)")
+        showBars() // the picture takes over on the monitor it leaves
+        win.alphaValue = 0; win.ignoresMouseEvents = true // hidden until the page has drawn itself for this monitor; the picture shows meanwhile
+        live = screenID(s); liveFrame = s.frame
+        win.setFrame(notchFrame(), display: true)
+        web.callAsyncJavaScript("if (window.pcScreens) await window.pcScreens(); await new Promise(r => setTimeout(r, 60))", in: nil, in: .page) { [weak self] _ in
+            self?.moving = false; self?.showBars(); self?.watch()
+        }
+    }
+    // On a monitor without a camera the bar hides while an app is full screen there: a window exactly as big as the monitor.
+    func fullScreen(_ s: NSScreen) -> Bool {
+        guard s.safeAreaInsets.top == 0 else { return false }
+        let f = topLeft(s.frame)
+        let ws = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+        return ws.contains { w in
+            guard w[kCGWindowLayer as String] as? Int == 0, let b = w[kCGWindowBounds as String] as? [String: Double] else { return false }
+            return b["X"] == f["x"] && b["Y"] == f["y"] && b["Width"] == f["width"] && b["Height"] == f["height"]
+        }
+    }
+    func showBars() {
+        guard mode == "notch", win != nil else { return }
+        let at = screenID(liveScreen())
+        for s in NSScreen.screens { if let c = copies[screenID(s)] { c.alphaValue = screenID(s) == at && !moving || fullScreen(s) ? 0 : 1 } }
+        // an open panel always shows: a notification's click may open it over a full screen app
+        if !moving { win.alphaValue = hit.height < 60 && fullScreen(liveScreen()) ? 0 : 1 }
+    }
+    func syncCopies() {
+        screensWere = screensKey(); liveFrame = liveScreen().frame
+        let want = mode == "notch" && NSScreen.screens.count > 1 ? NSScreen.screens : []
+        for (id, c) in copies where !want.contains(where: { screenID($0) == id }) { c.orderOut(nil); copies[id] = nil }
+        for s in want where copies[screenID(s)] == nil {
+            let p = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+            p.level = .statusBar
+            p.collectionBehavior = [.canJoinAllSpaces, .transient, .fullScreenAuxiliary, .ignoresCycle] // transient: macOS hides it in Mission Control, where it covered the desktops
+            p.isOpaque = false; p.backgroundColor = .clear; p.hasShadow = false
+            p.hidesOnDeactivate = false; p.ignoresMouseEvents = true; p.isReleasedWhenClosed = false
+            p.contentView = NSImageView()
+            copies[screenID(s)] = p
+        }
+        drawCopies()
+        for c in copies.values { c.order(.below, relativeTo: win.windowNumber) }
+        showBars()
+    }
+    // the bar's two halves as pictures, at twice the size so they stay sharp on a Retina screen when taken on an ordinary one
+    func takeBars(_ rects: [[Double]]) {
+        for (i, r) in rects.prefix(2).enumerated() {
+            guard r.count == 4, r[2] >= 1, r[3] >= 1 else { barParts[i] = nil; drawCopies(); continue }
+            let c = WKSnapshotConfiguration()
+            c.rect = NSRect(x: r[0], y: r[1], width: r[2], height: r[3])
+            c.snapshotWidth = NSNumber(value: r[2] * 2)
+            web.takeSnapshot(with: c) { [weak self] img, _ in
+                guard let self = self, let img = img else { return }
+                img.size = NSSize(width: r[2], height: r[3])
+                self.barParts[i] = img; self.drawCopies()
+            }
+        }
+    }
+    func drawCopies() {
+        for s in NSScreen.screens {
+            guard let p = copies[screenID(s)], let b = barSize[String(screenID(s))], let w = b["w"] as? Double, let h = b["h"] as? Double else { continue }
+            let parts = barParts, r: CGFloat = b["flat"] as? Bool == true ? 11 : 16
+            p.setFrame(NSRect(x: s.frame.midX - w / 2, y: s.frame.maxY - h, width: w, height: h), display: false)
+            (p.contentView as? NSImageView)?.image = NSImage(size: NSSize(width: w, height: h), flipped: false) { _ in
+                NSColor.black.setFill()
+                NSBezierPath(roundedRect: NSRect(x: 0, y: 0, width: w, height: h + r), xRadius: r, yRadius: r).fill() // only the bottom corners are round
+                for (i, part) in parts.enumerated() {
+                    guard let part = part else { continue }
+                    part.draw(in: NSRect(x: i == 0 ? 14 : w - 14 - part.size.width, y: ((h - part.size.height) / 2).rounded(), width: part.size.width, height: part.size.height))
+                }
+                return true
+            }
+        }
     }
     // Notch: a borderless panel at status-bar level (above the menu bar). Window: an ordinary titled window.
     func makeWindow() {
@@ -316,12 +415,12 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
         if mode == "notch" {
             // The panel stays at the open size so it never resizes (a resize repaints the page blank for a frame:
             // the flash on hover); the page reports the visible shape through setBounds, kept in hit.
-            let s = notchScreen()
+            let s = liveScreen()
             hit = NSSize(width: 380, height: max(34, s.safeAreaInsets.top))
             let p = Panel(contentRect: notchFrame(),
                           styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
             p.level = .statusBar
-            p.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
+            p.collectionBehavior = [.canJoinAllSpaces, .transient, .fullScreenAuxiliary, .ignoresCycle] // transient: macOS hides it in Mission Control, where it covered the desktops
             p.isOpaque = false
             p.backgroundColor = .clear
             p.hasShadow = false
@@ -345,8 +444,15 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
             w.backgroundColor = .black
             w.appearance = NSAppearance(named: .darkAqua)
             w.minSize = NSSize(width: 520, height: 360)
+            // where you left it: AppKit's own restore moves the window to the active monitor, so the saved place ("x y w h …") is
+            // used as it is while its title bar is on a connected one
+            let was = (UserDefaults.standard.string(forKey: "NSWindow Frame DevNotchWindow") ?? "").split(separator: " ").compactMap { Double($0) }
+            if !w.setFrameUsingName("DevNotchWindow") { w.center() }
             w.setFrameAutosaveName("DevNotchWindow")
-            if w.frame.origin == .zero { w.center() }
+            if was.count >= 4 {
+                let r = NSRect(x: was[0], y: was[1], width: was[2], height: was[3])
+                if NSScreen.screens.contains(where: { $0.visibleFrame.intersects(NSRect(x: r.minX, y: r.maxY - 34, width: r.width, height: 34)) }) { w.setFrame(r, display: false) }
+            }
             w.delegate = self
             win = w
         }
@@ -357,7 +463,64 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
         old?.orderOut(nil)
         inside = false
         fitZoom()
+        if moving { win.alphaValue = 0 } // switchMode or follow shows it once the page has drawn itself
         show()
+        syncCopies()
+    }
+    // The page moves to the other layout's window without a reload (Enes's ask, Dec 17, 2026). A picture of what you see covers
+    // the swap, then shrinks into the bar or grows into the window while it fades; the real window waits, invisible, for the page
+    // to lay itself out (pcMode). With reduced motion, or nothing on screen to start from, it just switches.
+    var afterFull: (() -> Void)?
+    func switchMode(_ want: String, _ done: @escaping () -> Void) {
+        if moving { return DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { self.switchMode(want, done) } }
+        if want == mode { return done() }
+        if mode == "window", win.styleMask.contains(.fullScreen) { // out of full screen first, or its empty space stays behind
+            afterFull = { self.switchMode(want, done) }
+            return win.toggleFullScreen(nil)
+        }
+        moving = true
+        let from = mode == "notch" ? hitRect() : win.frame
+        let swap = { (img: NSImage?) in
+            let ghost = img.map { self.picture($0, from) }
+            self.mode = want
+            UserDefaults.standard.set(want, forKey: "mode")
+            // the bar comes up on the monitor the pointer is on, where follow() would move it anyway
+            if want == "notch", let s = NSScreen.screens.first(where: { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) }) { self.live = screenID(s) }
+            self.lastPt = []
+            self.makeWindow()
+            ghost?.orderFrontRegardless() // changing the activation policy reorders the app's windows
+            self.web.callAsyncJavaScript("if (window.pcMode) await window.pcMode(m); await new Promise(r => setTimeout(r, 60))", arguments: ["m": want], in: nil, in: .page) { _ in
+                done()
+                let end = { self.moving = false; self.win.alphaValue = 1; self.showBars(); self.watch() }
+                guard let ghost = ghost else { return end() }
+                let bar = want == "notch" && self.hit.height < 60 // the bar is there at once; a panel or window fades in
+                if bar { self.win.alphaValue = 1 }
+                NSAnimationContext.runAnimationGroup({ c in
+                    c.duration = 0.3
+                    c.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+                    ghost.animator().setFrame(want == "notch" ? self.hitRect() : self.win.frame, display: true)
+                    ghost.animator().alphaValue = 0
+                    if !bar { self.win.animator().alphaValue = 1 }
+                }, completionHandler: { ghost.orderOut(nil); end() })
+            }
+        }
+        if !win.isVisible || win.isMiniaturized || win.alphaValue == 0 || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion { return swap(nil) }
+        let c = WKSnapshotConfiguration()
+        c.rect = mode == "notch" ? NSRect(x: (web.bounds.width - hit.width) / 2, y: 0, width: hit.width, height: hit.height) : web.bounds
+        web.takeSnapshot(with: c) { img, _ in swap(img) }
+    }
+    func picture(_ img: NSImage, _ at: NSRect) -> NSPanel {
+        let p = NSPanel(contentRect: at, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        p.level = .statusBar
+        p.collectionBehavior = [.canJoinAllSpaces, .transient, .fullScreenAuxiliary, .ignoresCycle]
+        p.isOpaque = false; p.backgroundColor = .clear; p.hasShadow = false
+        p.hidesOnDeactivate = false; p.ignoresMouseEvents = true; p.isReleasedWhenClosed = false
+        let v = NSView()
+        v.wantsLayer = true; v.layer?.contents = img; v.layer?.contentsGravity = .resize
+        v.layer?.cornerRadius = 12; v.layer?.masksToBounds = true
+        p.contentView = v
+        p.orderFrontRegardless(); p.displayIfNeeded(); CATransaction.flush() // drawn before the real window goes
+        return p
     }
     func show() {
         if mode == "notch" { win.orderFrontRegardless() }
@@ -406,7 +569,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
         let next = mi.tag == 0 ? 1 : min(1.6, max(0.8, cur * (mi.tag > 0 ? 1.1 : 1 / 1.1)))
         UserDefaults.standard.set(next, forKey: "zoom"); fitZoom()
     }
-    func windowDidExitFullScreen(_ n: Notification) { if n.object as? NSWindow === win { web.evaluateJavaScript("document.documentElement.classList.remove('fs')") } }
+    func windowDidExitFullScreen(_ n: Notification) { if n.object as? NSWindow === win { web.evaluateJavaScript("document.documentElement.classList.remove('fs')"); afterFull?(); afterFull = nil } }
     // menu commands the page handles (pcCmd): Settings, Refresh, Find, the rail's tabs, the layout switch
     @objc func pageCmd(_ mi: NSMenuItem) {
         if !win.isVisible { show() }
@@ -477,31 +640,27 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
         case "mode":
             replyHandler(mode, nil)
         case "setOptions":
-            // frame:false means the notch layout, anything else the window; a change rebuilds the window and reloads the page
+            // frame:false means the notch layout, anything else the window; a change moves the page into the other window
             let want = ((b["o"] as? [String: Any])?["frame"] as? Bool) == false ? "notch" : "window"
-            if want == mode { return replyHandler(["applied": "now", "reloading": false], nil) }
-            mode = want
-            UserDefaults.standard.set(mode, forKey: "mode")
-            replyHandler(["applied": "now", "reloading": true], nil)
-            DispatchQueue.main.async { self.makeWindow(); self.web.reload() }
+            switchMode(want) { replyHandler(["applied": "now", "reloading": false], nil) }
         case "displays":
             replyHandler(NSScreen.screens.map { s -> [String: Any] in
                 let notch = s.safeAreaInsets.top
                 // the camera housing's width: the screen minus the usable strips either side of it
                 let notchWidth = notch > 0 ? s.frame.width - s.auxiliaryTopLeftArea!.width - s.auxiliaryTopRightArea!.width : 0
-                let id = (s.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.intValue ?? 0
                 // On the notch screen the work area is the whole screen: the panel may cover the menu bar there.
-                return ["id": id, "label": s.localizedName, "bounds": topLeft(s.frame), "workArea": topLeft(notch > 0 ? s.frame : s.visibleFrame),
+                return ["id": screenID(s), "live": s == liveScreen(), "menuBar": Double(s.frame.maxY - s.visibleFrame.maxY), "label": s.localizedName, "bounds": topLeft(s.frame), "workArea": topLeft(notch > 0 ? s.frame : s.visibleFrame),
                         "internal": notch > 0, "notch": Double(notch), "notchWidth": Double(notchWidth), "scaleFactor": Double(s.backingScaleFactor)]
             }, nil)
         case "setBounds" where mode == "notch":
             let nb = b["b"] as? [String: Double] ?? [:]
             hit = NSSize(width: nb["width"] ?? hit.width, height: nb["height"] ?? hit.height)
+            showBars()
             replyHandler(nil, nil)
-        case "setBounds":
-            let cur = topLeft(win.frame), nb = b["b"] as? [String: Double] ?? [:]
-            let x = nb["x"] ?? cur["x"]!, y = nb["y"] ?? cur["y"]!, w = nb["width"] ?? cur["width"]!, h = nb["height"] ?? cur["height"]!
-            win.setFrame(NSRect(x: x, y: Double(primaryHeight) - y - h, width: w, height: h), display: true, animate: false)
+        case "setBars": // where the closed bar's halves are in the page, and the bar's size on each monitor
+            if m.webView === web { barSize = b["size"] as? [String: [String: Any]] ?? [:]; takeBars(b["rects"] as? [[Double]] ?? []) }
+            replyHandler(nil, nil)
+        case "setBounds": // the window's place is yours: only the notch's shape comes from the page
             replyHandler(nil, nil)
         case "getBounds":
             replyHandler(topLeft(mode == "notch" ? hitRect() : win.frame), nil)
@@ -516,7 +675,12 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
                 if (b["double"] as? Bool) == true {
                     let act = UserDefaults.standard.string(forKey: "AppleActionOnDoubleClick") ?? "Maximize"
                     if act == "Minimize" { win.miniaturize(nil) } else if act != "None" { win.zoom(nil) }
-                } else { win.performDrag(with: e) }
+                } else if NSEvent.pressedMouseButtons & 1 == 1 { // released before this arrived: nothing to drag
+                    // macOS keeps the release for itself once a drag starts, and the page would think the button is still down
+                    if let up = NSEvent.mouseEvent(with: .leftMouseUp, location: e.locationInWindow, modifierFlags: e.modifierFlags, timestamp: ProcessInfo.processInfo.systemUptime,
+                                                   windowNumber: win.windowNumber, context: nil, eventNumber: e.eventNumber, clickCount: e.clickCount, pressure: 0) { web.mouseUp(with: up) }
+                    win.performDrag(with: e)
+                }
             }
             replyHandler(nil, nil)
         case "openWindow":

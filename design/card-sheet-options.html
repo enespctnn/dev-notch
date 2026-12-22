@@ -1,0 +1,98 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Task sheet: actions and controls, options</title><style>
+:root{color-scheme:dark;--bg:#000;--ink:#e8e6df;--mute:#8a8780;--line:#2a2a2a;--card2:#141414;--acc:#d77757;--bad:#ff6b61;--warn:#e5b454;--ok:#7fbf6a}
+*{box-sizing:border-box}body{margin:0;background:#1a1a1a;color:#f5f5f7;font:13px/1.4 -apple-system,"SF Pro Text",sans-serif;padding:28px;display:flex;flex-direction:column;align-items:center;gap:44px}
+header.top,section.opt{width:1040px}header.top h1{font-size:20px;margin:0 0 6px}header.top p{color:#aaa;margin:6px 0;line-height:1.55}header.top b,.note b{color:#fff}header.top a{color:#d77757}
+section.opt{display:grid;grid-template-columns:680px 1fr;gap:12px 24px;align-items:start}h2{grid-column:1/-1;margin:0;font-size:16px}h2 small{color:#aaa;font-weight:400;margin-left:8px}.rec{border:1px solid var(--ok);color:var(--ok);border-radius:4px;padding:1px 6px;font-size:11px;margin-left:8px}
+.note{color:#aaa;line-height:1.55;font-size:12.5px}.note ul{padding-left:18px;margin:6px 0}
+button{font:inherit;color:inherit;cursor:pointer}:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.frame{position:relative;width:680px;height:640px;border-radius:0 0 26px 26px;background:#000;padding:8px 40px;box-shadow:0 0 0 1px #d7775766;overflow:hidden;font:12px/1.45 ui-monospace,"SF Mono",Menlo,monospace;color:var(--ink)}
+.sheet{height:100%;border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;overflow:hidden;background:#000;position:relative}
+.hd{display:flex;align-items:flex-start;gap:10px;padding:14px 18px 6px;font-weight:600;font-size:13.5px}.hd span{flex:1}.hd>i{color:var(--mute);font-style:normal;font-weight:400}
+.meta{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:0 18px 10px;color:var(--mute);font-size:11.5px}
+.dot{display:inline-flex;align-items:center;gap:5px;color:var(--ink)}.dot:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--warn)}.dot.ok:before{background:var(--ok)}
+.in{overflow-y:auto;padding:2px 18px 18px;flex:1}.in::-webkit-scrollbar{width:10px}.in::-webkit-scrollbar-thumb{background:#2c2c2c;border-radius:5px;border:3px solid #000}
+h4{margin:14px 0 6px;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);font-weight:600;display:flex;align-items:center;gap:8px}h4 em{flex:1}
+.grp{border:1px solid var(--line);border-radius:10px}
+.b{background:none;border:1px solid #444;border-radius:5px;min-height:26px;padding:0 9px;font-size:12px;white-space:nowrap;transition:background-color .18s,border-color .18s}.b:hover{background:#1c1c1c}.b.go{border-color:var(--acc);color:var(--acc)}.b.go:hover{background:#d777571c}.b.red{color:var(--bad);border-color:#ff6b6188}.b.ic{padding:0 7px}
+.lk{border:0;background:none;padding:0;color:var(--acc);font-size:11.5px;white-space:nowrap}.lk:hover{text-decoration:underline}.lk.m{color:var(--mute)}
+.bar{display:flex;gap:6px;align-items:center;padding:0 18px 12px;border-bottom:1px solid var(--line)}.bar i{flex:1}
+.dl{display:grid;grid-template-columns:96px 1fr auto;gap:0;margin:0}.dl>*{padding:7px 12px;border-top:1px solid var(--line);margin:0;min-width:0}.dl>:nth-child(-n+3){border-top:0}.dl dt{color:var(--mute)}.dl dd{overflow-wrap:anywhere}.dl .ac{display:flex;gap:6px;align-items:center;justify-content:flex-end}
+.dl2{display:grid;grid-template-columns:96px 1fr;margin:0}.dl2>*{padding:7px 12px;border-top:1px solid var(--line);margin:0;min-width:0}.dl2>:nth-child(-n+2){border-top:0}.dl2 dt{color:var(--mute)}.dl2 dd{overflow-wrap:anywhere}
+.bch{display:inline-block;max-width:100%;background:#1a1a1a;border:1px solid var(--line);border-radius:5px;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
+small.s{display:block;color:var(--mute);font-size:11px}
+.tl{list-style:none;margin:0;padding:8px 12px 8px 36px;position:relative}.tl:before{content:"";position:absolute;left:20px;top:14px;bottom:14px;width:1px;background:var(--line)}
+.tl li{position:relative;display:flex;gap:8px;padding:5px 0}.tl li>b{position:absolute;left:-24px;top:5px;width:17px;height:17px;border-radius:5px;display:grid;place-items:center;font:700 9px -apple-system,sans-serif;color:#000}
+.tl .tx{flex:1;min-width:0}.tl .tm{color:var(--mute);font-size:11px;white-space:nowrap}.tl .ln{display:flex;gap:12px;flex-wrap:wrap;margin-top:2px}
+.T{background:#579dff}.C{background:#d77757}.G{background:#3fb950}.S{background:#ecb22e}
+.frow{display:flex;gap:12px;align-items:center;padding:9px 12px;border-top:1px solid var(--line)}.frow:first-child{border-top:0}.frow .fl{flex:1;min-width:0}.frow .fl small{display:block;color:var(--mute);font-size:11px}
+.segc{display:inline-flex;gap:2px;padding:2px;border-radius:8px;background:var(--card2);flex-wrap:wrap}.segc button{background:none;border:0;min-height:24px;padding:0 10px;border-radius:6px;color:var(--mute);font-size:11.5px}.segc button.on{background:#000;color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.sin{background:#0c0c0c;border:1px solid var(--line);border-radius:6px;color:var(--ink);font:inherit;padding:4px 8px;width:220px}
+.menu{position:absolute;right:18px;top:92px;width:250px;background:#111;border:1px solid #444;border-radius:10px;padding:4px;box-shadow:0 14px 40px #000;z-index:2}
+.menu button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:6px;padding:6px 10px;font-size:12px}.menu button:hover{background:#1f1f1f}.menu button small{display:block;color:var(--mute);font-size:10.5px}.menu hr{border:0;border-top:1px solid var(--line);margin:4px 2px}.menu .red{color:var(--bad)}
+.dz{border-color:#ff6b6144}.dz .frow .b{flex:none}
+.cols{display:grid;grid-template-columns:1fr 200px;flex:1;min-height:0}.cols>div{overflow-y:auto;padding:2px 14px 16px}.side{border-left:1px solid var(--line);padding:4px 12px 14px!important}
+.side dl{margin:0}.side dt{color:var(--mute);font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;margin-top:10px}.side dd{margin:3px 0 0;overflow-wrap:anywhere}.side .b{width:100%;margin-top:6px;text-align:left}.side select{width:100%;background:#0c0c0c;border:1px solid var(--line);border-radius:6px;color:var(--ink);font:inherit;padding:3px 6px}
+</style></head><body>
+<header class="top"><h1>A task's sheet: where its actions go, and its controls (Dec 2026)</h1>
+<p><b style="color:#7fbf6a">Enes picked C (Dec 18, 2026).</b> Plus: Questions go to is a dropdown (Only me, your usual channels, every Slack channel; a thread link can still be pasted). Built with Fix rounds' schedule editor under the Card list instead of a select in the right column, since it doesn't fit there; under 600 wide the right column drops below.</p>
+<p><b>Today</b> (Claude &gt; Tasks, a row's sheet): its actions are spread over four places. Move to a preview branch and Open PR sit inside the Card list, Trello, Open PR and Copy debug info inside the Timeline, and Open card in Trello, Run a fix round now, Show worktree in Finder, Stop and Remove task… in a row under Fix rounds, below the fold. Open PR and Trello are each there twice. The Timeline's links are bordered buttons, so every event looks like a toolbar; "Claude runs in" cuts its own label ("Claude app (star"); Clean-up is a paragraph in its own section.</p>
+<p><b>The same in all three:</b> the Timeline stays as Enes liked it (Enes's pick B, <code>links-options.html</code>), only its links turn into plain text links (session and queue ids become small grey copy links); nothing new is fetched; every action that exists today stays, none is added; Stop and Remove task… keep their two presses and form; settings still save through the save bar. Claude's terminal theme.</p>
+<p><b>Looked at:</b> GitHub's pull request header (title, state, then a row of actions with <i>Code ▾</i>, and the sidebar for settings), Vercel's deployment page (Visit as the main button, the rest in a ⋯ menu), Linear's issue view (the activity in the middle, properties on the right) and GitHub's repository settings (each setting with its button on the same row, a Danger Zone at the end).</p></header>
+
+<section class="opt"><h2>A. One action bar under the title, the rest in ⋯<span class="rec">Recommended</span><small>GitHub's PR header, Vercel's deployment page</small></h2>
+<div class="frame"><div class="sheet">
+<div class="hd"><span>web: a sample card</span><i>✕</i></div>
+<div class="meta"><span class="dot">Code Review</span><span>web</span><span>PR #123</span><span>Automate on</span><span>Claude app</span></div>
+<div class="bar"><button class="b go">Open PR</button><button class="b">Trello</button><button class="b">Show in Finder</button><i></i><button class="b ic" title="More">⋯</button></div>
+<div class="menu"><button>Move to a preview branch<small>Vercel builds it; the PR moves with it</small></button><button>Run a fix round now</button><button>Copy debug info</button><hr><button>Stop<small>Ends its sessions; branch and worktree stay</small></button><button class="red">Remove task…</button></div>
+<div class="in">
+<h4>Card</h4><div class="grp"><dl class="dl2"><dt>Branch</dt><dd><span class="bch">#a1B2c3D4-sample-card-branch</span></dd><dt>Worktree</dt><dd>~/VsCode/web-cards/a1B2c3D4-sample-card-branch</dd><dt>Task</dt><dd>Claude opened the PR</dd><dt>Questions</dt><dd>None yet; Claude asks in the bell when it needs a person</dd><dt>PR reviews</dt><dd>Watched; nothing to fix yet</dd><dt>Clean-up</dt><dd>Removed once merged and deployed</dd></dl></div>
+<h4>Timeline</h4><div class="grp"><ol class="tl">
+<li><b class="T">T</b><span class="tx">Linked to <span class="bch" style="max-width:250px">#a1B2c3D4-sample-card…</span><span class="ln"><button class="lk">Trello ↗</button></span></span><span class="tm">19h ago</span></li>
+<li><b class="C">✻</b><span class="tx">Card task started<small class="s">Claude app</small><span class="ln"><button class="lk">Open in Claude ↗</button><button class="lk m">session 88c6f475</button><button class="lk m">queue c28ab721</button></span></span><span class="tm">19h ago</span></li>
+<li><b class="T">T</b><span class="tx">Trello: Code Review</span><span class="tm">19h ago</span></li>
+<li><b class="G">⑂</b><span class="tx">Pull request opened<small class="s">acme/web/pull/123</small><span class="ln"><button class="lk">Open PR ↗</button></span></span><span class="tm">19h ago</span></li></ol></div>
+<h4>Automation</h4><div class="grp">
+<div class="frow"><div class="fl">Claude runs in</div><div class="segc"><button class="on">Claude app</button><button>Dev Notch</button><button>Terminal</button><button>Background</button></div></div>
+<div class="frow"><div class="fl">Questions go to<small>A channel or a thread link</small></div><input class="sin" placeholder="Only me, in the bell"></div>
+<div class="frow"><div class="fl">Fix rounds<small>As soon as card-flow sees Not Approved</small></div><div class="segc"><button class="on">At once</button><button>Repeatedly</button><button>At set times</button></div></div></div>
+</div></div></div>
+<div class="note"><b>Every action in one place, at the top, where your eye starts.</b><ul><li>The likely next step is the one orange button: Open PR here; Open preview on a preview branch, Start the task again after a no-PR end, Go on when a round waits.</li><li>Trello and Finder stay one click; what you need rarely, and the two that end things, go in ⋯ with a line saying what they do.</li><li>A meta line under the title (status, repo, PR, Automate, runner) answers "where is it?" without scrolling.</li><li>The Card list is facts only; Clean-up becomes one of its rows. Claude and Fix rounds merge into one Automation form with segmented choices, so no label is cut.</li></ul><b>Trade-off:</b> Stop and Remove are one click further away (they're rare, and still two presses). <b>New code:</b> small; a ⋯ menu like Deployments' row menu (<code>vcPlace</code>), the rest is moving markup.</div></section>
+
+<section class="opt"><h2>B. Each section carries its own actions<small>GitHub's repository settings, System Settings</small></h2>
+<div class="frame"><div class="sheet">
+<div class="hd"><span>web: a sample card</span><i>✕</i></div>
+<div class="in">
+<h4><em>Card</em><button class="lk">Trello ↗</button></h4><div class="grp"><dl class="dl"><dt>Branch</dt><dd><span class="bch">#a1B2c3D4-sample-card-…</span></dd><dd class="ac"><button class="b">Move to preview</button></dd><dt>Worktree</dt><dd>~/VsCode/web-cards/a1B2c3D4-…</dd><dd class="ac"><button class="b">Finder</button></dd><dt>Task</dt><dd>Claude opened the PR</dd><dd class="ac"><button class="b go">Open PR</button></dd><dt>Questions</dt><dd>None yet; asked in the bell</dd><dd></dd><dt>PR reviews</dt><dd>Watched; nothing to fix yet</dd><dd></dd></dl></div>
+<h4><em>Timeline</em><button class="lk m">Copy debug info</button></h4><div class="grp"><ol class="tl">
+<li><b class="T">T</b><span class="tx">Linked to the branch</span><span class="tm">19h ago</span></li>
+<li><b class="C">✻</b><span class="tx">Card task started<span class="ln"><button class="lk">Open in Claude ↗</button><button class="lk m">session 88c6f475</button></span></span><span class="tm">19h ago</span></li>
+<li><b class="T">T</b><span class="tx">Trello: Code Review</span><span class="tm">19h ago</span></li>
+<li><b class="G">⑂</b><span class="tx">Pull request opened<span class="ln"><button class="lk">Open PR ↗</button></span></span><span class="tm">19h ago</span></li></ol></div>
+<h4><em>Automation</em><button class="lk">Run a fix round now</button></h4><div class="grp">
+<div class="frow"><div class="fl">Claude runs in</div><div class="segc"><button class="on">Claude app</button><button>Dev Notch</button><button>Terminal</button><button>Background</button></div></div>
+<div class="frow"><div class="fl">Questions go to</div><input class="sin" placeholder="Only me, in the bell"></div>
+<div class="frow"><div class="fl">Fix rounds</div><div class="segc"><button class="on">At once</button><button>Repeatedly</button><button>At set times</button></div></div></div>
+<h4><em>Stop or remove</em></h4><div class="grp dz">
+<div class="frow"><div class="fl">Stop<small>Ends its sessions and automation; branch and worktree stay</small></div><button class="b red">Stop</button></div>
+<div class="frow"><div class="fl">Remove task<small>Removed by itself once merged and deployed; or pick what goes now</small></div><button class="b red">Remove task…</button></div></div>
+</div></div></div>
+<div class="note"><b>Each action sits beside what it acts on.</b><ul><li>Move to preview on the Branch row, Finder on the Worktree row, Open PR on the Task row, Run a fix round on Automation, Copy debug info on Timeline.</li><li>Stop and Remove get their own Danger Zone at the end, each with what it does; Clean-up's text moves into Remove's line.</li><li>Nothing is hidden in a menu.</li></ul><b>Trade-off:</b> actions are in five places, so you scan for them; the sheet stays about as long as today, and the Branch and Worktree rows get narrower for their buttons. <b>New code:</b> small, markup only.</div></section>
+
+<section class="opt"><h2>C. Timeline in the middle, details on the right<small>Linear's issue view, GitHub's PR sidebar</small></h2>
+<div class="frame"><div class="sheet">
+<div class="hd"><span>web: a sample card</span><i>✕</i></div>
+<div class="cols"><div>
+<h4>Timeline</h4><div class="grp"><ol class="tl">
+<li><b class="T">T</b><span class="tx">Linked to the branch<span class="ln"><button class="lk">Trello ↗</button></span></span><span class="tm">19h</span></li>
+<li><b class="C">✻</b><span class="tx">Card task started<small class="s">Claude app</small><span class="ln"><button class="lk">Open in Claude ↗</button><button class="lk m">88c6f475</button></span></span><span class="tm">19h</span></li>
+<li><b class="T">T</b><span class="tx">Trello: Code Review</span><span class="tm">19h</span></li>
+<li><b class="G">⑂</b><span class="tx">Pull request opened<small class="s">web#123</small><span class="ln"><button class="lk">Open PR ↗</button></span></span><span class="tm">19h</span></li></ol></div>
+<h4>Card</h4><div class="grp"><dl class="dl2"><dt>Questions</dt><dd>None yet; asked in the bell</dd><dt>PR reviews</dt><dd>Watched; nothing to fix yet</dd><dt>Clean-up</dt><dd>Once merged and deployed</dd></dl></div>
+</div><div class="side">
+<button class="b go">Open PR</button><button class="b">Trello ↗</button><button class="b">Show in Finder</button><button class="b">Move to preview branch</button><button class="b">Run a fix round now</button>
+<dl><dt>Status</dt><dd><span class="dot">Code Review</span></dd><dt>Branch</dt><dd><span class="bch">#a1B2c3D4-web-…</span></dd><dt>Claude runs in</dt><dd><select><option>Claude app</option></select></dd><dt>Questions go to</dt><dd><select><option>Only me</option></select></dd><dt>Fix rounds</dt><dd><select><option>At once</option></select></dd></dl>
+<button class="b" style="margin-top:14px">Copy debug info</button><button class="b red">Stop</button><button class="b red">Remove task…</button>
+</div></div></div></div>
+<div class="note"><b>The story is the page, the controls stay in view beside it.</b><ul><li>All actions and settings in one column you never scroll away from.</li><li>Good in the wide window, where the sheet has room.</li></ul><b>Trade-off:</b> at 680 the timeline gets about 380px, so long branch names, questions and Slack quotes wrap a lot; the schedule editor (Repeatedly, At set times) doesn't fit a 200px column and would open in a popover; it's a new sheet layout no other tab uses. <b>New code:</b> the most.</div></section>
+</body></html>

@@ -5,7 +5,7 @@ description: Fixes the tester feedback that Dev Notch's card-flow job hands over
 
 # Fix a card's tester feedback
 
-Dev Notch's card-flow job made this worktree: a branch off the card's branch, with the brief in `.card-flow/prompt.md`.
+Dev Notch's card-flow job made this worktree: a branch off the card's branch (or, when the card's PR was already merged, a new card branch off the base), with the brief in `.card-flow/prompt.md`.
 The brief names the card, the branch, the group (`low` or `dev`) and the items, each as `- [id] text`.
 
 ## Do
@@ -23,8 +23,10 @@ The brief names the card, the branch, the group (`low` or `dev`) and the items, 
 4. Write `.card-flow/result.json`, exactly this shape, ids copied from the brief:
 
 ```json
-{"done": ["<item id>"], "skipped": [{"id": "<item id>", "why": "<reason>"}], "summary": "<one or two sentences>"}
+{"done": ["<item id>"], "skipped": [{"id": "<item id>", "why": "<reason>"}], "summary": "<one or two sentences>", "title": "<what changed>"}
 ```
+
+`title` becomes the PR's title after `fix: #<card id>`: in English, imperative, under 70 characters, saying what changed ("Disable the survey's Devam button while an answer saves"), never "Fix tester feedback" or a round number. With several unrelated fixes, name the area: "Loan calculator feedback fixes".
 
 ## Don't
 

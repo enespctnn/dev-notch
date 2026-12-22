@@ -21,7 +21,7 @@ Under launchd (or with DEV_NOTCH_JOB set), capture() sends a script's stdout and
 log lines and tracebacks all land in job_log; the launchd .log file only gets what couldn't be written here.
 
 Data classes (Enes's pick, Dec 2026: GitHub identity, no server; design/db-review.md). Give every new table one:
-  local only  never leaves this Mac: claude_usage, notifications, job_log, runs, records, cards, queue (and Keychain, assistant memory)
+  local only  never leaves this Mac: claude_usage, notifications, job_log, runs, records, cards, queue, todos (and Keychain, assistant memory)
   personal    yours, tied to your GitHub login (automerge.py --whoami): settings, rules, layout; still files, not synced
   team        only ids, states and owners, kept where the team already sees them (Trello members, the 🤖 working label, PR assignees)
 """
@@ -106,6 +106,7 @@ def db(at=None):
       CREATE INDEX IF NOT EXISTS records_kind ON records(kind, id);
       CREATE TABLE IF NOT EXISTS cards (short TEXT PRIMARY KEY, data TEXT NOT NULL, at INTEGER);
       CREATE TABLE IF NOT EXISTS queue (id TEXT PRIMARY KEY, done INTEGER NOT NULL, pos INTEGER NOT NULL, data TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS todos (id TEXT PRIMARY KEY, data TEXT NOT NULL, at INTEGER);
       CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT);""")
     have = {x[1] for x in c.execute("PRAGMA table_info(claude_usage)")}
     for col in {"lines", "commits"} - have:  # databases from before Dec 16, 2026
@@ -475,6 +476,25 @@ def cards_save(s, at=None):
             d = json.dumps(v, ensure_ascii=False)
             if have.get(k) != d:
                 c.execute("INSERT OR REPLACE INTO cards (short, data, at) VALUES (?, ?, ?)", (k, d, int(time.time())))
+
+
+# --- a Slack to-do's description and checklist, which Slack has no fields for (Dec 2026) --------------------------------------------
+# your own text, kept whole and until you change it: the one exception to "references, not content"
+
+def todos_load():
+    with db() as c:
+        return {k: json.loads(d) for k, d in c.execute("SELECT id, data FROM todos")}
+
+
+def todo_save(tid, change):
+    """change(d) edits {desc, items: [{id, text, done}]} in place, inside one transaction, so two quick ticks both stay."""
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        row = c.execute("SELECT data FROM todos WHERE id = ?", (tid,)).fetchone()
+        d = json.loads(row[0]) if row else {"desc": "", "items": []}
+        change(d)
+        c.execute("INSERT OR REPLACE INTO todos (id, data, at) VALUES (?, ?, ?)", (tid, json.dumps(d, ensure_ascii=False), int(time.time())))
+    return d
 
 
 QUEUE_META = ("note", "slots", "used", "press")

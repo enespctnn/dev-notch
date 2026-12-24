@@ -1847,6 +1847,10 @@ def check_messages():
     One nobody answered closes quietly once the testers approve the card on Trello: that was the answer."""
     for short, v in load().items():
         for a in my_messages(load(), short):
+            try:
+                message_work(short, v, a)
+            except Exception as e:
+                log(f"#{short} couldn't act on a request in your message's thread: {e}")
             if a["state"] != "waiting":
                 continue
             try:
@@ -1861,6 +1865,69 @@ def check_messages():
             elif not done and (st := next((st for at, st in v.get("history") or [] if at > a["at"] and st in ("Preview Approved", "Approved")), None)):
                 if close_message(short, a["n"], len(got), f"the card moved to {st}"):
                     log(f"#{short} your message {a['n']} no longer waits: the card moved to {st}")
+
+
+WORK_SINCE = 1798107050  # requests from before this (Dec 24, 2026) are left alone: #nP9ttqKF's was handled by hand
+WORK_DAYS = 7  # a message's thread is read for requests this long after it was sent
+SLACK_REPLY = ".card-flow/slack-reply.md"
+
+
+def calls_assistant(text):
+    """The text says the assistant's nick (config.json slack.nick) as a word, and isn't one of its own posts."""
+    n = (raw_config().get("slack") or {}).get("nick") or ""
+    return bool(n and re.search(rf"(?<!\w){re.escape(n)}(?!\w)", text or "", re.I)) and not (text or "").startswith(nick())
+
+
+def message_work(short, v, a):
+    """A reply in your message's thread that calls the assistant by name, from someone the message asked (or you), is a change
+    request for the card (#nP9ttqKF, Dec 24, 2026: Zeynep asked it to recheck the updated sheet, and nobody answered: the assistant
+    leaves card threads to card-flow, and card-flow only told you). It resumes the card's last session in its worktree, which pushes
+    and leaves its answer in SLACK_REPLY; the thread hears now that it's on it, and that answer when the session ends (slack_reply)."""
+    wt = v.get("worktree")
+    if v.get("archived") or not wt or not Path(wt).exists() or a["at"] < time.time() - WORK_DAYS * 86400:
+        return
+    r = slack_cmd("--replies", a["channel"], a["thread"])
+    asks = [m for m in r["messages"] if float(m["ts"]) > max(float(a["ts"]), WORK_SINCE) and m["ts"] not in (a.get("acted") or [])
+            and calls_assistant(m["text"]) and (m["user"] == r["me"] or m["user"] in a["to"])]
+    if not asks or queued_at(wt) is not None:
+        return  # nothing new, or a session still runs in the worktree: the next poll
+    j, pr = last_job(wt), v.get("pr") or ""
+    (Path(wt) / SLACK_REPLY).unlink(missing_ok=True)
+    ask = (f"Card #{short}: in the Slack thread of a message about this card ({a['link']}), people asked Dev Notch's assistant for more work:\n"
+           + "\n".join(f"- {m['name']}: " + m["text"].replace("\n", "\n  ") for m in asks)
+           + f"\n\nDo what they ask, within this card's scope only, on this worktree's branch `{v.get('branch', '')}`: commit and push"
+           + (f" (the PR {pr} updates)" if pr else "") + ". If you need a person's answer, ask with the slack-ask skill and stop. "
+           f"Last, write your answer for that thread to {SLACK_REPLY}, in their language, in two to four sentences: what you changed "
+           "(or why not), with the PR link. Dev Notch posts it there when you end.")
+    enqueue("review", f"#{short} Slack request", wt, j.get("runner") or v.get("runner", "app"), ask, ship=True, short=short,
+            session="slack-request", head=remote_head(wt, v.get("branch", "")), reply_to={"channel": a["channel"], "thread": a["thread"]},
+            **({"resume": j["sid"]} if j.get("sid") and j.get("runner") != "chat" else {}))
+
+    def mark(s, ts=[m["ts"] for m in asks]):
+        for x in my_messages(s, short, a["n"]):
+            x["acted"] = (x.get("acted") or []) + ts
+    mutate(mark)
+    log(f"#{short} {', '.join(dict.fromkeys(m['name'] for m in asks))} asked for work in your message {a['n']}'s thread: a session goes on")
+    notify(f"#{short}: {asks[-1]['name']} asked for more work on Slack; Claude goes on", link=a["link"])
+    try:
+        slack_cmd("--post", stdin={"channel": a["channel"], "thread": a["thread"], "text": f"{nick()} " + notchdb.words(
+            "On it; I'll write here when it's done.", "Bakıyorum; bitince bu thread'e yazarım.")})
+    except Exception as e:
+        log(f"#{short} couldn't post the on-it note: {e}")
+
+
+def slack_reply(it):
+    """After a session message_work started: its answer goes to the thread that asked, or you hear it left none."""
+    f = Path(it["wt"]) / SLACK_REPLY
+    try:
+        text = f.read_text().strip()[:3000]
+        f.unlink()
+    except OSError:
+        text = ""
+    if not text:
+        notify(f"{it['label']}: the session ended without an answer for the Slack thread; it's yours now")
+        return
+    slack_cmd("--post", stdin={**it["reply_to"], "text": f"{nick()}\n{text}"})
 
 
 def last_job(wt):
@@ -2281,6 +2348,11 @@ def drain():
                 review_done(it["short"], it.get("head"))
             except Exception as e:
                 log(f"#{it['short']} couldn't send the review-done notification: {e}")
+        if it.get("reply_to"):
+            try:
+                slack_reply(it)
+            except Exception as e:
+                log(f"{it['label']} couldn't post its answer on Slack: {e}")
     for it in started:
         if it.get("parked"):  # it goes on: the card lists this session already
             continue
@@ -3092,6 +3164,47 @@ def test_message():
             os.environ["DEV_NOTCH_UNATTENDED"] = was
 
 
+def test_message_work():
+    """A reply in your message's thread that names the assistant, from someone asked, resumes the card's session once and the
+    thread hears it; the session's answer is posted when it ends. Others, and replies that don't name it, start nothing."""
+    import tempfile
+    g, calls, queued = globals(), [], []
+    keep = {k: g[k] for k in ("slack_cmd", "enqueue", "load", "mutate", "notify", "log", "last_job", "remote_head", "queued_at", "raw_config")}
+    with tempfile.TemporaryDirectory() as wt:
+        a = {"n": 1, "via": "you", "state": "answered", "at": int(time.time()), "to": ["U0AAAAAAA"], "channel": "C0CCCCCCC",
+             "ts": str(WORK_SINCE + 1), "thread": str(WORK_SINCE + 1), "link": "https://x/p1"}
+        cards = {"abcdEFGH": {"title": "T", "worktree": wt, "branch": "b", "pr": "https://gh/pr/1", "asks": [a]}}
+        replies = [{"user": "U0BBBBBBB", "name": "Bo", "text": "muhobot bunu da yap", "ts": str(WORK_SINCE + 2)},  # not asked
+                   {"user": "U0AAAAAAA", "name": "Zeynep", "text": "linkler güncellendi", "ts": str(WORK_SINCE + 3)}]  # no name
+
+        def fake_slack(*x, stdin=None):
+            calls.append((x[0], stdin))
+            return {"--post": {"channel": "C0CCCCCCC", "ts": "9.1", "link": "https://x/p2"}, "--replies": {"me": "U0MEMEMEM", "messages": replies}}[x[0]]
+        g.update(slack_cmd=fake_slack, load=lambda: json.loads(json.dumps(cards)), mutate=lambda fn: fn(cards), log=lambda m: None, notify=lambda m, **k: None,
+                 enqueue=lambda *x, **k: queued.append((x, k)), last_job=lambda w: {"sid": "S1", "runner": "background"}, remote_head=lambda w, b: "h",
+                 queued_at=lambda w: None, raw_config=lambda: {"slack": {"nick": "Muhobot"}})
+        try:
+            check_messages()
+            assert not queued and not calls[1:]
+            replies.append({"user": "U0AAAAAAA", "name": "Zeynep", "text": "muhobot excel güncellendi, tekrar bak", "ts": str(WORK_SINCE + 4)})
+            check_messages()
+            check_messages()
+            (x, k), = queued
+            assert x[0] == "review" and x[2] == wt and k["resume"] == "S1" and k["reply_to"] == {"channel": "C0CCCCCCC", "thread": a["thread"]}
+            assert "tekrar bak" in x[4] and "Bo" not in x[4] and "https://gh/pr/1" in x[4] and cards["abcdEFGH"]["asks"][0]["acted"] == [str(WORK_SINCE + 4)]
+            assert [c[1]["thread"] for c in calls if c[0] == "--post"] == [a["thread"]]
+            (Path(wt) / ".card-flow").mkdir()
+            (Path(wt) / SLACK_REPLY).write_text("Linkleri güncelledim: https://gh/pr/1\n")
+            slack_reply({"wt": wt, "label": "#abcdEFGH Slack request", "reply_to": k["reply_to"]})
+            assert calls[-1][1]["text"].endswith("Linkleri güncelledim: https://gh/pr/1") and not (Path(wt) / SLACK_REPLY).exists()
+            replies.append({"user": "U0AAAAAAA", "name": "Zeynep", "text": "muhobot bir daha", "ts": str(WORK_SINCE + 5)})
+            g["queued_at"] = lambda w: 0  # a session still runs there: wait for it
+            check_messages()
+            assert len(queued) == 1 and cards["abcdEFGH"]["asks"][0]["acted"] == [str(WORK_SINCE + 4)]
+        finally:
+            g.update(keep)
+
+
 def test_notch_asks():
     """A card with no Slack channel: the questions wait in Dev Notch (never Slack), and --reply's answers resume the session once."""
     import tempfile
@@ -3579,6 +3692,7 @@ def test():
     test_notch_asks()
     test_held_asks()
     test_message()
+    test_message_work()
     test_split_asks()
     test_term_request()
     assert "error" in fetch_asset("https://evil.example/x.svg", "a.svg") and "error" in fetch_asset(FIGMA_ASSET + "x.svg", "../a.svg")

@@ -905,7 +905,8 @@ def muhobot():
             entry = {"ts": x["ts"], "at": int(now), "user": x.get("user", ""), "name": (people.get(x.get("user", "")) or {}).get("name", x.get("username", "")),
                      "text": x.get("text", "")[:300], "link": link}
             seen.add(x["ts"])
-            if (ch, thread) in skip:
+            if (ch, thread) in skip:  # card-flow acts on it (#nP9ttqKF, Dec 24, 2026: this skip left no trace)
+                log.append({**entry, "state": "left to the card"})
                 continue
             perms = perms_of(m, x.get("user"), me)
             tasks = bool(perms & {"task", "start"})

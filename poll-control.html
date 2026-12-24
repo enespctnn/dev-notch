@@ -5937,7 +5937,7 @@ document.addEventListener("click", (e) => {
 // a thread's asks are one conversation (slack-todos.py's 5-minute window): one row, its newest ask, with how many there were
 const mbConvs = () => { const out = [], at = new Map(); for (const x of mbLog) { const k = x.conv; if (k && at.has(k)) { at.get(k).n++; continue; } const r = { x, n: 1 }; if (k) at.set(k, r); out.push(r); } return out; };
 const MB_MEM = { waiting: ["Memory: waiting", "warn"], kept: ["Note kept", "ok"], rejected: ["Note not kept", ""] };
-const MB_ST = { answered: ["Answered", "ok"], failed: ["Failed", "bad"], "not allowed": ["Not allowed", ""], "task requested": ["Waiting for you", "warn"], "task started": ["Task started", "ok"], "task rejected": ["Rejected", ""], "task stopped": ["Stopped", ""], replaced: ["Replaced", ""] };
+const MB_ST = { answered: ["Answered", "ok"], failed: ["Failed", "bad"], "not allowed": ["Not allowed", ""], "task requested": ["Waiting for you", "warn"], "task started": ["Task started", "ok"], "task rejected": ["Rejected", ""], "task stopped": ["Stopped", ""], replaced: ["Replaced", ""], "left to the card": ["Left to the card", ""] };
 async function mbSet(fn) {
   CFG.slack = { ...(CFG.slack || {}) }; CFG.slack.muhobot = { ...mbCfg() }; fn(CFG.slack);
   await saveConfig(); mbRender();

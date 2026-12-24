@@ -121,13 +121,42 @@ final class Pty {
             else { out = Data() }
         }
     }
+    var key: String { "\(Int(at))-\(id)" } // its row in the history
+    var kept = 0 // history: 1 its row was written, 2 it was closed
     var buf = Data(), src: DispatchSourceRead?, proc: DispatchSourceProcess?
     init(id: Int, title: String, cmd: String, cwd: String, from: String) { self.id = id; self.title = title; self.cmd = cmd; self.cwd = cwd; self.from = from }
     var info: [String: Any] {
-        ["id": id, "title": title, "cmd": cmd, "cwd": cwd, "from": from, "at": at, "pid": Int(pid), "ended": ended ?? NSNull(), "code": code.map { Int($0) } ?? NSNull()]
+        ["id": id, "key": key, "title": title, "cmd": cmd, "cwd": cwd, "from": from, "at": at, "pid": Int(pid), "ended": ended ?? NSNull(), "code": code.map { Int($0) } ?? NSNull()]
     }
 }
 var ptys: [Int: Pty] = [:], ptyNext = 1
+// The history (Enes's pick, Dec 2026, design/terminal-history-options.html): notchdb.py keeps a row per terminal and its masked output,
+// 7 days. The output reaches it on stdin, so nothing unmasked touches the disk. The page says where the script is (ptyStore).
+var ptyStore = ""
+let ptyStoreQ = DispatchQueue(label: "pty-store") // one at a time: a terminal's row is there before it closes
+func ptyDB(_ args: [String], _ input: Data) {
+    let p = Process(), i = Pipe()
+    p.executableURL = URL(fileURLWithPath: ptyStore); p.arguments = args
+    p.standardInput = i; p.standardOutput = FileHandle.nullDevice; p.standardError = FileHandle.nullDevice
+    _ = fcntl(i.fileHandleForWriting.fileDescriptor, F_SETNOSIGPIPE, 1) // a script that failed early must not take the app with it
+    guard (try? p.run()) != nil else { return }
+    try? i.fileHandleForWriting.write(contentsOf: input)
+    try? i.fileHandleForWriting.close()
+    p.waitUntilExit()
+}
+func ptyKeep(_ p: Pty, quitting: Bool = false) {
+    guard !ptyStore.isEmpty else { return } // kept once the page has said where the script is
+    if p.kept == 0 {
+        p.kept = 1
+        let d = (try? JSONSerialization.data(withJSONObject: ["key": p.key, "at": p.at, "title": p.title, "cmd": p.cmd, "cwd": p.cwd, "from": p.from])) ?? Data()
+        ptyStoreQ.async { ptyDB(["--term-open"], d) }
+    }
+    if p.kept == 1, p.ended != nil || quitting {
+        p.kept = 2
+        let args = ["--term-close", p.key, "\(quitting && p.ended == nil ? -1 : p.code ?? -1)", "\(Int(p.ended ?? Date().timeIntervalSince1970 * 1000))"], out = p.buf
+        ptyStoreQ.async { ptyDB(args, out); DispatchQueue.main.async { ptyPush("window.pcPtyKept && window.pcPtyKept()") } }
+    }
+}
 var ptyPush: (String) -> Void = { _ in } // evaluates JS in the main page
 let PTY_KEEP = 1 << 20 // output kept per terminal for re-attaching
 
@@ -177,11 +206,12 @@ func ptyOpen(cmd: String, cwd: String, title: String, from: String, cols: Int, r
         p.code = (st & 0x7f) == 0 ? (st >> 8) & 0xff : 128 + (st & 0x7f); p.ended = Date().timeIntervalSince1970 * 1000
         pr.cancel()
         // a background child (nohup) may keep the terminal open; the shell is done, so stop reading after what's queued
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { p.src?.cancel() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { p.src?.cancel(); ptyKeep(p) }
         ptyPush("window.pcPtyEnd && window.pcPtyEnd(\(p.id), \(p.code ?? -1))")
     }
     pr.resume(); p.proc = pr
     ptys[p.id] = p
+    ptyKeep(p)
     ptyPush("window.pcPtyNew && window.pcPtyNew(\(p.id))")
     return p
 }
@@ -556,6 +586,13 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
     }
     // Closing the window only hides it: the menu bar item or the Dock icon brings it back.
     func windowShouldClose(_ w: NSWindow) -> Bool { w.orderOut(nil); return false }
+    // quitting ends every terminal: their output so far goes to the history first
+    func applicationWillTerminate(_ n: Notification) {
+        ptys.values.forEach { ptyKeep($0, quitting: true) }
+        let done = DispatchSemaphore(value: 0)
+        ptyStoreQ.async { done.signal() }
+        _ = done.wait(timeout: .now() + 4) // launchd gives an app 5 s before it kills it
+    }
     func applicationShouldHandleReopen(_ s: NSApplication, hasVisibleWindows: Bool) -> Bool { if !win.isVisible { show() }; return true }
     // the page drops the traffic lights' room in its header while the window is full screen
     func windowDidEnterFullScreen(_ n: Notification) { if n.object as? NSWindow === win { web.evaluateJavaScript("document.documentElement.classList.add('fs')") } }
@@ -597,6 +634,14 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
             let p = ptyOpen(cmd: b["cmd"] as? String ?? "", cwd: b["cwd"] as? String ?? "~", title: b["title"] as? String ?? "", from: b["from"] as? String ?? "",
                             cols: b["cols"] as? Int ?? 100, rows: b["rows"] as? Int ?? 30)
             replyHandler(p?.info, p == nil ? "EIO: couldn't open a terminal" : nil)
+        case "ptyStore":
+            if ptyStore.isEmpty, fm.isExecutableFile(atPath: path) {
+                ptyStore = path
+                let first = ptys.values.map { $0.at }.min() ?? Date().timeIntervalSince1970 * 1000
+                ptyStoreQ.async { ptyDB(["--term-lost", "\(Int(first))"], Data()) } // left open by a crash: only one copy runs, so they're gone
+                ptys.values.sorted { $0.id < $1.id }.forEach { ptyKeep($0) }
+            }
+            replyHandler(nil, nil)
         case "ptyList":
             replyHandler(ptys.values.sorted { $0.id < $1.id }.map { $0.info }, nil)
         case "ptyRead":
@@ -876,4 +921,10 @@ app.windowsMenu = windowMenu.submenu
 // the notch keeps only Edit: ⌘H or ⌘W there would hide the bar itself (makeWindow picks the menu)
 let notchMenu = NSMenu()
 notchMenu.addItem(editMenu.copy() as! NSMenuItem)
+// launchd (a restart, a new build) and logout stop the app with SIGTERM: quit the ordinary way, so the terminals are kept. A handler, not
+// SIG_IGN: the programs the app starts would inherit that and couldn't be stopped with SIGTERM
+signal(SIGTERM) { _ in }
+let termSig = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
+termSig.setEventHandler { NSApp.terminate(nil) }
+termSig.resume()
 app.run()

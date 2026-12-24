@@ -19,11 +19,11 @@ Dev Notch's `card-flow.py` posts it with the user's own Slack sign-in, after the
 {"summary": "<one or two sentences: what was done>",
  "channel": "#design",
  "qr": "http://192.168.1.20:3000/new",
- "questions": [{"to": "U0123ABCD", "why": "<their role>", "q": "<the question, with the link>",
+ "questions": [{"to": "U0123ABCD", "q": "<the question, with the link>",
                 "options": [{"label": "Yes, done"}, {"label": "No, needs a fix", "note": "Say what in a line"}]}]}
 ```
 
-   `why`, `options`, `channel` and `qr` are optional. Leave `questions` out for a plain announcement; nothing waits for a reply then.
+   Just ask: never say why this person is the one asked (their role or title); the question follows their tag. `options`, `channel` and `qr` are optional. Leave `questions` out for a plain announcement; nothing waits for a reply then.
 6. `card-flow.py --message <card> --show < file` prints where it goes and the exact text, and posts nothing. Show the user both, and ask. If they want to check the work first, wait for that too.
 7. Only after their yes to that text: `card-flow.py --message <card> < file`. If the text, channel, people or link changes after that, show it and ask again.
 8. Give them the `link` it returns. Never send it twice: `"ok": true` means it's posted, even with a `qr_error`.

@@ -2,6 +2,7 @@
 """Trello cards to branches, for Dev Notch's Cards screen. Free: no Claude calls in this phase.
 
   --cards                     your open cards in the configured lists, with their Status, as JSON
+  --roles                     who answers what, by Slack title, for the Slack tab's Team roles pane, as JSON
   --branches REPO SHORT       the repo's base branch, branches named #SHORT-…, and whether it allows -preview
   --start SHORT --repo DIR [--branch NAME] [--title T] [--preview] [--automate] [--runner app|terminal] [--slack LINK|ID] [--ask TEXT]
                               makes (or reuses) the branch in its own worktree; pushes it only for a preview; --ask replaces
@@ -31,7 +32,7 @@
   --reply SHORT N             your answers to the card's question round N asked in Dev Notch: {"answers": [str]} on stdin
   --send-ask SHORT N          post round N, held for your OK after review feedback, on Slack after all
   --message SHORT [--show]    post on Slack as the assistant about a card, from a session you're in (the slack-message skill), and track the
-                              replies: {summary, questions: [{to, why, q, options}], channel, qr} on stdin; --show only prints the text
+                              replies: {summary, questions: [{to, q, options}], channel, qr} on stdin; --show only prints the text
   --replies SHORT [N]         the replies to the card's message N (default: the last one) so far: {done, link, messages}
   --close-message SHORT N     stop waiting for replies to message N
   --login                     sign in with Trello in the browser; the token comes back to 127.0.0.1:53682
@@ -46,7 +47,7 @@ Fix rounds (phase 2), for cards with automate on, when Status turns Not Approved
               .card-flow/prompt.md, then starts Claude Code there: background (claude -p), Terminal, or the Claude app
   4. Claude   fixes the items and writes .card-flow/result.json ({"done": [ids], "skipped": [{"id", "why"}]})
   5. script   commits; low risk: Claude reviews the diff (no tools, JSON out), then the script merges it into the
-              card's branch, pushes, and adds 👍 to the fixed items. Developer review: push + a PR into the card's
+              card's branch, pushes, and adds 👍 to the fixed items (a failed review or merge gets a PR as below). Developer review: push + a PR into the card's
               branch; once that PR is merged, 👍 on its items.
 Testers then tick an item, or add 🔴 or ❗ with a note; the next Not Approved starts the next round.
 Questions on Slack (the slack-ask skill): a card or fix session that needs a person's answer writes .card-flow/questions.json
@@ -57,7 +58,7 @@ Once a PR has review feedback or its card is in Code Not Approved, questions for
 you answer them yourself (--reply) or let them go to Slack (--send-ask).
 GitHub review comments and failing checks: once an automated card's branch has an open PR, each poll reads its review
 comments, reviews, comments and checks with `gh` (free). New ones queue a review-fix session (the card-review skill) that
-fixes them, pushes, and replies on GitHub; at most REVIEW_MAX of them per PR. A card moved to Code Not Approved that no
+fixes them, pushes, and replies on GitHub, with no cap while people comment; failing checks alone start at most CHECK_ROUNDS_MAX in a row. A card moved to Code Not Approved that no
 GitHub feedback started a session for (CNA_GRACE either side) gets one too, with the card's Trello comments. (Claude's own /autofix-pr only runs in an
 interactive CLI session: neither the Claude app nor `claude -p` has it.)
 
@@ -1121,6 +1122,8 @@ def poll_cards():
             v.update(status=st, title=clean_title(c["name"], short), card_id=c["id"], checked_at=int(time.time()))
             if st in ("Approved", "Deployed") or c.get("closed"):
                 v["done"] = True  # the cycle ends once testers approve
+            if v.get("done"):
+                close_round(v)
             if st == "Deployed":
                 v.setdefault("deployed_at", now)
             elif not (v.get("deploy") or {}).get("deployed"):
@@ -1186,6 +1189,11 @@ def poll_cards():
                     mutate(lambda s: s[short].update(review=rv))
             except Exception as e:
                 log(f"#{short} couldn't check the PR's reviews: {e}")
+            try:
+                if v.get("automate"):
+                    start_fix_reviews(short, v)
+            except Exception as e:
+                log(f"#{short} couldn't check the fix PRs' reviews: {e}")
 
 
 def log(msg):
@@ -1362,19 +1370,21 @@ def launch(wt, runner, ask="Read .card-flow/prompt.md in this folder and do what
         (Path(wt) / ".card-flow").mkdir(exist_ok=True)
         git_exclude(wt)
         logf = open(Path(wt) / ".card-flow/session.log", "w")
-        git_ok = ["Bash(git add:*)", "Bash(git commit:*)", "Bash(git push:*)", "Bash(git fetch:*)", "Bash(gh pr create:*)", "Bash(gh pr view:*)",
+        git_ok = ["Bash(git add:*)", "Bash(git commit:*)", "Bash(git push:*)", "Bash(git fetch:*)", "Bash(git reset --hard origin/*)", "Bash(gh pr create:*)", "Bash(gh pr view:*)",
                   "Bash(gh pr checks:*)", "Bash(gh pr comment:*)", "Bash(gh pr diff:*)", "Bash(gh pr list:*)", "Bash(gh run view:*)", "Bash(gh run list:*)", "Bash(gh api:*)", "Bash(gh label list:*)"] if ship else []
         return subprocess.Popen([CLAUDE, "-p", ask, *SESSION_MODEL, "--output-format", "json", "--permission-mode", "acceptEdits", *(["--resume" if resume else "--session-id", sid] if sid else []),
                           "--allowedTools", "Skill", "Read", "Edit", "Write", "Glob", "Grep", "WebFetch", "Bash(yarn:*)", "Bash(npm run:*)", "Bash(npx:*)", "Bash(pnpm:*)",
                           "Bash(git diff:*)", "Bash(git status:*)", "Bash(git log:*)", "Bash(git show:*)", "Bash(git ls-tree:*)", "Bash(git ls-files:*)",
                           "Bash(git rev-parse:*)", "Bash(git branch:*)", "Bash(git check-ignore:*)", "Bash(git rm:*)", "Bash(node:*)", "Bash(ls:*)", "Bash(mkdir:*)", *FIGMA_TOOLS, *git_ok, *tools,
                           "--disallowedTools", *NO_AGENTS, "Bash(git checkout:*)", "Bash(git switch:*)", "Bash(git branch -d:*)", "Bash(git branch -D:*)", "Bash(git branch -m:*)", "Bash(git branch -M:*)", "Bash(git branch --delete:*)", "Bash(gh pr merge:*)", "Bash(gh pr review:*)", "Bash(gh pr close:*)", *([] if ship else ["Bash(git commit:*)", "Bash(git push:*)", "Bash(gh:*)"])],
-                         cwd=wt, stdout=logf, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True, env={**os.environ, "PATH": f"{node_path(wt)}:{CLI.parent}", "DEV_NOTCH_UNATTENDED": "1"}).pid
+                         cwd=wt, stdout=logf, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True, env={**os.environ, "PATH": f"{node_path(wt)}:{CLI.parent}", "DEV_NOTCH_UNATTENDED": "1",
+                              "NODE_USE_SYSTEM_CA": "1"}).pid  # launchd has no .zshrc: behind Cloudflare WARP yarn and npm failed on its certificate
     elif runner in ("terminal", "devnotch"):
         f = STATE_DIR / "prompts" / f"{int(time.time() * 1000)}.md"
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(ask)
-        cmd = f"{shlex.quote(CLAUDE)} --disallowedTools {' '.join(map(shlex.quote, NO_AGENTS))} {' '.join(SESSION_MODEL)} {'--resume ' + shlex.quote(sid) + ' ' if resume and sid else ''}\"$(cat {shlex.quote(str(f))})\""
+        # its id is in the command, so the Terminal tab's history knows the session; the queue still finds it by its folder (holding)
+        cmd = f"{shlex.quote(CLAUDE)} --disallowedTools {' '.join(map(shlex.quote, NO_AGENTS))} {' '.join(SESSION_MODEL)} {'--resume ' + shlex.quote(sid) if resume and sid else '--session-id ' + str(uuid.uuid4())} \"$(cat {shlex.quote(str(f))})\""
         if runner == "devnotch" and term_request(wt, f"claude · {Path(wt).name}", "claude", cmd):
             return None
         script = f'tell application "Terminal"\nactivate\ndo script "cd " & quoted form of {json.dumps(str(wt))} & " && " & {json.dumps(cmd)}\nend tell'
@@ -1383,7 +1393,7 @@ def launch(wt, runner, ask="Read .card-flow/prompt.md in this folder and do what
         run(HOME, "open", "claude://code/new?" + urllib.parse.urlencode({"q": ask, "folder": str(wt)}))
 
 
-REVIEW_MAX = 5  # review-fix sessions per PR; after that, new comments wait for you
+CHECK_ROUNDS_MAX = 3  # back-to-back review-fix sessions started only by failing checks (each push is a new head, so an unfixable check would loop); comments have no cap
 BOT_NOISE = ("vercel[bot]", "sonarqubecloud[bot]", "sonarcloud[bot]", "github-actions[bot]", "netlify[bot]", "codecov[bot]")
 
 
@@ -1480,12 +1490,11 @@ SESSION_MARK = "<!-- dev-notch -->"  # sessions end their GitHub posts with it (
 MARK_SINCE = "2026-12-15T11:10:00Z"  # sessions mark their posts from here on
 
 
-def pr_feedback(v, pr):
+def pr_feedback(wt, pr):
     """What on the PR still wants a fix, as {key: text}: review comments, reviews and comments by others (not deploy and
     quality-gate bots), and failing checks at the head commit. Your own count too (you're the PR's author), except what a
     session posted under your account: it ends with SESSION_MARK. Before MARK_SINCE sessions didn't mark, so your older
     thread replies and PR comments are skipped; a new thread or a review with a body never came from a session."""
-    wt = v["worktree"]
     info = json.loads(run(wt, GH, "pr", "view", pr, "--json", "number,author,headRefOid"))
     n, me, head = info["number"], info["author"]["login"], info["headRefOid"]
     others = lambda u: u and u.get("login") != me and u.get("login") not in BOT_NOISE
@@ -1538,22 +1547,43 @@ def start_review(short, v):
         return None
     if v.get("pr") != pr:  # the panel links the card to its PR
         mutate(lambda s: short in s and s[short].update(pr=pr, pr_at=int(time.time())))
-    rv = v.get("review") or {}
+    return queue_review(short, v, pr, v["worktree"], v["branch"], v.get("review"), "PR review fixes", "review", cna_ok=True)
+
+
+def start_fix_reviews(short, v):
+    """New review feedback on the round's open fix PRs (a dev group in pr-open): a review-fix session in the fix's own worktree.
+    The round waits for these PRs to be merged or closed, so nothing else would ever act on their feedback (Dec 24, 2026)."""
+    n = (v.get("round") or {}).get("n")
+    for key, g in ((v.get("round") or {}).get("groups") or {}).items():
+        if g.get("state") != "pr-open" or not g.get("pr"):
+            continue
+        rv = queue_review(short, v, g["pr"], g["worktree"], g["branch"], g.get("review"), f"fix PR review fixes (round {n})", f"review-fix-{n}",
+                          fix={"pr": g["pr"], "branch": g["branch"], "wt": g["worktree"]})
+        if rv:
+            mutate(lambda s, key=key, rv=rv: (s.get(short, {}).get("round") or {}).get("n") == n and s[short]["round"]["groups"][key].update(review=rv))
+
+
+def queue_review(short, v, pr, wt, branch, rv, label, session, cna_ok=False, fix=None):
+    """Queue a card-review session in wt for pr's feedback not yet in rv["seen"]. Returns the PR's new review record, or None.
+    Only the card's own PR gets the Code Not Approved fallback (cna_ok); fix PRs are read from their own worktree."""
+    rv = rv or {}
     if rv.get("pr") != pr:
         rv = {"pr": pr, "seen": [], "n": 0}
-    if any(i.get("short") == short and i["kind"] == "review" for i in qmut(lambda q: list(q["items"]))):
-        return None  # one at a time per card
-    fb = pr_feedback(v, pr)
+    if any(i["kind"] == "review" and i["wt"] == str(wt) for i in qmut(lambda q: list(q["items"]))):
+        return None  # one at a time per worktree
+    fb = pr_feedback(wt, pr)
     new = {k: t for k, t in fb.items() if k not in rv["seen"]}
-    cna = not new and cna_due(v, rv, time.time())
+    cna = cna_ok and not new and cna_due(v, rv, time.time())
     if not new and not cna:
         return None
     rv = {**rv, "seen": (rv["seen"] + list(new))[-500:]}
     if cna:
         rv["cna"] = v["status_since"]  # once per move to Code Not Approved
-    if rv["n"] >= REVIEW_MAX:
-        notify(f"#{short}: new review feedback, but {REVIEW_MAX} fix sessions already ran for this PR; it's yours now")
+    checks_only = not cna and all(k.startswith("ck") for k in new)
+    if checks_only and rv.get("check_rounds", 0) >= CHECK_ROUNDS_MAX:
+        notify(f"#{short}: checks still failing on {pr} after {CHECK_ROUNDS_MAX} fix sessions in a row; it's yours now")
         return rv
+    rv["check_rounds"] = rv.get("check_rounds", 0) + 1 if checks_only else 0
     rv["n"] += 1
     rv["at"] = int(time.time())
     ask = f"Use the card-review skill for {pr}. New since the last round:\n" + "\n".join(f"- {t}" for t in new.values())
@@ -1562,8 +1592,8 @@ def start_review(short, v):
         ask = (f"Use the card-review skill for {pr}. The card was moved to Code Not Approved on Trello, but no new GitHub feedback came with it. "
                "Read every review comment, review and failing check on the PR and fix what is still unaddressed."
                + ("\nTrello comments on the card around the move:\n" + "\n".join(f"- {t}" for t in notes) if notes else ""))
-    enqueue("review", f"#{short} PR review fixes {rv['n']}", v["worktree"], v.get("runner", "app"), ask,
-            ship=True, short=short, session=f"review-{rv['n']}", head=remote_head(v["worktree"], v["branch"]))
+    enqueue("review", f"#{short} {label} {rv['n']}", wt, v.get("runner", "app"), ask,
+            ship=True, short=short, session=f"{session}-{rv['n']}", head=remote_head(wt, branch), **({"fix": fix} if fix else {}))
     return rv
 
 
@@ -1581,7 +1611,7 @@ def ask_question(x):
     """One question of questions.json, checked. `options` ([{label, note, best}], at most 4) become the panel's tiles; only there when given."""
     opts = [{"label": str(o["label"]).strip()[:100], "note": str(o.get("note") or "").strip()[:300], **({"best": True} if o.get("best") is True else {})}
             for o in (x.get("options") if isinstance(x.get("options"), list) else []) if isinstance(o, dict) and str(o.get("label") or "").strip()][:4]
-    return {"to": x.get("to") if USER_ID.match(str(x.get("to") or "")) else "", "why": str(x.get("why") or "")[:80], "q": str(x["q"])[:Q_MAX],
+    return {"to": x.get("to") if USER_ID.match(str(x.get("to") or "")) else "", "q": str(x["q"])[:Q_MAX],
             **({"options": opts} if len(opts) > 1 else {})}
 
 
@@ -1654,15 +1684,63 @@ def slack_where(v, wt, short=""):
         names = {p["id"]: p["name"] for p in ppl}
         with open(f, "a") as fh:
             fh.write("\nWho to ask, by role (picked for this task; ask the role's person for a question of that kind, someone else only when no role fits):\n\n"
-                     + "\n".join(f"- {r['name']}" + (f" ({r['about']})" if r.get("about") else "") + ": "
+                     + "\n".join(f"- {r['name']}" + (f" ({role_about(r)})" if role_about(r) else "") + ": "
                                  + (f"{picks[r['name']]} {names.get(picks[r['name']], '')}".rstrip() if picks.get(r["name"]) else "nobody: tag no one for these")
-                                 for r in roles()) + "\n")
+                                 for r in roles(ppl)) + "\n")
 
 
-def roles():
-    """config.json slack.roles: [{name, about, people: [Slack IDs, priority order; the first is the default]}] (Enes's pick A, Dec 2026,
-    design/ask-people-options.html). `about` is comma-separated words that point to the role (Tasarım, Figma, UI)."""
-    return [r for r in (raw_config().get("slack") or {}).get("roles") or [] if isinstance(r, dict) and str(r.get("name") or "").strip()]
+LEVELS = re.compile(r"\b(head of|senior|junior|lead|specialist|manager|intern|i{1,3}|iv)\b|(?<=\bui) designer\b|(?<=\bux) designer\b", re.I)
+
+
+def role_key(title):
+    """The role a Slack title belongs to: its first part without the level, so UI/UX Lead and UI/UX Designer are both UI/UX.
+    English level words only: a title in another language is its own role."""
+    first = re.split(r"\s+[/|,–-]\s+|,\s", title.strip())[0]
+    return " ".join(LEVELS.sub(" ", first).split()) or first
+
+
+def title_rank(p):
+    """Leads first, then seniors: a role's default person is the first one."""
+    s = fold(p.get("title") or "")
+    return 0 if re.search(r"\b(lead|head)\b", s) else 1 if re.search(r"\bsenior\b", s) else 2
+
+
+def roles(ppl=(), off=False):
+    """Who answers what: a role per kind of Slack title among ppl, made on its own (Enes's ask, Dec 24, 2026: no setup), with what you changed
+    from config.json slack.roles [{name, titles, about, people, off}]. `titles` are Slack profile titles: whoever holds one is in the role.
+    `people` are Slack IDs that come first (the default leads) or were added by hand; `about` is optional comma-separated words that cards
+    use for it (Tasarım, Figma, UI); `off` roles are never asked, and only listed with off=True."""
+    out = [{**r, "titles": [str(x) for x in r.get("titles") or []]} for r in (raw_config().get("slack") or {}).get("roles") or []
+           if isinstance(r, dict) and str(r.get("name") or "").strip()]
+    by, seen = {fold(r["name"]).strip(): r for r in out}, {x for r in out for x in role_titles(r)}
+    for p in ppl:
+        title = str(p.get("title") or "").strip()
+        if not title or fold(title) in seen:
+            continue
+        seen.add(fold(title))
+        k = role_key(title)
+        if fold(k) not in by:
+            by[fold(k)] = {"name": k, "titles": [], "about": "", "people": []}
+            out.append(by[fold(k)])
+        by[fold(k)]["titles"].append(title)
+    # a titled role nobody here holds has no one to ask in this channel
+    return sorted((r for r in out if off or not r.get("off") and (not r["titles"] or role_people(r, ppl))), key=lambda r: fold(r["name"]))
+
+
+def roles_list():
+    """The Slack tab's Team roles pane: every role in the workspace, and what they'd be without your changes (so only changes are saved)."""
+    global raw_config
+    try:
+        ppl = sorted(slack_cmd("--users"), key=title_rank)
+    except Exception as e:  # a sentence, never a traceback
+        fail(str(e))
+    now, keep = roles(ppl, off=True), raw_config
+    raw_config = lambda: {}
+    try:
+        auto = roles(ppl)
+    finally:
+        raw_config = keep
+    return {"roles": now, "auto": auto, "people": [p["id"] for p in ppl]}
 
 
 def fold(s):
@@ -1672,8 +1750,23 @@ def fold(s):
     return "".join(c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c))
 
 
+def role_titles(r):
+    return {fold(x).strip() for x in r.get("titles") or [] if str(x).strip()}
+
+
+def role_people(r, ppl):
+    """The role's people in order: the ones put first by hand, then everyone in the channel whose Slack title is one of the role's, leads first."""
+    ts, mine = role_titles(r), [x for x in r.get("people") or [] if USER_ID.match(str(x))]
+    return mine + [p["id"] for p in sorted(ppl, key=title_rank) if p["id"] not in mine and fold(p.get("title") or "").strip() in ts]
+
+
+def role_about(r):
+    """What the role covers, for the session and the pickers: its titles (unless its name says the same) and its words."""
+    return ", ".join([x for x in r.get("titles") or [] if x != r["name"]] + [x.strip() for x in str(r.get("about") or "").split(",") if x.strip()])
+
+
 def role_words(r):
-    return [w for w in (fold(x).strip() for x in [r["name"], *str(r.get("about") or "").split(",")]) if len(w) > 1]
+    return [w for w in (fold(x).strip() for x in [r["name"], *(r.get("titles") or []), *str(r.get("about") or "").split(",")]) if len(w) > 1]
 
 
 def has_word(text, w):
@@ -1697,11 +1790,11 @@ def suggest_people(rs, ppl, desc="", members=()):
             out[r["name"]] = {"pick": hit, "why": "card"}
             continue
         hit = next((p["id"] for p in ppl if any(named(p, m) and fold(p.get("name") or "").split()[-1:] == m.split()[-1:] for m in mem)
-                    and any(has_word(fold(p.get("title") or ""), w) for w in words)), "")
+                    and (fold(p.get("title") or "").strip() in role_titles(r) if r.get("titles") else any(has_word(fold(p.get("title") or ""), w) for w in words))), "")
         if hit:
             out[r["name"]] = {"pick": hit, "why": "member"}
             continue
-        d = next((x for x in r.get("people") or [] if USER_ID.match(str(x))), "")
+        d = next(iter(role_people(r, ppl)), "")
         out[r["name"]] = {"pick": d, "why": "default" if d else ""}
     return out
 
@@ -1718,24 +1811,22 @@ def ask_people(short, channel):
     except Exception as e:  # the defaults still work without the card
         log(f"#{short}: couldn't read the card for people: {e}")
         desc, members = "", []
-    rs = roles()
-    return {"roles": [{"name": r["name"], "about": r.get("about", ""), "people": r.get("people") or [], **s} for r, s in zip(rs, suggest_people(rs, ppl, desc, members).values())],
+    rs = roles(ppl)
+    return {"roles": [{"name": r["name"], "about": role_about(r), "people": role_people(r, ppl), **s} for r, s in zip(rs, suggest_people(rs, ppl, desc, members).values())],
             "people": [{k: p.get(k, "") for k in ("id", "name", "title", "img")} for p in ppl]}
 
 
 def picked_people(v, short, ppl):
-    """The card's picks ({role: ID, "" = nobody}), else suggested now from the card (Muhobot and Sentry tasks skip the quiz)."""
-    rs = roles()
-    if not rs:
-        return {}
-    if isinstance(v.get("people"), dict):
-        return {r["name"]: v["people"].get(r["name"], "") for r in rs}
+    """The card's picks ({role: ID, "" = nobody}); a role without one (new since, or the quiz was skipped) is suggested now from the card."""
+    rs, mine = roles(ppl), v.get("people") if isinstance(v.get("people"), dict) else {}
+    if all(r["name"] in mine for r in rs):
+        return {r["name"]: mine[r["name"]] for r in rs}
     try:
         c = trello(f"cards/{short}", fields="desc", members="true", member_fields="fullName")
         desc, members = c.get("desc") or "", [m.get("fullName") or "" for m in c.get("members") or []]
     except Exception:
         desc, members = "", []
-    return {k: s["pick"] for k, s in suggest_people(rs, ppl, desc, members).items()}
+    return {k: mine.get(k, s["pick"]) for k, s in suggest_people(rs, ppl, desc, members).items()}
 
 
 def people_arg(val):
@@ -1758,10 +1849,10 @@ def ask_message(short, v, qs, summary="", end=None):
     clean = lambda t: str(t).replace("<!", "<\u200b!").strip()  # no @channel / @here from a session
     parts = [f"{nick()} · <https://trello.com/c/{short}|#{short} {clean(v.get('title', ''))}>" + (f"\n{clean(summary)[:600]}" if summary.strip() else "")]
     for to, xs in by.items():
-        why = next((clean(x["why"]) for x in xs if x.get("why")), "")
-        head = (notchdb.words(f"<@{to}> these are for you{' (' + why + ')' if why else ''}:", f"<@{to}> {why + ' olduğun için ' if why else ''}bu sorular sana:")
-                if to else notchdb.words("Questions:", "Sorular:"))
-        parts.append(head + "\n" + "\n".join(f"{i}. {clean(x['q'])}" + "".join(
+        # the tag, then the question: never why this person is asked (Enes's ask, Dec 24, 2026)
+        head = f"<@{to}>" if to else notchdb.words("Questions:", "Sorular:")
+        one = to and len(xs) == 1
+        parts.append(head + (" " if one else "\n") + "\n".join(("" if one else f"{i}. ") + clean(x["q"]) + "".join(
             f"\n    {'ABCD'[k]}) {clean(o['label'])}" + (f": {clean(o['note'])}" if o["note"] else "") for k, o in enumerate(x.get("options") or [])) for i, x in enumerate(xs, 1)))
     return "\n\n".join(parts + ([end] if end else []))
 
@@ -2004,7 +2095,7 @@ def reply(s, short, n, answers):
 
 def slack_asks(short, v):
     """Post new questions of the card's sessions, and resume the ones whose answers came. Returns the card's fresh record."""
-    now, wts = int(time.time()), [v.get("worktree")] + [g["worktree"] for g in ((v.get("round") or {}).get("groups") or {}).values() if g.get("state") == "working"]
+    now, wts = int(time.time()), [v.get("worktree")] + [g["worktree"] for g in ((v.get("round") or {}).get("groups") or {}).values() if g.get("state") in ("working", "pr-open")]  # pr-open: its review sessions ask too
     for wt in filter(None, wts):
         f = Path(wt) / ".card-flow/questions.json"
         if not f.exists():
@@ -2293,6 +2384,29 @@ def hand_pause(qid, on):
     return qmut(step)
 
 
+def take_over(qid):
+    """Terminal's Take over: ends the background run so you can go on with the same session yourself (the panel opens claude --resume).
+    A card task taken over isn't started again when it has no PR yet: you're working on it."""
+    def step(q):
+        it = next((i for i in q["items"] if i["id"] == qid and i.get("started") and i.get("pid")), None)
+        if not it:
+            return {"error": "that session isn't running any more"}
+        if not any((HOME / ".claude/projects").glob(f"*/{it['sid']}.jsonl")):
+            return {"error": "it's only just starting: try again in a few seconds"}
+        if not end_session(it):
+            return {"error": "couldn't stop its background run"}
+        it.pop("paused", None)
+        q["items"].remove(it)
+        q["done"].append({**it, "ended": int(time.time()), "state": "finished", "taken": True})
+        return {"ok": True, "sid": it["sid"], "wt": it["wt"], "label": it["label"], "short": it.get("short"), "kind": it["kind"]}
+    o = qmut(step)
+    if o.get("ok"):
+        if o["short"] and o["kind"] == "task":
+            mutate(lambda s: (s.get(o["short"]) or {}).get("task") and s[o["short"]]["task"].update(state="taken"))
+        log(f"{o['label']}: you took it over")
+    return o
+
+
 def drain():
     """Free the slots of finished jobs, pause or resume for the Mac's load, then start queued ones in order while they fit."""
     now, live, started = int(time.time()), live_sessions(), []
@@ -2345,7 +2459,7 @@ def drain():
     for it in ended:
         if it["kind"] == "review" and it.get("pid") and it.get("short"):
             try:
-                review_done(it["short"], it.get("head"))
+                review_done(it["short"], it.get("head"), it.get("fix"))
             except Exception as e:
                 log(f"#{it['short']} couldn't send the review-done notification: {e}")
         if it.get("reply_to"):
@@ -2369,10 +2483,14 @@ def remote_head(wt, branch):
         return ""
 
 
-def review_done(short, head):
+def review_done(short, head, fix=None):
     """After a card-review session that pushed (origin's branch moved off `head`, read when it was queued): one notification
     linking the PR, plus its Vercel preview only when Vercel builds the branch (a -preview branch in a repo whose
-    ignoreBuildStep.sh lets it through; Enes's ask, Dec 15, 2026)."""
+    ignoreBuildStep.sh lets it through; Enes's ask, Dec 15, 2026). `fix` ({pr, branch, wt}) is a fix PR's session: no preview."""
+    if fix:
+        if head and remote_head(fix["wt"], fix["branch"]) not in ("", head):
+            notify(f"#{short}: review fixes pushed. Check the fix PR {fix['pr']}", link=fix["pr"])
+        return
     v = load().get(short) or {}
     if not head or not v.get("worktree") or remote_head(v["worktree"], v["branch"]) in ("", head):
         return
@@ -2448,7 +2566,7 @@ TASK_TRIES = 2  # task sessions per card that may end without a PR before it's h
 def task_left_no_pr(v):
     """The card's task session has ended (its queue item is done), and the branch has no PR, open or closed: it stalled."""
     t = v.get("task") or {}
-    if not t.get("qid") or v.get("old_branches") or t.get("state") in ("removed", "no-pr") or asking(v, v["worktree"]):
+    if not t.get("qid") or v.get("old_branches") or t.get("state") in ("removed", "no-pr", "taken") or asking(v, v["worktree"]):
         return False
     if not qmut(lambda q: any(i["id"] == t["qid"] for i in q["done"])):
         return False  # still queued or running (or older than the queue's history)
@@ -2666,7 +2784,6 @@ def step_group(short, v, key, g):
         diff = run(wt, "git", "diff", f"{v['branch']}...HEAD")
         verdict = review(v, g, diff)
         if not verdict.get("pass"):
-            notify(f"#{short}: the low-risk fixes failed review, so they weren't merged")
             return {"state": "review-failed", "findings": verdict.get("findings", [])}
         return {"state": "reviewed"}  # saved before the merge: a push that fails is tried again without paying for the review again
     if g["state"] == "reviewed":
@@ -2675,7 +2792,6 @@ def step_group(short, v, key, g):
             run(card_wt, "git", "merge", "--no-ff", "-m", f"#{short}: merge low-risk fixes (round {v['round']['n']})", g["branch"])
         except RuntimeError as e:  # a conflict or local changes: leave the card's worktree as it was
             subprocess.run(["git", "-C", str(card_wt), "merge", "--abort"], capture_output=True)
-            notify(f"#{short}: couldn't merge the low-risk fixes into {v['branch']}")
             return {"state": "merge-failed", "findings": [str(e)[-200:]]}
         run(card_wt, "git", "fetch", "--quiet", "origin")
         if git_ok(card_wt, "rev-parse", "-q", "--verify", f"refs/remotes/origin/{v['branch']}"):  # someone pushed, or pressed Update branch
@@ -2683,28 +2799,36 @@ def step_group(short, v, key, g):
                 run(card_wt, "git", "merge", "--no-edit", f"origin/{v['branch']}")
             except RuntimeError as e:
                 subprocess.run(["git", "-C", str(card_wt), "merge", "--abort"], capture_output=True)
-                notify(f"#{short}: {v['branch']} changed on GitHub and conflicts with the low-risk fixes, which are merged only on this Mac")
+                if git_try(card_wt, "rev-parse", "HEAD^2") == git_try(wt, "rev-parse", "HEAD"):  # only our own merge is undone: the PR brings it in instead
+                    run(card_wt, "git", "reset", "--keep", "HEAD^1")
                 return {"state": "merge-failed", "findings": [str(e)[-200:]]}
         run(card_wt, "git", "push", "-u", "origin", v["branch"])  # testers check the pushed branch (its preview)
         tick(v, g["done"], g["items"])
         pr = ensure_base_pr(short, v, v["round"]["n"], g.get("title"))
         notify(f"#{short}: {len(g['done'])} low-risk fixes merged and pushed")
         return {"state": "merged", "base_pr": pr}
-    if g["state"] == "committed" and key == "dev":
+    if g["state"] == "committed" and key == "dev" or g["state"] in ("review-failed", "merge-failed"):
+        # low-risk fixes that didn't pass Claude's review or didn't merge get a PR too: they used to stay on this Mac with nothing to press (Dec 24, 2026)
+        why = {"review-failed": "Claude's review didn't pass these low-risk fixes", "merge-failed": f"These low-risk fixes didn't merge into `{v['branch']}` by themselves"}.get(g["state"])
         own = g["branch"] == v["branch"]  # a new card branch after a merge: its PR is the card's, into the base
         if not own:
-            run(Path(v["worktree"]), "git", "push", "-u", "origin", v["branch"])  # the PR's base must be on GitHub
+            card_wt = Path(v["worktree"])
+            run(card_wt, "git", "fetch", "--quiet", "origin")
+            if not git_ok(card_wt, "merge-base", "--is-ancestor", v["branch"], f"origin/{v['branch']}"):  # GitHub may be ahead (Update branch): a push would be refused for good
+                run(card_wt, "git", "push", "-u", "origin", v["branch"])  # the PR's base must be on GitHub
         run(wt, "git", "push", "-u", "origin", g["branch"])
         body = f"Tester feedback on Trello card #{short}, round {v['round']['n']}. Needs a developer's review.\n\n" + "\n".join(
-            f"- [{'x' if i in g['done'] else ' '}] {x['name']}" for i, x in g["items"].items()) + (f"\n\n{g['summary']}" if g.get("summary") else "")
-        url = run(wt, GH, "pr", "create", "--base", v["base"] if own else v["branch"], "--head", g["branch"], "--title", fix_title(short, v, g.get("title")), "--body", body, *pr_meta(wt, "bug")).strip().splitlines()[-1]
+            f"- [{'x' if i in g['done'] else ' '}] {x['name']}" for i, x in g["items"].items()) + (f"\n\n{g['summary']}" if g.get("summary") else "") + (
+            f"\n\n{why}:\n" + "\n".join(f"- {x}" for x in g.get("findings") or []) if why else "")
+        had = json.loads(run(wt, GH, "pr", "list", "--head", g["branch"], "--state", "open", "--json", "url") or "[]")  # made last poll, then a later step failed
+        url = had[0]["url"] if had else run(wt, GH, "pr", "create", "--base", v["base"] if own else v["branch"], "--head", g["branch"], "--title", fix_title(short, v, g.get("title")), "--body", body, *pr_meta(wt, "bug")).strip().splitlines()[-1]
         tick(v, g["done"], g["items"])  # 👍 once pushed, like the low-risk ones; a closed PR takes it off again
-        notify(f"#{short}: a PR with {len(g['done'])} fixes is waiting for your review")
+        notify(f"#{short}: a PR with {len(g['done'])} fixes is waiting for your review" + (f". {why}" if why else ""))
         if own:
             return {"state": "opened", "base_pr": url}  # the round ends here: reviews and later rounds follow it as the card's PR
         return {"state": "pr-open", "pr": url, "ticked": True}
     if g["state"] == "pr-open":
-        st = json.loads(run(wt, GH, "pr", "view", g["pr"], "--json", "state"))["state"]
+        st = json.loads(run(v["repo"], GH, "pr", "view", g["pr"], "--json", "state"))["state"]  # the fix's worktree may be cleaned up already
         if st == "MERGED":
             run(Path(v["worktree"]), "git", "pull", "--ff-only")
             if not g.get("ticked"):  # a PR opened before 👍 came on push
@@ -2718,7 +2842,29 @@ def step_group(short, v, key, g):
     return {}
 
 
-END = ("merged", "opened", "nothing", "review-failed", "merge-failed", "closed", "stale", "removed")
+END = ("merged", "opened", "nothing", "closed", "stale", "removed", "ended")
+STUCK = 3  # polls a step may fail in a row before you hear about it (one is often just the network)
+
+
+def close_round(v):
+    """A finished card's round ends with it: no poll moves it on any more, so it would say "fixing" for good (Dec 24, 2026)."""
+    r = v.get("round") or {}
+    if r.get("state") == "working":
+        r["state"] = "finished"
+        for g in r.get("groups", {}).values():
+            if g["state"] not in END:
+                g["state"] = "ended"
+                g.pop("err", None)
+
+
+def step_failed(short, key, g, e):
+    """A step that keeps failing (a commit hook, a worktree that can't pull) is shown on the card and told once, not only logged."""
+    n = (g.get("err") or {}).get("n", 0) + 1
+    g["err"] = {"n": n, "text": str(e)[-300:]}
+    mutate(lambda s: s[short]["round"]["groups"][key].update(err=g["err"]))
+    log(f"#{short} round step failed: {e}")
+    if n == STUCK:
+        notify(f"#{short}: the fix round is stuck: {' '.join(str(e).split())[:200]}")
 
 
 def advance(short, v):
@@ -2730,7 +2876,7 @@ def advance(short, v):
     if (v.get("task") or {}).get("state") in ("removed", "no-pr"):  # with a PR, the board's automation moves the card on
         leave_in_progress(short, "task")
     if not active:
-        fresh = v.get("status") == "Not Approved" and v.get("status_since", 0) > r.get("at", 0)
+        fresh = v.get("status") == "Not Approved" and v.get("status_since", 0) > r.get("at", 0) or r.get("missed") and v.get("status") == "Code Review"
         if v.get("automate") and (v.get("round_wanted") or fresh and due(v.get("sched"), max(r.get("at", 0), v.get("status_since", 0)), time.time())):
             try:
                 new = start_round(short, v)
@@ -2750,15 +2896,20 @@ def advance(short, v):
     for key, g in r.get("groups", {}).items():
         if g["state"] in END:
             continue
-        ch = step_group(short, v, key, g)
-        if ch:
-            g.update(ch)
-            mutate(lambda s: s[short]["round"]["groups"][key].update(ch))
-        if ch.get("state") == "reviewed" and (ch := step_group(short, v, key, g)):
-            g.update(ch)
-            mutate(lambda s: s[short]["round"]["groups"][key].update(ch))
+        try:  # one group's trouble doesn't hold the other one back
+            ch = step_group(short, v, key, g)
+            if g.get("err"):
+                ch["err"] = None
+            while ch:
+                g.update(ch)
+                mutate(lambda s: s[short]["round"]["groups"][key].update(ch))
+                ch = step_group(short, v, key, g) if g["state"] in ("reviewed", "review-failed", "merge-failed") else None
+        except Exception as e:
+            step_failed(short, key, g, e)
     if all(g["state"] in END for g in r.get("groups", {}).values()):
-        mutate(lambda s: s[short]["round"].update(state="finished"))
+        # sent back again while this round was still open: merging the fix PR moved the card on to Code Review, and the new items were never picked up
+        missed = any(st == "Not Approved" and at > r["at"] for at, st in v.get("history") or [])
+        mutate(lambda s: s[short]["round"].update(state="finished", missed=missed))
         notify(f"#{short}: round {r['n']} finished")
 
 
@@ -2933,7 +3084,7 @@ def test_asks():
     keep = {k: g[k] for k in ("slack_cmd", "enqueue", "queued_at", "mutate", "notify", "log", "last_job")}
     with tempfile.TemporaryDirectory() as d:
         (Path(d) / ".card-flow").mkdir()
-        (Path(d) / ".card-flow/questions.json").write_text(json.dumps({"summary": "s", "questions": [{"to": "U0AAAAAAA", "why": "steward", "q": "A mı?"}]}))
+        (Path(d) / ".card-flow/questions.json").write_text(json.dumps({"summary": "s", "questions": [{"to": "U0AAAAAAA", "q": "A mı?"}]}))
         cards, replies = {"abcdEFGH": {"title": "T", "worktree": d, "task": {"qid": "old"}, "slack": {"channel": "C0CCCCCCC", "thread": ""}}}, []
 
         def fake_slack(*a, stdin=None):
@@ -2967,7 +3118,7 @@ def test_split_asks():
     with tempfile.TemporaryDirectory() as d:
         (Path(d) / ".card-flow").mkdir()
         (Path(d) / ".card-flow/questions.json").write_text(json.dumps({"summary": "s", "questions": [
-            {"to": "U0MEMEMEM", "why": "owner", "q": "Figma izni?"}, {"to": "U0AAAAAAA", "why": "product", "q": "Holdout?"}]}))
+            {"to": "U0MEMEMEM", "q": "Figma izni?"}, {"to": "U0AAAAAAA", "q": "Holdout?"}]}))
         cards, replies = {"abcdEFGH": {"title": "T", "worktree": d, "task": {"qid": "old"}, "slack": {"channel": "C0CCCCCCC", "thread": ""}}}, []
 
         def fake_slack(*a, stdin=None):
@@ -3019,11 +3170,65 @@ def test_pr_feedback():
     try:
         g["run"] = fake
         g["subprocess"] = type("S", (), {"run": staticmethod(lambda *a, **k: type("R", (), {"stdout": "[]"})())})
-        out = pr_feedback({"worktree": "."}, "u")
+        out = pr_feedback(".", "u")
     finally:
         g.update(keep)
     assert sorted(out) == ["ic10", "rc1", "rc3", "rc8", "rv4"], out
     print("pr_feedback ok")
+
+
+def test_fix_reviews():
+    """A fix PR waiting for people gets its own review sessions, in its worktree, once per new feedback; other groups don't."""
+    g = globals()
+    keep = {k: g[k] for k in ("pr_feedback", "qmut", "mutate", "remote_head", "notify", "drain", "review_done", "load")}
+    q, fb, sent, heads = {"items": [], "done": []}, {"rv1": "alex (changes_requested): no"}, [], {"h": "old"}
+    v = {"title": "T", "worktree": "/card", "branch": "#abcdEFGH-x", "status": "Not Approved", "status_since": 1, "runner": "background", "round": {"n": 2, "state": "working", "groups": {
+        "dev": {"state": "pr-open", "pr": "https://gh/pr/9", "branch": "#abcdEFGH-fix-dev-2", "worktree": "/fix"},
+        "low": {"state": "merged", "branch": "#abcdEFGH-fix-low-2", "worktree": "/low"}}}}
+    st = {"abcdEFGH": v}
+    try:
+        g.update(pr_feedback=lambda wt, pr: (wt, pr) == ("/fix", "https://gh/pr/9") and dict(fb), qmut=lambda f: f(q), mutate=lambda f: f(st),
+                 remote_head=lambda wt, br: heads["h"], notify=lambda m, **k: sent.append(m), drain=lambda: None, load=lambda: st)
+        start_fix_reviews("abcdEFGH", v)
+        assert [(i["kind"], i["wt"], i["session"], i["fix"]["pr"]) for i in q["items"]] == [("review", "/fix", "review-fix-2-1", "https://gh/pr/9")], q
+        assert "alex" in q["items"][0]["ask"] and v["round"]["groups"]["dev"]["review"]["seen"] == ["rv1"]
+        q["done"].append(q["items"].pop())
+        start_fix_reviews("abcdEFGH", v)  # nothing new: no second session
+        fb["rc2"] = "alex on a.ts: and this"
+        start_fix_reviews("abcdEFGH", v)
+        assert len(q["items"]) == 1 and "and this" in q["items"][0]["ask"] and "changes_requested" not in q["items"][0]["ask"] and v["round"]["groups"]["dev"]["review"]["n"] == 2
+        heads["h"] = "new"
+        review_done("abcdEFGH", "old", q["items"][0]["fix"])
+        review_done("abcdEFGH", "new", q["items"][0]["fix"])  # nothing pushed
+        assert sent == ["#abcdEFGH: review fixes pushed. Check the fix PR https://gh/pr/9"], sent
+    finally:
+        g.update(keep)
+    print("fix reviews ok")
+
+
+def test_review_cap():
+    """Comments start a session every time; failing checks alone stop after CHECK_ROUNDS_MAX in a row, and a comment resets that."""
+    g = globals()
+    keep = {k: g[k] for k in ("pr_feedback", "qmut", "remote_head", "notify", "enqueue")}
+    fb, q, sent, queued = {}, {"items": []}, [], []
+    try:
+        g.update(pr_feedback=lambda wt, pr: dict(fb), qmut=lambda f: f(q), remote_head=lambda wt, br: "h", notify=lambda m, **k: sent.append(m),
+                 enqueue=lambda *a, **k: queued.append(k["session"]))
+        rv, v = None, {"runner": "app"}
+        for i in range(8):
+            fb[f"rc{i}"] = "alex on a.ts: fix"
+            rv = queue_review("x", v, "pr", "/wt", "b", rv, "PR review fixes", "review")
+        assert len(queued) == 8 and not sent, (queued, sent)
+        for i in range(CHECK_ROUNDS_MAX + 1):
+            fb[f"ckbuild@{i}"] = "check failing: build"
+            rv = queue_review("x", v, "pr", "/wt", "b", rv, "PR review fixes", "review")
+        assert len(queued) == 8 + CHECK_ROUNDS_MAX and len(sent) == 1, (queued, sent)
+        fb["rc99"] = "alex on a.ts: one more"
+        rv = queue_review("x", v, "pr", "/wt", "b", rv, "PR review fixes", "review")
+        assert len(queued) == 9 + CHECK_ROUNDS_MAX and rv["check_rounds"] == 0, rv
+    finally:
+        g.update(keep)
+    print("review cap ok")
 
 
 def test_include():
@@ -3408,6 +3613,29 @@ def test_relieve():
             p.wait()
 
 
+def test_take_over():
+    """The background run ends, its queue job is done with the same session id, and a card task isn't started again behind you."""
+    import tempfile
+    global log, HOME, mutate, qmut
+    old, sid = (log, HOME, mutate, qmut), str(uuid.uuid4())
+    p = subprocess.Popen(["/bin/sh", "-c", "sleep 60 & wait", sid], start_new_session=True)
+    q = {"items": [{"id": "1", "kind": "task", "label": "x", "short": "abcdEFGH", "wt": "/w", "runner": "background", "pid": p.pid, "sid": sid, "started": 10}], "done": []}
+    st = {"abcdEFGH": {"task": {"qid": "1"}, "worktree": "/w"}}
+    with tempfile.TemporaryDirectory() as tmp:
+        try:
+            log, HOME, mutate, qmut = lambda m: None, Path(tmp), lambda f: f(st), lambda f: f(q)
+            time.sleep(0.3)
+            assert "error" in take_over("nope") and "error" in take_over("1") and q["items"]  # no conversation yet: nothing to go on with
+            (HOME / ".claude/projects/-w").mkdir(parents=True)
+            (HOME / f".claude/projects/-w/{sid}.jsonl").write_text("{}")
+            o = take_over("1")
+            assert o["ok"] and o["sid"] == sid and not q["items"] and q["done"][0]["taken"] and p.wait(5) is not None
+            assert st["abcdEFGH"]["task"]["state"] == "taken" and not task_left_no_pr(st["abcdEFGH"])
+        finally:
+            log, HOME, mutate, qmut = old
+            send(notchdb.tree(p.pid, notchdb.procs()), signal.SIGKILL)
+
+
 def test_link():
     import tempfile
     with tempfile.TemporaryDirectory() as d:  # a link left by a moved app points at the new copy; a live one stays
@@ -3534,24 +3762,39 @@ def test_people():
     assert got == {"Design": {"pick": "U0ECEECEE", "why": "card"}, "Testing": {"pick": "U0CEMCEMC", "why": "card"}, "Backend": {"pick": "", "why": ""}}, got
     got = suggest_people(rs, ppl, "Ece bir şey dedi", ["Cem Yıldız"])  # a name without a role word on its line isn't a pick
     assert got["Design"] == {"pick": "U0MERTMER", "why": "default"} and got["Testing"] == {"pick": "U0CEMCEMC", "why": "member"}, got
+    ti = [{"name": "UI/UX", "titles": ["UI Designer", "Product Designer"], "people": []}]  # by Slack title: whoever holds it, no names in the config
+    assert suggest_people(ti, ppl)["UI/UX"] == {"pick": "U0ECEECEE", "why": "default"} and role_people(ti[0], ppl) == ["U0ECEECEE", "U0MERTMER"]
+    assert role_people({**ti[0], "people": ["U0MERTMER"]}, ppl) == ["U0MERTMER", "U0ECEECEE"] and suggest_people(ti, ppl, "", ["Mert Demir"])["UI/UX"]["why"] == "member"
+    assert [role_key(x) for x in ("UI/UX Lead", "UI/UX Designer", "Mobile Lead / Software Engineer II", "Senior Growth Specialist", "Head of Growth", "Product Designer", "CTO", "Lead")] \
+        == ["UI/UX", "UI/UX", "Mobile", "Growth", "Growth", "Product Designer", "CTO", "Lead"]
+    assert role_about(ti[0]) == "UI Designer, Product Designer" and role_about({"name": "QA", "titles": ["QA"], "about": "test, "}) == "test"
     assert fold("İLKER Işık Çağ") == "ilker isik cag" and people_arg('{"Design": "U0ECEECEE", "Testing": "Ada", "x": 1}') == {"Design": "U0ECEECEE", "Testing": "", "x": ""}
     try:
+        rs = [{**r, "titles": x} for r, x in zip(rs, (["UI Designer", "Product Designer"], ["QA"], []))]
         raw_config = lambda: {"slack": {"roles": rs}}
-        slack_cmd = lambda *a, stdin=None: {"--people": ppl, "--me": {"me": "U0MEMEMEM"}}[a[0]]
+        slack_cmd = lambda *a, stdin=None: {"--people": ppl, "--users": ppl, "--me": {"me": "U0MEMEMEM"}}[a[0]]
         trello = lambda path, **k: {"desc": "Tasarım: Ece", "members": []}
         with tempfile.TemporaryDirectory() as d:
             v = {"slack": {"channel": "C0CCCCCCC", "name": "web"}}
             slack_where(v, d, "abcdEFGH")
             md = (Path(d) / ".card-flow/slack.md").read_text()
-            assert "- Design (Tasarım, Figma): U0ECEECEE Ece Kaya" in md and "- Testing (QA, test): U0ADAADAA Ada Can" in md and "- Backend (API): nobody" in md, md
-            slack_where({**v, "people": {"Design": "U0MERTMER"}}, d, "abcdEFGH")  # the task's own picks win; a role it didn't pick is nobody
+            assert "- Design (UI Designer, Product Designer, Tasarım, Figma): U0ECEECEE Ece Kaya" in md and "- Testing (QA, QA, test): U0ADAADAA Ada Can" in md and "- Backend (API): nobody" in md, md
+            slack_where({**v, "people": {"Design": "U0MERTMER", "Testing": ""}}, d, "abcdEFGH")  # the task's own picks win, nobody too
             md = (Path(d) / ".card-flow/slack.md").read_text()
-            assert "- Design (Tasarım, Figma): U0MERTMER Mert Demir" in md and "- Testing (QA, test): nobody" in md, md
-            assert ask_people("abcdEFGH", "C0CCCCCCC")["roles"][0] == {"name": "Design", "about": "Tasarım, Figma", "people": ["U0MERTMER", "U0ECEECEE"], "pick": "U0ECEECEE", "why": "card"}
+            assert "Figma): U0MERTMER Mert Demir" in md and "- Testing (QA, QA, test): nobody" in md, md
+            assert ask_people("abcdEFGH", "C0CCCCCCC")["roles"][1] == {"name": "Design", "about": "UI Designer, Product Designer, Tasarım, Figma", "people": ["U0MERTMER", "U0ECEECEE"], "pick": "U0ECEECEE", "why": "card"}
         raw_config = lambda: {}
         with tempfile.TemporaryDirectory() as d:
             slack_where({"slack": {"channel": "C0CCCCCCC"}}, d, "abcdEFGH")
-            assert "by role" not in (Path(d) / ".card-flow/slack.md").read_text()  # no roles set: as before
+            md = (Path(d) / ".card-flow/slack.md").read_text()
+            assert "- QA: U0CEMCEMC Cem Yıldız" in md and "- UI (UI Designer): U0ECEECEE Ece Kaya" in md, md  # nothing set: roles come from the titles
+        ppl = [{"id": "U0AAAAAAA", "name": "A", "title": "UI/UX Designer"}, {"id": "U0BBBBBBB", "name": "B", "title": "UI/UX Lead"}, {"id": "U0CCCCCCC", "name": "C", "title": "CTO"}, {"id": "U0DDDDDDD", "name": "D", "title": ""}]
+        assert roles(ppl) == [{"name": "CTO", "titles": ["CTO"], "about": "", "people": []}, {"name": "UI/UX", "titles": ["UI/UX Designer", "UI/UX Lead"], "about": "", "people": []}]
+        assert suggest_people(roles(ppl), ppl)["UI/UX"]["pick"] == "U0BBBBBBB"  # the lead is the default
+        raw_config = lambda: {"slack": {"roles": [{"name": "CTO", "titles": ["CTO"], "off": True}, {"name": "UI/UX", "titles": ["UI/UX Lead"], "people": ["U0AAAAAAA"]}]}}
+        assert [r["name"] for r in roles(ppl)] == ["UI/UX"] and roles(ppl)[0]["titles"] == ["UI/UX Lead", "UI/UX Designer"] and len(roles(ppl, off=True)) == 2
+        got = roles_list()
+        assert [r["name"] for r in got["auto"]] == ["CTO", "UI/UX"] and raw_config()["slack"], got
     finally:
         raw_config, slack_cmd, trello = old
 
@@ -3564,7 +3807,7 @@ def test_tick():
     run = lambda *a: json.dumps({"state": st[0]}) if "view" in a else ""
     ensure_base_pr = lambda *a: "pr"
     try:
-        v, g = {"card_id": "c", "worktree": "/x"}, {"state": "pr-open", "pr": "u", "worktree": "/x", "done": ["a"], "items": {"a": {"name": "make it red "}, "b": {"name": "b"}}}
+        v, g = {"card_id": "c", "worktree": "/x", "repo": "/r"}, {"state": "pr-open", "pr": "u", "worktree": "/x", "done": ["a"], "items": {"a": {"name": "make it red "}, "b": {"name": "b"}}}
         tick(v, ["a"], g["items"])
         tick(v, ["a"], g["items"])  # already 👍: no second one
         assert calls == [("cards/c/checkItem/a", "make it red - still red on mobile 👍")], calls
@@ -3668,9 +3911,99 @@ def test_merged_round():
             STATE_DIR, trello, run, enqueue, slack_md, notify, classify, pr_meta = old
 
 
+def test_round_ends():
+    """Every end of a round shows: low-risk fixes that fail review or don't merge get a PR, a merged PR finishes the round, a Not Approved
+    that came meanwhile starts the next one, a step that keeps failing is told once, and a finished card's round closes."""
+    import tempfile
+    names = ("STATE_DIR", "trello", "run", "review", "notify", "log", "pr_meta", "start_round", "to_in_progress")
+    old, real = {k: globals()[k] for k in names}, run
+    prs, told, body, state, passes = [], [], [], ["OPEN"], [False]
+
+    def gh(cwd, *c, **k):
+        if c[0] != GH:
+            return real(cwd, *c, **k)
+        if "create" in c:
+            prs.append(c[c.index("--head") + 1])
+            body.append(c[c.index("--body") + 1])
+            return f"https://x/pull/{len(prs)}\n"
+        if "view" in c:
+            return json.dumps({"state": state[0]})
+        return json.dumps([{"url": "https://x/pull/9", "state": "OPEN"}] if c[c.index("--head") + 1] in ("#abcdEFGH-x", *prs) else [])
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d).resolve()
+        g = lambda cwd, *c: real(cwd, "git", *c).strip()
+        repo, wt, fix = d / "app", d / "card", d / "fix"
+        g(d, "init", "-q", "--bare", "origin.git")
+        g(d, "init", "-q", "-b", "test", str(repo))
+        g(repo, "config", "user.name", "t")
+        g(repo, "config", "user.email", "t@t")
+        (repo / "f").write_text("a\n")
+        g(repo, "add", "f")
+        g(repo, "commit", "-q", "-m", "base")
+        g(repo, "remote", "add", "origin", str(d / "origin.git"))
+        g(repo, "push", "-q", "origin", "test")
+        g(repo, "worktree", "add", "-q", "-b", "#abcdEFGH-x", str(wt))
+        g(wt, "push", "-q", "-u", "origin", "#abcdEFGH-x")
+        globals().update(STATE_DIR=d / "state", run=gh, review=lambda *a: {"pass": passes[0], "findings": ["too thin"]}, notify=lambda m, **k: told.append(m),
+                         log=lambda m: None, pr_meta=lambda *a: [], trello=lambda *a, **k: {"name": "x"}, to_in_progress=lambda c: None,
+                         start_round=lambda s, v: {"n": 2, "state": "finished", "groups": {}, "at": 9})
+        card = lambda: load()["abcdEFGH"]
+        low = lambda: card()["round"]["groups"]["low"]
+
+        def begin(n):
+            g(repo, "worktree", "add", "-q", "-b", f"#abcdEFGH-fix-low-{n}", str(fix) + str(n), "#abcdEFGH-x")
+            w = Path(str(fix) + str(n))
+            (w / "f").write_text(f"fix {n}\n")
+            (w / ".card-flow").mkdir()
+            (w / ".card-flow/result.json").write_text(json.dumps({"done": ["a"], "title": "Fix it"}))
+            mutate(lambda s: s.__setitem__("abcdEFGH", {"card_id": "c", "repo": str(repo), "branch": "#abcdEFGH-x", "worktree": str(wt), "base": "test", "automate": True, "status": "Code Review",
+                   "status_since": 7, "history": [[1, "Not Approved"], [6, "Not Approved"], [7, "Code Review"]], "round": {"n": 1, "state": "working", "at": 5, "groups": {
+                       "low": {"state": "working", "since": int(time.time()), "branch": f"#abcdEFGH-fix-low-{n}", "worktree": str(w), "items": {"a": {"name": "x"}}}}}}))
+        try:
+            begin(1)
+            advance("abcdEFGH", card())
+            advance("abcdEFGH", card())
+            assert low()["state"] == "pr-open" and low()["pr"] == "https://x/pull/1" and "too thin" in body[0] and card()["round"]["state"] == "working", low()
+            state[0] = "MERGED"
+            shutil.rmtree(str(fix) + "1")  # cleaned up right after the merge
+            advance("abcdEFGH", card())
+            assert low()["state"] == "merged" and card()["round"]["state"] == "finished" and card()["round"]["missed"], card()["round"]
+            advance("abcdEFGH", card())
+            assert card()["round"]["n"] == 2, "the Not Approved that came during round 1"
+            advance("abcdEFGH", card())
+            assert len(card()["rounds"]) == 1, "only once"
+
+            passes[0], state[0] = True, "OPEN"  # passes review, but the branch changed on GitHub: our merge is undone and a PR opened
+            begin(2)
+            tip = g(wt, "rev-parse", "HEAD")
+            g(d, "clone", "-q", "-b", "#abcdEFGH-x", str(d / "origin.git"), "other")
+            (d / "other/f").write_text("theirs\n")
+            g(d / "other", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "theirs")
+            g(d / "other", "push", "-q")
+            advance("abcdEFGH", card())
+            advance("abcdEFGH", card())
+            assert low()["state"] == "pr-open" and prs[-1] == "#abcdEFGH-fix-low-2" and g(wt, "rev-parse", "HEAD") == tip, low()
+
+            told.clear()
+            state[0] = "MERGED"
+            (wt / "f").write_text("unsaved\n")  # the pull is refused
+            for _ in range(STUCK + 1):
+                advance("abcdEFGH", card())
+            assert low()["err"]["n"] == STUCK + 1 and len(told) == 1 and "stuck" in told[0], told
+            g(wt, "checkout", "-q", "f")
+            advance("abcdEFGH", card())
+            assert low()["state"] == "merged" and not low()["err"] and card()["round"]["state"] == "finished", low()
+            v = {"round": {"state": "working", "groups": {"dev": {"state": "working"}, "low": {"state": "merged"}}}}
+            close_round(v)
+            assert v["round"]["state"] == "finished" and [x["state"] for x in v["round"]["groups"].values()] == ["ended", "merged"]
+        finally:
+            globals().update(old)
+
+
 def test():
     notchdb.LANG = "Turkish"  # the strings below
     test_tick()
+    test_round_ends()
     test_merged_round()
     test_people()
     test_notify()
@@ -3678,6 +4011,7 @@ def test():
     test_no_pr_needed()
     test_team()
     test_relieve()
+    test_take_over()
     test_purge()
     test_archive()
     test_remove()
@@ -3685,6 +4019,8 @@ def test():
     test_start_twice()
     test_asks()
     test_pr_feedback()
+    test_fix_reviews()
+    test_review_cap()
     test_include()
     test_follow_branch()
     test_review_done()
@@ -3736,8 +4072,8 @@ def test():
     lk = slack_target("https://x.slack.com/archives/C0123ABCD/p1797110454546469")
     assert lk["channel"] == "C0123ABCD" and lk["thread"] == "1797110454.546469"
     assert slack_target("https://x.slack.com/archives/C0123ABCD/p1797110454546469?thread_ts=1797110000.000100&cid=C0123ABCD")["thread"] == "1797110000.000100"
-    m = ask_message("abcdEFGH", {"title": "Loan <!channel>"}, [{"to": "U0AAAAAAA", "why": "analytics steward", "q": "A mı B mi?"}, {"to": "", "why": "", "q": "Tarih?"}], "Kredi sayfası yapılıyor")
-    assert "<@U0AAAAAAA> analytics steward olduğun için bu sorular sana:\n1. A mı B mi?" in m and "Sorular:\n1. Tarih?" in m and "\nKredi sayfası yapılıyor\n" in m and "<!channel>" not in m
+    m = ask_message("abcdEFGH", {"title": "Loan <!channel>"}, [{"to": "U0AAAAAAA", "why": "analytics steward", "q": "A mı B mi?"}, {"to": "", "q": "Tarih?"}, {"to": "U0BBBBBBB", "q": "C?"}, {"to": "U0BBBBBBB", "q": "D?"}], "Kredi sayfası yapılıyor")
+    assert "\n<@U0AAAAAAA> A mı B mi?\n" in m and "<@U0BBBBBBB>\n1. C?\n2. D?" in m and "steward" not in m and "Sorular:\n1. Tarih?" in m and "\nKredi sayfası yapılıyor\n" in m and "<!channel>" not in m
     with tempfile.TemporaryDirectory() as d:
         assert not asking({}, d) and asking({"asks": [{"wt": d, "state": "waiting"}]}, d)
         (Path(d) / ".card-flow").mkdir()
@@ -3793,6 +4129,8 @@ if __name__ == "__main__":
             if k in ("automate", "runner"):
                 mutate(lambda s: a["set"] in s and s[a["set"]].__setitem__(k, val == "on" if k == "automate" else val if val in RUNNERS else "app"))
             print(json.dumps({"ok": True}))
+        elif "--roles" in sys.argv:
+            print(json.dumps(roles_list(), ensure_ascii=False))
         elif "ask-people" in a:  # New task's Who to ask step and the sheet: --ask-people SHORT CHANNEL
             i = sys.argv.index("--ask-people") + 2
             print(json.dumps(ask_people(a["ask-people"], sys.argv[i] if len(sys.argv) > i else ""), ensure_ascii=False))
@@ -3865,6 +4203,10 @@ if __name__ == "__main__":
             print(json.dumps(qmut(lambda q: q), ensure_ascii=False))  # all of done (it keeps 100): the Sentry tab links older fixes
         elif "pause" in a or "resume" in a:
             print(json.dumps(hand_pause(a.get("pause") or a["resume"], "pause" in a)))
+        elif "take-over" in a:
+            if os.environ.get("DEV_NOTCH_UNATTENDED"):
+                fail("only you can take over a session, in Dev Notch")
+            print(json.dumps(take_over(a["take-over"])))
         elif "dequeue" in a:
             print(json.dumps(dequeue(a["dequeue"])))
         elif "--poll" in sys.argv:

@@ -25,13 +25,13 @@ You run with nobody watching. When the work needs an answer only a person has (a
 4. Write them in the language `slack.md` names, the way a teammate would ask in chat:
    - One line each when possible: the question itself, with only the context needed to answer it. Don't repeat the card title, the summary or what you did, and don't explain who said what earlier.
    - Ask in what the person sees on the screen, not in code. "Kartın altında boşluk kalsın mı?", not "padding-bottom 16px mi?"; "Sayfa yenilenince seçili sekme ortada mı dursun?", not "selected chip scrollIntoView on mount?". No code unless a name is the question. No quotes of the whole feedback when a few words are enough.
-   - `why` is only the person's role as a short noun phrase, the way `slack.md` gives the title ("UI/UX Lead", "analytics steward"), or empty. Never a sentence: card-flow puts it in a fixed phrase ("<role> olduğun için bu sorular sana"), so "Elif said Ceyda would answer" reads as broken Turkish.
+   - Just ask. Never say why this person is the one asked, not their role, title or who pointed to them ("Product owner olduğun için…"): card-flow tags them, and the question follows the tag.
    - `summary` is one short sentence: what you're building and the one thing that stopped you.
 5. Write `.card-flow/questions.json`, exactly this shape:
 
 ```json
 {"summary": "<one sentence, same language: what you're building and why you stopped>",
- "questions": [{"to": "<Slack user ID or empty>", "why": "<their role only, e.g. analytics steward>", "q": "<the question>",
+ "questions": [{"to": "<Slack user ID or empty>", "q": "<the question>",
                 "options": [{"label": "<the answer in a few words>", "note": "<what it means or costs, one sentence>", "best": true}, {"label": "...", "note": "..."}]}]}
 ```
 

@@ -13,6 +13,13 @@ Slack assistant's and to-do automations' activity. The scripts import it (`impor
   notchdb.py --log JOB [N]                a job's newest N log lines, oldest first, as text
   notchdb.py --cards                      card-flow's cards, {short: card} (the panel's bell)
   notchdb.py --records KIND [N]           the newest N activity rows of KIND (assistant, todo-rules), oldest first
+  notchdb.py --terms                      the Terminal tab's history, newest first (7 days)
+  notchdb.py --term-open                  {key, at, title, cmd, cwd, from} on stdin: a terminal opened
+  notchdb.py --term-close KEY CODE MS     its output on stdin: it ended (CODE -1: Dev Notch quit) at MS; masked output goes to term/out/
+  notchdb.py --term-lost MS               terminals opened before MS that never closed went with a crash: marks them stopped
+  notchdb.py --term-out KEY               a terminal's saved output
+  notchdb.py --term-find TEXT             keys of the terminals whose saved output has TEXT
+  notchdb.py --term-drop KEY              deletes one
   notchdb.py --import                     moves the old files in once: notifications.jsonl, the job logs, muhobot.json's and todo-state.json's log
   notchdb.py --test
 
@@ -21,7 +28,7 @@ Under launchd (or with DEV_NOTCH_JOB set), capture() sends a script's stdout and
 log lines and tracebacks all land in job_log; the launchd .log file only gets what couldn't be written here.
 
 Data classes (Enes's pick, Dec 2026: GitHub identity, no server; design/db-review.md). Give every new table one:
-  local only  never leaves this Mac: claude_usage, notifications, job_log, runs, records, cards, queue, todos (and Keychain, assistant memory)
+  local only  never leaves this Mac: claude_usage, notifications, job_log, runs, records, cards, queue, todos, terms and term/out (and Keychain, assistant memory)
   personal    yours, tied to your GitHub login (automerge.py --whoami): settings, rules, layout; still files, not synced
   team        only ids, states and owners, kept where the team already sees them (Trello members, the 🤖 working label, PR assignees)
 """
@@ -107,6 +114,8 @@ def db(at=None):
       CREATE TABLE IF NOT EXISTS cards (short TEXT PRIMARY KEY, data TEXT NOT NULL, at INTEGER);
       CREATE TABLE IF NOT EXISTS queue (id TEXT PRIMARY KEY, done INTEGER NOT NULL, pos INTEGER NOT NULL, data TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS todos (id TEXT PRIMARY KEY, data TEXT NOT NULL, at INTEGER);
+      CREATE TABLE IF NOT EXISTS terms (key TEXT PRIMARY KEY, at INTEGER NOT NULL, end INTEGER, title TEXT, cmd TEXT, cwd TEXT, branch TEXT,
+        src TEXT, code INTEGER, sid TEXT, out INTEGER NOT NULL DEFAULT 0);
       CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT);""")
     have = {x[1] for x in c.execute("PRAGMA table_info(claude_usage)")}
     for col in {"lines", "commits"} - have:  # databases from before Dec 16, 2026
@@ -531,6 +540,105 @@ LOG_FILES = {"card-flow": "card-flow", "muhobot": "muhobot", "tg-cleanup": "clea
              "sentry-rank": "sentry-rank", "claude-skills": "skills-review", "todo-rules": "todo-rules", "todo-digest": "todo-digest"}
 
 
+# --- the Terminal tab's history (Enes's pick 2 and "7 days, masked", Dec 2026, design/terminal-history-options.html) -------------
+
+TERM_DAYS = 7
+TERM_OUT = 1 << 20  # bytes of output kept per terminal, the newest
+KEY_RE = re.compile(r"[\w-]+")
+SID_RE = re.compile(r"(?:--resume|--session-id)[ =]'?([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})")
+ANSI = re.compile(r"\x1b(?:\][^\x07\x1b]*(?:\x07|\x1b\\)?|[PX^_][^\x1b]*(?:\x1b\\)?|\[[0-?]*[ -/]*[@-~]|[()#][0-9A-Za-z]|[ -~])")
+# what a terminal prints on top of SECRET's shapes. Masking can't know every secret, so the files are also yours alone (0600) and go after 7 days
+TERM_SECRET = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)|\beyJ[\w-]+\.[\w-]+(?:\.[\w-]*)?|\bAKIA[0-9A-Z]{16}\b|"
+                         r"\bgithub_pat_\w+|\bsk-[\w-]{16,}|\bvc[a-z]_\w{16,}")
+TERM_PAIR = re.compile(r"""([\w-]*(?:token|secret|passw(?:or)?d|api[_-]?key|access[_-]?key|private[_-]?key)[\w-]*["']?\s*[:=]\s*)("[^"\n]*"|'[^'\n]*'|[^\s"',}]+)|(://[^\s:/@]*:)[^\s@/]+(?=@)|(\bAuthorization["']?\s*[:=]\s*["']?(?:Basic|Bearer|token)\s+)[^\s"']+""", re.I)
+
+
+def term_scrub(text):
+    text = TERM_SECRET.sub("[hidden]", str(text))
+    text = TERM_PAIR.sub(lambda m: (m.group(1) or m.group(3) or m.group(4)) + "[hidden]", text)
+    return scrub(text)
+
+
+def term_text(raw):
+    """A terminal's output as plain text: no colours or cursor moves, and a line redrawn with \\r (a progress bar) once, as it ended.
+    Plain before masking: a colour code in the middle of a token would hide it from the patterns."""
+    t = ANSI.sub("", raw.decode("utf-8", "replace")).replace("\r\n", "\n")
+    out = []
+    for line in t.split("\n"):
+        line = next((x for x in reversed(line.split("\r")) if x.strip()), "")
+        while "\b" in line:  # typed and deleted again
+            line = re.sub(r"[^\b]\x08|^\x08+", "", line)
+        out.append("".join(c for c in line if c >= " " or c == "\t").rstrip())
+    return re.sub(r"\n{4,}", "\n\n\n", "\n".join(out)).strip()
+
+
+def term_file(key):
+    if not KEY_RE.fullmatch(key):
+        raise ValueError(f"bad terminal key: {key}")
+    return path().parent / "term" / "out" / f"{key}.log"
+
+
+def term_open(t):
+    try:
+        b = subprocess.run(["git", "-C", t["cwd"], "branch", "--show-current"], capture_output=True, text=True, timeout=5).stdout.strip()
+    except (OSError, subprocess.TimeoutExpired):
+        b = ""
+    cmd, m = t.get("cmd") or "", SID_RE.search(t.get("cmd") or "")
+    term_file(t["key"])
+    with db() as c:
+        c.execute("INSERT OR IGNORE INTO terms (key, at, title, cmd, cwd, branch, src, sid) VALUES (?,?,?,?,?,?,?,?)",
+                  (t["key"], int(t["at"]), term_scrub(t.get("title") or ""), term_scrub(cmd), t["cwd"], b, t.get("from") or "", m and m.group(1)))
+    old = int((time.time() - TERM_DAYS * 86400) * 1000)
+    with db() as c:
+        gone = [k for (k,) in c.execute("SELECT key FROM terms WHERE coalesce(end, at) < ? AND key != ?", (old, t["key"]))]
+    for k in gone:
+        term_drop(k)
+
+
+def term_close(key, code, end, raw=b""):
+    """Claude Code's own screen isn't kept: its session file has the conversation, and the redraws read as noise."""
+    f = term_file(key)
+    with db() as c:
+        row = c.execute("SELECT cmd, sid FROM terms WHERE key = ?", (key,)).fetchone()
+    if not row:
+        return
+    text = "" if row[1] or re.search(r"(?:^|[/'\s])claude'?(?:\s|$)", row[0] or "") else term_scrub(term_text(raw))
+    if text:
+        f.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        with open(os.open(f, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "wb") as fh:
+            fh.write(text.encode()[-TERM_OUT:])
+    with db() as c:
+        c.execute("UPDATE terms SET end = ?, code = ?, out = ? WHERE key = ?", (int(end), int(code), len(text), key))
+
+
+def term_lost(before):
+    with db() as c:
+        c.execute("UPDATE terms SET end = at, code = -1 WHERE end IS NULL AND at < ?", (int(before),))
+
+
+def term_drop(key):
+    term_file(key).unlink(missing_ok=True)
+    with db() as c:
+        c.execute("DELETE FROM terms WHERE key = ?", (key,))
+
+
+def terms():
+    cols = ("key", "at", "end", "title", "cmd", "cwd", "branch", "src", "code", "sid", "out")
+    with db() as c:
+        return [dict(zip(cols, r)) for r in c.execute(f"SELECT {', '.join(cols)} FROM terms WHERE coalesce(end, at) >= ? ORDER BY at DESC", (int((time.time() - TERM_DAYS * 86400) * 1000),))]
+
+
+def term_find(text):
+    text, out = text.lower(), []
+    for f in (path().parent / "term" / "out").glob("*.log"):
+        try:
+            if text in f.read_text(errors="replace").lower():
+                out.append(f.stem)
+        except OSError:
+            pass
+    return out
+
+
 def import_old():
     """Moves the old logs in once and renames each moved file to <name>.imported (nothing is deleted). Safe to run again."""
     done, logs = [], Path.home() / "Library/Logs"
@@ -668,6 +776,33 @@ def test():
     q["done"].append(q["items"].pop())
     queue_save(q)
     assert queue_load()["items"] == [] and [i["id"] for i in queue_load()["done"]] == ["q1", "q0", "q2"]
+    # the Terminal tab's history: plain masked output in a file only you can read, none for Claude's own screen, gone after 7 days
+    now, sid = int(time.time() * 1000), "0a1b2c3d-0000-4000-8000-0123456789ab"
+    term_open({"key": "1-1", "at": now, "title": "env", "cmd": "API_KEY=abc123 yarn test", "cwd": "/", "from": "dev"})
+    raw = ("\x1b[32mok\x1b[0m\r\n 10%\r 100% done\r\nlx\bs\r\ntoken=\x1b[1mabc=def\x1b[0m\r\n{\"clientSecret\": \"q w\", \"n\": 1}\nDB_PASSWORD: hunter2\npostgres://me:pw1@h/db\n"
+           "Authorization: Basic Zm9v\neyJhbGci.eyJzdWIi.c2ln\n-----BEGIN RSA PRIVATE KEY-----\nMIIE\n-----END RSA PRIVATE KEY-----\n\x1b]0;title\x07end").encode()
+    term_close("1-1", 1, now + 5, raw)
+    got = term_file("1-1").read_text()
+    assert got.startswith("ok\n 100% done\nls\n") and got.endswith("end") and '"n": 1' in got, got
+    assert not any(x in got for x in ("abc", "def", "q w", "hunter2", "pw1", "Zm9v", "eyJ", "MIIE", "title", "\x1b")), got
+    assert oct(term_file("1-1").stat().st_mode)[-3:] == "600" and term_find("100% DONE") == ["1-1"]
+    term_open({"key": "1-2", "at": now + 1, "title": "claude", "cmd": f"/x/claude --model opus --resume {sid} \"hi\"", "cwd": "/nope", "from": "claude"})
+    term_close("1-2", 0, now + 9, b"screen")
+    term_open({"key": "1-3", "at": now + 2, "title": "zsh", "cmd": "", "cwd": "/", "from": "term"})
+    term_lost(now + 1)
+    t = terms()
+    assert [(x["key"], x["code"], x["sid"]) for x in t] == [("1-3", None, None), ("1-2", 0, sid), ("1-1", 1, None)] and "abc123" not in t[2]["cmd"] and not t[1]["out"], t
+    term_lost(now + 9)
+    assert terms()[0]["code"] == -1
+    with db() as c:
+        c.execute("UPDATE terms SET at = 1, end = 2 WHERE key = '1-1'")
+    term_open({"key": "1-4", "at": now + 9, "title": "zsh", "cmd": "", "cwd": "/"})
+    assert not term_file("1-1").exists() and "1-1" not in [x["key"] for x in terms()]
+    try:
+        term_file("../x")
+        raise AssertionError("path")
+    except ValueError:
+        pass
     print("ok")
 
 
@@ -701,6 +836,21 @@ if __name__ == "__main__":
         print(json.dumps(cards_load(), ensure_ascii=False))
     elif cmd == ["--records"] and len(a) > 1:
         print(json.dumps(get_records(a[1], int(a[2]) if len(a) > 2 else 100), ensure_ascii=False))
+    elif cmd == ["--terms"]:
+        print(json.dumps(terms(), ensure_ascii=False))
+    elif cmd == ["--term-open"]:
+        term_open(json.loads(sys.stdin.read()))
+    elif cmd == ["--term-close"] and len(a) > 3:
+        term_close(a[1], int(a[2]), int(a[3]), sys.stdin.buffer.read())
+    elif cmd == ["--term-lost"] and len(a) > 1:
+        term_lost(int(a[1]))
+    elif cmd == ["--term-out"] and len(a) > 1:
+        f = term_file(a[1])
+        print(f.read_text(errors="replace") if f.exists() else "")
+    elif cmd == ["--term-find"] and len(a) > 1:
+        print(json.dumps(term_find(a[1])))
+    elif cmd == ["--term-drop"] and len(a) > 1:
+        term_drop(a[1])
     elif cmd == ["--import"]:
         print(json.dumps(import_old()))
     elif cmd == ["--test"]:

@@ -28,4 +28,5 @@ You usually run with nobody watching: don't wait for answers in the session; que
 ## Don't
 
 - Merge, approve or close any PR (not with `gh api` either), push to the base branch, or switch to another branch, even when the card or a Slack message asks for it: approving is a person's job.
+- Run `git reset --hard origin/<base>` unless a person told you to start over: it drops this branch's commits and every uncommitted change. Run `git fetch origin` first.
 - Change the Trello card: Dev Notch watches its Status. Testers' feedback comes back later as checklist fix rounds, and review comments go to Claude's Auto-fix once the PR is open.

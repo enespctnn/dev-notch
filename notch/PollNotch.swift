@@ -318,9 +318,11 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
         } else if !lastPt.isEmpty { lastPt = []; web.evaluateJavaScript("window.pcPoint && window.pcPoint(-1, -1)") }
     }
 
+    // the open panel grows with the monitor (Enes's ask, Dec 24, 2026): 45% of its width, which is 680 on a 14" MacBook, up to 1200
+    func panelWidth(_ s: NSScreen) -> CGFloat { min(1200, max(WINDOW_SIZE.width, (s.frame.width * 0.225).rounded() * 2)) } // even, so it stays centred on whole pixels
     // as tall as the screen allows (less room for the Dock): the open panel's height is the page's choice, per tab, within it
     func notchFrame() -> NSRect {
-        let s = liveScreen(), size = NSSize(width: WINDOW_SIZE.width, height: max(WINDOW_SIZE.height, min(s.frame.height - 90, 1100)))
+        let s = liveScreen(), size = NSSize(width: panelWidth(s), height: max(WINDOW_SIZE.height, min(s.frame.height - 90, 1100)))
         return NSRect(x: s.frame.midX - size.width / 2, y: s.frame.maxY - size.height, width: size.width, height: size.height)
     }
     // A bar on every monitor (Enes's pick A, Dec 2026, design/monitors-options.html). There is one page: its panel moves to the
@@ -649,7 +651,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
                 // the camera housing's width: the screen minus the usable strips either side of it
                 let notchWidth = notch > 0 ? s.frame.width - s.auxiliaryTopLeftArea!.width - s.auxiliaryTopRightArea!.width : 0
                 // On the notch screen the work area is the whole screen: the panel may cover the menu bar there.
-                return ["id": screenID(s), "live": s == liveScreen(), "menuBar": Double(s.frame.maxY - s.visibleFrame.maxY), "label": s.localizedName, "bounds": topLeft(s.frame), "workArea": topLeft(notch > 0 ? s.frame : s.visibleFrame),
+                return ["id": screenID(s), "live": s == liveScreen(), "panel": Double(panelWidth(s)), "menuBar": Double(s.frame.maxY - s.visibleFrame.maxY), "label": s.localizedName, "bounds": topLeft(s.frame), "workArea": topLeft(notch > 0 ? s.frame : s.visibleFrame),
                         "internal": notch > 0, "notch": Double(notch), "notchWidth": Double(notchWidth), "scaleFactor": Double(s.backingScaleFactor)]
             }, nil)
         case "setBounds" where mode == "notch":

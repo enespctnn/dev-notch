@@ -698,10 +698,10 @@ th .jlx span{top:8px;transform:translateX(-50%);font-size:10.5px}th .jlx .jnow{t
 .acchip{display:inline-flex;align-items:center;gap:5px;background:var(--card2);border-radius:20px;padding:2px 9px 2px 3px;font-size:12px;margin:2px 0 2px 4px}
 .acst{font-size:12px;color:var(--mute);white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}.acst+.sm{flex:none}.acst i{width:7px;height:7px;border-radius:50%;background:var(--on);display:inline-block;margin-right:5px}.acst i.w{background:var(--warn)}
 .acico{width:16px;height:16px;border-radius:4px;flex:none;display:grid;place-items:center;font-size:9px;font-weight:800;color:#fff}
-/* the window (Dec 2026): the panel is drawn for 680, so the notch never meets these widths. Wide windows keep forms and
+/* wide and narrow (Dec 2026): the panel is drawn for 680. The notch is never narrower, but on a big monitor it's as wide as a wide window. Wide ones keep forms and
    Settings at a reading width (System Settings, GitHub's settings) while tables and lists use the room; narrow ones fold
    Settings' sidebar to its icons (names as tooltips) */
-@media (min-width:1000px){.window .view#settings{max-width:1000px}.window .view :is(.fsec,.card.set){max-width:820px}}
+@media (min-width:1000px){:is(.window,.notch) .view#settings{max-width:1000px}:is(.window,.notch) .view :is(.fsec,.card.set){max-width:820px}}
 @media (max-width:600px){.window .view#settings{grid-template-columns:40px minmax(0,1fr)}.window .sst{justify-content:center;padding:0}.window .sst span{display:none}.window .setside .nsh{height:1px;margin:6px;overflow:hidden;background:var(--line);color:transparent}
   .window .nsplit{grid-template-columns:40px minmax(0,1fr)}.window .nsi{justify-content:center;padding:0}.window .nsi :is(span,em){display:none}
   .window .mbrf{grid-template-columns:minmax(0,1fr)}
@@ -1558,13 +1558,14 @@ function pillItem(k) {
   return "";
 }
 // The closed bar's size on a monitor. Around a camera each ear fits the wider side, so the bar stays centred on it; without one
-// the halves join and the bar is as tall as the menu bar. The open panel (680) is the limit.
+// the halves join and the bar is as tall as the menu bar. Never wider than BAR_MAX, however wide the open panel is there.
 let displays = [], barW = [0, 0], barsWere = ""; // barW: the two halves' width at the last look while closed
 const camOf = (d) => Math.ceil(d.notchWidth || (desktop?.native ? 0 : 184));
+const BAR_MAX = 680;
 function barSize(d) {
   const nw = camOf(d), [l, r] = barW;
-  if (!nw) return { w: even(Math.min(FULL.width, Math.max(60, l + r + (l && r ? BAR_GAP : 0) + 28))), h: Math.max(24, Math.round(d.menuBar || 0)), flat: true };
-  return { w: even(nw + 2 * Math.min((FULL.width - nw) / 2, Math.max(EAR, Math.max(l, r) + 30))), h: Math.max(34, Math.ceil(d.notch || 0)), flat: false };
+  if (!nw) return { w: even(Math.min(BAR_MAX, Math.max(60, l + r + (l && r ? BAR_GAP : 0) + 28))), h: Math.max(24, Math.round(d.menuBar || 0)), flat: true };
+  return { w: even(nw + 2 * Math.min((BAR_MAX - nw) / 2, Math.max(EAR, Math.max(l, r) + 30))), h: Math.max(34, Math.ceil(d.notch || 0)), flat: false };
 }
 // the other monitors show a picture of the closed bar, taken again once something in it changed and it has settled
 let barsT = 0;
@@ -1613,10 +1614,13 @@ if (!store.get("pc-h-v2")) { store.set("pc-h", "{}"); store.set("pc-h-v2", "1");
 const OH = JSON.parse(store.get("pc-h") || "{}");
 // sub-tabs (Claude's panes, Auto-merge's and To-dos' panes, Settings sections, a Vercel project's page) each keep their own height
 const hKey = () => ({ claude: `claude:${clPane}`, merge: `merge:${amPane}`, todo: `todo:${tdPane}`, settings: `settings:${setTab}`, vercel: `vercel:${vcTab === "all" ? "all" : "project"}` })[view] || view;
+// a height you drag belongs to the monitor you dragged it on; a 14" MacBook's (982) or smaller has no suffix
+const ohKey = () => hKey() + (scrH > 982 ? `@${scrH}` : "");
 // a sub-tab switch starts at the top and refits at once (and again after its entry animation)
 const subTab = (top = true) => { const v = document.querySelector(".panel>.view:not([hidden])"); if (v && top) v.scrollTop = 0; requestAnimationFrame(fitH); setTimeout(fitH, 220); };
-// fitting the content stays between MIN_H (the old fixed height) and AUTO_MAX_H; a height you drag can go up to the screen's
-const MIN_H = 480, AUTO_MAX_H = 640;
+// fitting the content stays between MIN_H and AUTO_MAX_H; a height you drag can go up to the screen's
+// 65% and 75% of the monitor's height (Enes's ask, Dec 24, 2026), set in place()
+let scrH = 982, MIN_H = 638, AUTO_MAX_H = 737;
 // the floor follows the rail (Enes's ask, Dec 2026: short tabs left the rail cramped): its visible icons plus RAIL_ROOM empty slots
 // above Settings, measured from the first two icons' spacing (the gear's margin-top:auto would grow with the panel, so it isn't used)
 const RAIL_ROOM = 5;
@@ -1646,11 +1650,11 @@ function setOpenH(h) {
 }
 // an open sheet (a table's opened row) grows the panel to fit all of it (Dec 2026, Enes's pick A), then the panel goes back
 const sheetH = () => { const td = [...document.querySelectorAll(".t tr.dx>td")].find((x) => x.offsetParent); return td ? td.scrollHeight + 56 : 0; };
-function fitH() { if (mode === "notch" && isOpen) setOpenH(Math.max(OH[hKey()] || Math.min(AUTO_MAX_H, contentH() || minH()), sheetH())); }
+function fitH() { if (mode === "notch" && isOpen) setOpenH(Math.max(OH[ohKey()] || Math.min(AUTO_MAX_H, contentH() || minH()), sheetH())); }
 let fitT = 0;
 const fitSoon = () => { clearTimeout(fitT); fitT = setTimeout(fitH, 120); };
 // content that loads or changes (lists, filters, rows opening) refits the tab, unless you set its height yourself
-new MutationObserver(() => { if (!OH[hKey()] || document.querySelector(".t tr.dx")) fitSoon(); }).observe(document.querySelector(".panel"), { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
+new MutationObserver(() => { if (!OH[ohKey()] || document.querySelector(".t tr.dx")) fitSoon(); }).observe(document.querySelector(".panel"), { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
 {
   const grip = $("grip"), html = document.documentElement;
   grip.addEventListener("pointerdown", (e) => {
@@ -1664,7 +1668,7 @@ new MutationObserver(() => { if (!OH[hKey()] || document.querySelector(".t tr.dx
     const up = () => {
       grip.removeEventListener("pointermove", move); grip.removeEventListener("pointerup", up); grip.removeEventListener("pointercancel", up);
       html.classList.remove("drag-h");
-      if (moved) { OH[hKey()] = FULL.height; store.set("pc-h", JSON.stringify(OH)); } // a click without a drag keeps fitting the content
+      if (moved) { OH[ohKey()] = FULL.height; store.set("pc-h", JSON.stringify(OH)); } // a click without a drag keeps fitting the content
       // two clicks within 400 ms reset the height; counted here because the notch panel never gets a dblclick event
       else if (Date.now() - lastTap < 400) { lastTap = 0; fit(); } else lastTap = Date.now();
       place(FULL).catch(console.error);
@@ -1672,10 +1676,10 @@ new MutationObserver(() => { if (!OH[hKey()] || document.querySelector(".t tr.dx
     grip.addEventListener("pointermove", move); grip.addEventListener("pointerup", up); grip.addEventListener("pointercancel", up);
   });
   let lastTap = 0;
-  function fit() { delete OH[hKey()]; store.set("pc-h", JSON.stringify(OH)); fitH(); }
+  function fit() { delete OH[ohKey()]; store.set("pc-h", JSON.stringify(OH)); fitH(); }
   grip.addEventListener("keydown", (e) => {
     const d = { ArrowUp: -40, ArrowDown: 40 }[e.key];
-    if (d) { e.preventDefault(); setOpenH(FULL.height + d); OH[hKey()] = FULL.height; store.set("pc-h", JSON.stringify(OH)); }
+    if (d) { e.preventDefault(); setOpenH(FULL.height + d); OH[ohKey()] = FULL.height; store.set("pc-h", JSON.stringify(OH)); }
     else if (e.key === "Enter") fit();
   });
 }
@@ -1686,6 +1690,8 @@ async function place(size) {
     // workArea starts under the menu bar: a floating window sits below the menu bar's level, so in the notch strip itself it would be covered
     const d = ds.find((d) => d.live) || ds.find((d) => d.internal) || ds.find((d) => d.bounds.x === 0 && d.bounds.y === 0) || ds[0];
     frame = d.workArea;
+    scrH = d.bounds.height; MIN_H = Math.round(scrH * 0.65); AUTO_MAX_H = Math.round(scrH * 0.75);
+    FULL.width = d.panel || 680; // the app sizes the open panel for each monitor (panelWidth)
     // Dev Notch reports the notch's height: the pill grows to cover it
     // the open panel's header keeps its controls out from under the camera
     const h = document.documentElement, s = barSize(d);
@@ -1702,7 +1708,7 @@ async function expand() {
   isOpen = true;
   hideTip();
   if (parked) { parked = false; showView(view); }
-  if (OH[hKey()]) setOpenH(OH[hKey()]);
+  if (OH[ohKey()]) setOpenH(OH[ohKey()]);
   await place(FULL).catch(console.error);
   requestAnimationFrame(fitH);
   morph(true);

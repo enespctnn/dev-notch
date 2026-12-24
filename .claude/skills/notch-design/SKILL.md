@@ -64,14 +64,14 @@ CLAUDE.md's "Look and feel" and "Notch and panel" sections are the rules. The on
 - The window never resizes: the page draws inside it and reports the visible shape through `setBounds`. Clicks outside that shape go through to the apps below.
 
 **The open panel**
-- 680 wide, fitting its content between 480 and 640 tall. Only a box scrolls, never the panel.
+- 680 wide on a laptop and up to 1200 on a big monitor (45% of its width), fitting its content between 65% and 75% of the monitor's height (638 to 737 on a 14" MacBook). Only a box scrolls, never the panel.
 - The tab's theme comes from its product's brand. Helpers (scrollbars, hovers, switches, skeletons) mix their colours from the theme's variables.
 - Symmetric spacing: 8px around the rail, 16px left and right of the content.
 - Use the house components: tables (switch, item with a sub line, context, Status, times, actions), sheets for an opened row, forms with a save bar, `ob()` checkboxes and radios, segmented tab switchers, skeletons shaped like what replaces them, `showQr` for phone links, quizzes for multi-step creation.
 - Popovers opened by hover close when the pointer leaves; a click pins them.
 
 **The window** (Dev Notch is also an ordinary Mac window: Settings > General > Layout)
-- Every feature works in both layouts. Check a change at 680 (the notch), at 520 (the window's minimum) and wide (1400): the page is drawn for 680, so width media queries scoped to `.window` adjust only the window.
+- Every feature works in both layouts. Check a change at 680 (the notch), at 520 (the window's minimum) and wide (1150 for the notch on a big monitor, 1400 for the window): the page is drawn for 680, so scope wide media queries to `:is(.window,.notch)` and narrow ones to `.window`.
 - Wide: lists and tables use the room; forms and Settings keep a reading width; sheets stay centred (Enes's pick A, Dec 2026, `design/responsive-options.html`). Text and spacing scale natively (`pageZoom`), so keep sizes in px and don't add per-width font sizes. Narrow: fold sidebars to icons with tooltips, stack two-pane layouts and let switchers scroll before anything clips.
 - Popovers and menus must be opaque in every theme: lay `--card`/`--card2` over `--bg` (Spotify's cards are see-through).
 - The header is the title bar: keep its empty part free for dragging and the traffic lights' 84px room (none in full screen, `.fs`).

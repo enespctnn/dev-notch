@@ -1,0 +1,68 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Menu bar icon: arcade options</title><style>
+body{margin:0;background:#111;color:#f2f2f7;font:13px -apple-system,"SF Pro Text",sans-serif;padding:24px;display:flex;flex-direction:column;gap:16px;align-items:center}
+h1{font-size:17px;margin:0}p.n{color:#98989f;margin:-8px 0 0;max-width:720px;text-align:center;line-height:1.45}
+.opt{width:720px;box-sizing:border-box;background:#1c1c1e;border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:126px 1fr;gap:8px 16px;box-shadow:0 0 0 1px #38383a}
+.opt.rec{box-shadow:0 0 0 1.5px #ffc53d}.opt h2{margin:0;font-size:15px}.opt h2 small{color:#ffc53d;font-weight:500;margin-left:6px}
+.big{grid-row:1/5;width:126px;height:126px;border-radius:12px;background:#2c2c2e;display:grid;place-items:center}
+canvas{image-rendering:pixelated;display:block}
+.bars{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.bar{height:24px;border-radius:6px;display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:0 10px;font-size:12px}
+.l{background:linear-gradient(90deg,#c9d3e6,#eef0f5);color:#000}.d{background:linear-gradient(90deg,#3a2f4a,#24272e);color:#fff}.b{background:#3c78b4;color:#fff}
+.strip{display:flex;gap:8px}.strip div{background:#2c2c2e;border-radius:6px;padding:4px}
+.why{color:#98989f;font-size:12px;line-height:1.45}
+</style></head><body>
+<h1>Dev Notch: the code cat in the menu bar, arcade style</h1>
+<p class="n"><b>Enes picked A, Blinking prompt (Dec 25, 2026).</b> The new logo's cat as a pixel sprite on an 18 × 18 grid, one square per point, so every edge is sharp. All four move in hard steps with no fading, like an arcade sprite, then rest. They stop while the screen sleeps and with reduced motion. The small bars show the real size.<br>Looked at: RunCat (keyframe PNGs in the menu bar), Space Invaders (two-frame march), Bjango's menu bar guide (one-colour template icons).</p>
+<div id="o"></div>
+<script>
+const HEAD = ["..X............X..","..XX..........XX..","..XXX........XXX..","..XXXXXXXXXXXXXX..",".XXXXXXXXXXXXXXXX.",".XXXXXXXXXXXXXXXX.",".XXXXXXXXXXXXXXXX.",".XXXXXXXXXXXXXXXX.",".XXXXXXXXXXXXXXXX.",".XXXXXXXXXXXXXXXX.",".XXXXXXXXXXXXXXXX.",".XXXXXXXXXXXXXXXX.","..XXXXXXXXXXXXXX..","...XXXXXXXXXXXX..."];
+const SMALL = ["..X.......X..","..XX.....XX..","..XXXXXXXXX..",".XXXXXXXXXXX.",".XXXXXXXXXXX.",".XXXXXXXXXXX.",".XXXXXXXXXXX.",".XXXXXXXXXXX.","..XXXXXXXXX..","...X.....X..."];
+const GT = [[0,0],[1,0],[1,1],[2,1],[2,2],[3,2],[1,3],[2,3],[0,4],[1,4]], DASH = [[0,3],[1,3],[2,3],[3,3],[0,4],[1,4],[2,4],[3,4]];
+const sGT = [[0,0],[1,1],[2,2],[1,3],[0,4]].map(([x,y])=>[x,y*.75|0]), sDASH = [[0,3],[1,3],[2,3]];
+const COIN = [["XX","XX","XX","XX"],[".X",".X",".X",".X"]];
+// f: y (steps up), e (open eye), c (cursor), step (which paws are down), coin (0/1 frame, cy its row)
+function draw(g, k, f, ink) {
+  const p = (x, y, c) => { g.fillStyle = c; g.fillRect(x * k, y * k, k, k); }, no = (x, y) => g.clearRect(x * k, y * k, k, k);
+  g.clearRect(0, 0, 18 * k, 18 * k);
+  const map = (m, x0, y0, c) => m.forEach((r, y) => [...r].forEach((v, x) => v === "X" && p(x + x0, y + y0, c)));
+  if (f.kind === "color") {
+    for (let y = 0; y < 18; y++) for (let x = 0; x < 18; x++) { const a = Math.min(x, 17 - x), b = Math.min(y, 17 - y); if (a + b >= 3) p(x, y, "#ffc53d"); }
+    const M = ["..X..........X..","..XX........XX..","..XXXXXXXXXXXX..","..XXXXXXXXXXXX..","..XXXXXXXXXXXX..","..XXXXXXXXXXXX..","..XXXXXXXXXXXX..","..XXXXXXXXXXXX..","..XXXXXXXXXXXX..","...XXXXXXXXXX..."];
+    const y0 = 4 - (f.y || 0); map(M, 1, y0, "#111113");
+    const L = f.e ? [[0,0],[1,1],[2,2],[1,3],[0,4]] : [[0,4],[1,4],[2,4]];
+    L.forEach(([x, y]) => p(x + 5, y + y0 + 3, "#fff")); if (f.c) [0,1,2].forEach((x) => p(x + 10, y0 + 7, "#fff"));
+    return;
+  }
+  if (f.kind === "coin") {
+    const y0 = 8 - (f.y || 0); map(SMALL, 0, y0, ink);
+    (f.e ? [[0,0],[1,1],[0,2]] : [[0,2],[1,2]]).forEach(([x, y]) => no(x + 3, y + y0 + 4)); if (f.c) [0,1].forEach((x) => no(x + 7, y0 + 6));
+    if (f.cy != null) map(COIN[f.coin || 0], 14, f.cy, ink);
+    return;
+  }
+  const march = f.kind === "march", y0 = (march ? 1 : 3) - (f.y || 0);
+  map(HEAD, 0, y0, ink);
+  (f.e ? GT : DASH).forEach(([x, y]) => no(x + 4, y + y0 + 5)); if (f.c) DASH.forEach(([x, y]) => no(x + 10, y + y0 + 5));
+  if (march) (f.step ? [2,3,4,13,14,15] : [5,6,7,10,11,12]).forEach((x) => { p(x, 15, ink); p(x, 16, ink); });
+}
+const s = (ms, o = {}) => ({ ms, e: 1, c: 1, ...o });
+const O = [
+ ["A", "Blinking prompt", "Recommended", "", "The logo's cat, one colour. The <code>_</code> blinks like a terminal cursor, the cat blinks (<code>›</code> closes to a dash), then it hops once. Closest to the new logo, and macOS colours it to match the bar.",
+  [s(2500), s(400,{c:0}), s(400), s(400,{c:0}), s(900), s(140,{e:0}), s(160), s(140,{e:0}), s(1200), s(80,{y:1}), s(80,{y:2}), s(140,{y:3}), s(80,{y:2}), s(80,{y:1}), s(600)], [0,1,5,11]],
+ ["B", "Invader cat", "", "march", "The cat has two paws and marches on the spot in two frames, like a Space Invaders alien, then blinks. The most arcade of the one-colour ones, and the busiest.",
+  [s(2500), ...[1,0,1,0,1,0].map((v)=>s(260,{step:v})), s(500), s(140,{e:0}), s(160), s(140,{e:0}), s(900)], [0,1,8]],
+ ["C", "Full-colour sprite", "", "color", "The yellow logo itself in pixels: same colours as the Dock icon, same blink and cursor. Easy to spot, but it stays yellow on every menu bar while the system's icons are one colour. Needs a small change in the app.",
+  [s(2500), s(400,{c:0}), s(400), s(400,{c:0}), s(900), s(140,{e:0}), s(160), s(140,{e:0}), s(1200), s(120,{y:1}), s(120), s(600)], [0,1,5]],
+ ["D", "Coin jump", "", "coin", "A smaller cat blinks, then jumps while a coin pops up and spins. The most playful. The cat is smaller, so its face is harder to read at real size.",
+  [s(2500), s(140,{e:0}), s(160), s(140,{e:0}), s(900), s(80,{y:2}), s(80,{y:4,cy:7}), s(90,{y:6,cy:4,coin:1}), s(90,{y:6,cy:2}), s(80,{y:4,cy:1,coin:1}), s(80,{y:2,cy:1}), s(120,{cy:1,coin:1}), s(120,{cy:1}), s(800)], [0,1,8]],
+];
+const cv = (px, css) => { const c = document.createElement("canvas"); c.width = c.height = px; c.style.width = c.style.height = css + "px"; return c; };
+for (const [id, name, rec, kind, why, seq, keys] of O) {
+  const fr = seq.map((f) => ({ ...f, kind })), d = document.createElement("div"); d.className = "opt" + (rec ? " rec" : "");
+  d.innerHTML = `<div class="big"></div><h2>${id} · ${name}${rec ? `<small>${rec}</small>` : ""}</h2><div class="bars"><div class="bar b"><i></i>Fri 14:03</div><div class="bar d"><i></i>Fri 14:03</div><div class="bar l"><i></i>Fri 14:03</div></div><div class="strip"></div><div class="why">${why}</div>`;
+  document.getElementById("o").append(d); d.style.marginBottom = "14px";
+  const live = [[cv(108, 108), 6, "#fff"], ...["#fff", "#fff", "#000"].map((k) => [cv(36, 18), 2, k])];
+  d.querySelector(".big").append(live[0][0]); d.querySelectorAll(".bars i").forEach((e, i) => e.replaceWith(live[i + 1][0]));
+  for (const i of keys) { const c = cv(36, 36), w = document.createElement("div"); draw(c.getContext("2d"), 2, fr[i], "#fff"); w.append(c); d.querySelector(".strip").append(w); }
+  let i = 0; (function step() { for (const [c, k, ink] of live) draw(c.getContext("2d"), k, fr[i], ink); setTimeout(step, fr[i].ms); i = (i + 1) % fr.length; })();
+}
+</script></body></html>

@@ -1,32 +1,17 @@
-// Draws Dev Notch's app icon: a dark squircle, a black notch at the top with a green status dot, and a ›_ prompt.
-// Usage: swift icon.swift out.png (1024 px). build.sh turns it into AppIcon.icns. Keep in step with icon() in poll-control.html.
+// Draws Dev Notch's app icon (Enes's pick A, Dec 2026, design/logo-options.html): the code cat, a black cat's head with a ›_ prompt for eyes.
+// The tile is 80% of the canvas, Apple's margin, so it is as big as its neighbours in the Dock.
+// Usage: swift icon.swift out.png (1024 px). build.sh turns it into AppIcon.icns. Keep in step with icon() in poll-control.html and AppIcon.icon (macOS 26+).
 import AppKit
 
-let S: CGFloat = 1024
-let img = NSImage(size: NSSize(width: S, height: S))
-img.lockFocus()
-let g = NSGraphicsContext.current!.cgContext
-g.translateBy(x: 0, y: S); g.scaleBy(x: 1, y: -1) // top-left origin, like the canvas version
-let u = S / 32
-func rr(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ r: CGFloat) -> CGPath {
-    CGPath(roundedRect: CGRect(x: x * u, y: y * u, width: w * u, height: h * u), cornerWidth: r * u, cornerHeight: r * u, transform: nil)
-}
-// background
-g.addPath(rr(1, 1, 30, 30, 7)); g.clip()
-let grad = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: [NSColor(white: 0.2, alpha: 1).cgColor, NSColor(white: 0.04, alpha: 1).cgColor] as CFArray, locations: [0, 1])!
-g.drawLinearGradient(grad, start: .zero, end: CGPoint(x: 0, y: S), options: [])
-// notch: square top corners, round bottom ones
-g.setFillColor(NSColor.black.cgColor)
-g.fill(CGRect(x: 8 * u, y: 0, width: 16 * u, height: 3 * u))
-g.addPath(rr(8, 0, 16, 6.5, 3)); g.fillPath()
-g.setFillColor(NSColor(red: 0.19, green: 0.82, blue: 0.35, alpha: 1).cgColor)
-g.fillEllipse(in: CGRect(x: 20 * u - 1.1 * u, y: 3.2 * u - 1.1 * u, width: 2.2 * u, height: 2.2 * u))
-// prompt ›_
-g.setStrokeColor(NSColor(white: 0.96, alpha: 1).cgColor)
-g.setLineWidth(2.6 * u); g.setLineCap(.round); g.setLineJoin(.round)
-g.move(to: CGPoint(x: 9 * u, y: 13 * u)); g.addLine(to: CGPoint(x: 14.5 * u, y: 18 * u)); g.addLine(to: CGPoint(x: 9 * u, y: 23 * u)); g.strokePath()
-g.setStrokeColor(NSColor(red: 0.19, green: 0.82, blue: 0.35, alpha: 1).cgColor)
-g.move(to: CGPoint(x: 17.5 * u, y: 23 * u)); g.addLine(to: CGPoint(x: 23.5 * u, y: 23 * u)); g.strokePath()
-img.unlockFocus()
-let rep = NSBitmapImageRep(data: img.tiffRepresentation!)!
+let svg = """
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 100 100">
+<rect x="10" y="10" width="80" height="80" rx="18.5" fill="#ffc53d"/>
+<path d="M25 30.5C25 25.5 29 24.5 32 27L42 35Q50 33.2 58 35L68 27C71 24.5 75 25.5 75 30.5V54C75 68.5 64.5 76 50 76S25 68.5 25 54Z" fill="#111113"/>
+<path d="M35.5 46.5l7.5 7-7.5 7M52.5 60.5H64.5" fill="none" stroke="#ffffff" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+"""
+let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 1024, pixelsHigh: 1024, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+NSImage(data: Data(svg.utf8))!.draw(in: NSRect(x: 0, y: 0, width: 1024, height: 1024))
+NSGraphicsContext.current!.flushGraphics()
 try! rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: CommandLine.arguments[1]))

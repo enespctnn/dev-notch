@@ -38,6 +38,14 @@ for sz in 16 32 128 256 512; do
 done
 rm "$ICONSET/full.png"
 iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
+# With the Dark icon style macOS 26+ turns an icns' yellow tile black. AppIcon.icon has its own dark version, but only Xcode's
+# actool compiles it: without Xcode the app has the icns alone.
+CAR=$(mktemp -d); ICON_NAME=""; rm -f "$APP/Contents/Resources/Assets.car"
+if xcrun actool AppIcon.icon --compile "$CAR" --app-icon AppIcon --output-partial-info-plist "$CAR/p.plist" --platform macosx --minimum-deployment-target 13.0 --target-device mac >/dev/null 2>&1 && [[ -f "$CAR/Assets.car" ]]; then
+  cp "$CAR/Assets.car" "$APP/Contents/Resources/"; ICON_NAME="<key>CFBundleIconName</key><string>AppIcon</string>"
+else
+  echo "No Xcode: the icon's tile turns black with macOS's Dark icon style"
+fi
 cp shim.js "$APP/Contents/Resources/shim.js"
 cp vendor/xterm.js vendor/xterm.css vendor/xterm-LICENSE "$APP/Contents/Resources/" # the Terminal tab loads these when it opens
 
@@ -62,6 +70,7 @@ cat > "$APP/Contents/Info.plist" <<EOF
   <key>CFBundleName</key><string>Dev Notch</string>
   <key>CFBundleDisplayName</key><string>Dev Notch</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
+  $ICON_NAME
   <key>NSAppleEventsUsageDescription</key><string>Dev Notch controls Spotify, shows the browser tab that is playing and opens Claude Code sessions in Terminal.</string>
   <key>NSCalendarsFullAccessUsageDescription</key><string>Dev Notch shows your meetings in the notch and on its Calendar tab. It only reads them.</string>
   <key>NSCalendarsUsageDescription</key><string>Dev Notch shows your meetings in the notch and on its Calendar tab. It only reads them.</string>
@@ -99,7 +108,9 @@ cat > "$PLIST" <<EOF
 </dict></plist>
 EOF
 launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
+for _ in {1..50}; do launchctl print "gui/$(id -u)/$LABEL" >/dev/null 2>&1 || break; sleep .2; done # bootout returns before the old copy has quit, and bootstrap fails until then
 launchctl bootstrap "gui/$(id -u)" "$PLIST"
 launchctl kickstart "gui/$(id -u)/$LABEL" # starts it now even when it is off at login
+touch "$APP" # macOS keeps showing the old icon while the folder's date is the same
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$APP"
 echo "Dev Notch built and started"

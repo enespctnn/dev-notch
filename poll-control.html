@@ -662,7 +662,7 @@ html.open:not(.window) .t tr.dx{left:calc(50% - 50vw);right:auto;width:100vw}/* 
 [data-v=vercel] #vcv .cltabs{background:var(--card);border:1px solid var(--line);border-radius:6px}[data-v=vercel] #vcv .cltabs .chip{border-radius:4px}
 :root:is(.open,.window)[data-v=sentry] #notch,#settings [data-theme=sentry]{--bg:#1a141f;--ink:#ebe6ef;--mute:#9386a0;--dim:#5e5268;--line:#342a3e;--card:#231c2b;--card2:#2d2436;--acc:#6c5fc7;--sb:#6c5fc788;--sbh:#8b7fe0;--on:#2ba185;--bad:#f55459;--r:8px;font-family:Rubik,-apple-system,"SF Pro Text",sans-serif}
 [data-v=sentry] #sentry :has(> table.t){border:1px solid var(--line)}[data-v=sentry] #sentry .t tr.gh th{background:#2a2133}
-.t td small.blk.prcl{max-width:none;white-space:nowrap}.t td small.prcl.ok{color:var(--on)}.t td small.prcl.warn{color:var(--warn)}.t td small.prcl.err{color:var(--bad)}.t td small.blk{display:block;max-width:120px;overflow:hidden;text-overflow:ellipsis;color:var(--mute);font-size:11px}#sentry .snam{position:relative}#sentry .snwarn{flex-basis:100%;display:flex;align-items:center;gap:10px}#sentry .snmenu{min-width:240px;max-width:min(300px,calc(100vw - 32px));}#sentry .snmenu.l{left:0;right:auto}#sentry .snmenu{padding:8px 12px;gap:6px}#sentry .snmenu .meta{margin:0;white-space:normal;font-size:11.5px}#sentry .snmenu .ob{padding:5px 0;min-height:26px}
+.t td small.blk.prcl{max-width:none;white-space:nowrap}.t td small.prcl.ok{color:var(--on)}.t td small.prcl.warn{color:var(--warn)}.t td small.prcl.err{color:var(--bad)}.t td small.blk{display:block;max-width:120px;overflow:hidden;text-overflow:ellipsis;color:var(--mute);font-size:11px}@media (max-width:899px){#sentry .t :is(thead th,tr.r>td):nth-child(6){display:none}}@media (max-width:599px){#sentry tr.r .rvw{display:none}}#sentry .snwhy{color:var(--warn)}#sentry tr.gh .sm{float:right;margin:-4px 0}#sentry .snrv{background:none;color:var(--on)}#sentry .snam{position:relative}#sentry .snwarn{flex-basis:100%;display:flex;align-items:center;gap:10px}#sentry .snmenu{min-width:240px;max-width:min(300px,calc(100vw - 32px));}#sentry .snmenu.l{left:0;right:auto}#sentry .snmenu{padding:8px 12px;gap:6px}#sentry .snmenu .meta{margin:0;white-space:normal;font-size:11.5px}#sentry .snmenu .ob{padding:5px 0;min-height:26px}
 :is(#sentry,#seo) .snfx{background:none;border:0;padding:0;display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;font:inherit;color:inherit}:is(#sentry,#seo) .snfx small{color:var(--mute);font-size:11px}:is(#sentry,#seo) .snfx:is(:hover,.hov) .st{text-decoration:underline}
 [data-v=sentry] #sentry .go,[data-v=sentry] #sentry .chip[aria-pressed=true],[data-v=sentry] .tab[aria-selected=true]{background:var(--acc);color:#fff}
 /* OpenSEO: its own dark "optic" look (app.openseo.so, Dec 2026): blue-black ground, glass slabs with a lit top edge, blue #2f6ee5, Instrument Sans */
@@ -824,7 +824,7 @@ th .jlx span{top:8px;transform:translateX(-50%);font-size:10.5px}th .jlx .jnow{t
       <button class="tab" role="tab" data-v="term" title="Terminal" aria-label="Terminal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/></svg><span class="tl">Terminal</span><span class="n" id="n-term"></span></button>
       <button class="tab" role="tab" data-v="music" title="Spotify" aria-label="Spotify"><svg class="spl" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1ed760"/><g fill="none" stroke="#000" stroke-linecap="round"><path d="M6.2 9.1c3.9-1.2 8.3-.8 11.6 1.1" stroke-width="2"/><path d="M6.9 12.4c3.2-.9 6.6-.5 9.4 1" stroke-width="1.7"/><path d="M7.5 15.4c2.5-.6 5-.3 7.2.9" stroke-width="1.4"/></g></svg><span class="tl">Spotify</span><span class="n" id="n-music"></span></button>
       <button class="tab" role="tab" data-v="todo" title="Slack" aria-label="Slack"><svg class="slk" viewBox="0 0 24 24" stroke="none" aria-hidden="true"><g fill="#36c5f0" transform="rotate(0 12 12)"><rect x="8.5" y="2" width="4" height="10" rx="2"/><rect x="3" y="8" width="4.6" height="4" rx="2"/></g><g fill="#2eb67d" transform="rotate(90 12 12)"><rect x="8.5" y="2" width="4" height="10" rx="2"/><rect x="3" y="8" width="4.6" height="4" rx="2"/></g><g fill="#ecb22e" transform="rotate(180 12 12)"><rect x="8.5" y="2" width="4" height="10" rx="2"/><rect x="3" y="8" width="4.6" height="4" rx="2"/></g><g fill="#e01e5a" transform="rotate(270 12 12)"><rect x="8.5" y="2" width="4" height="10" rx="2"/><rect x="3" y="8" width="4.6" height="4" rx="2"/></g></svg><span class="tl">Slack</span><span class="n" id="n-td"></span></button>
-      <button class="tab" role="tab" data-v="sentry" title="Sentry" aria-label="Sentry" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h3.5a6 6 0 00-3-5"/><path d="M8.5 20h3a11 11 0 00-5.5-9.5L12 4l9 16h-4"/></svg><span class="tl">Sentry</span><span class="n" id="n-sn"></span></button>
+      <button class="tab" role="tab" data-v="sentry" data-jtip="Sentry|" aria-label="Sentry" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h3.5a6 6 0 00-3-5"/><path d="M8.5 20h3a11 11 0 00-5.5-9.5L12 4l9 16h-4"/></svg><span class="tl">Sentry</span><span class="n" id="n-sn"></span></button>
       <button class="tab" role="tab" data-v="seo" title="OpenSEO" aria-label="OpenSEO" hidden><svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M12 1.8l4.6 5.4h-2.3l4.4 5.2h-2.4l4.3 5.1H13.3V22h-2.6v-4.5H3.4l4.3-5.1H5.3l4.4-5.2H7.4z"/></svg><span class="tl">OpenSEO</span><span class="n" id="n-seo"></span></button>
       <button class="tab" role="tab" data-v="cal" title="Calendar" aria-label="Calendar"><svg aria-hidden="true" viewBox="0 0 200 200"><path fill="#fff" d="M152.6 47.4H47.4v105.2h105.2z"/><path fill="#1a73e8" d="M69 129c-4-2.600-6.700-6.500-8.200-11.600l9.200-3.800c.8 3.200 2.200 5.600 4.300 7.300 2 1.800 4.500 2.600 7.500 2.600s5.500-.9 7.700-2.700 3.200-4.100 3.200-6.900c0-2.900-1.100-5.200-3.400-7s-5.100-2.800-8.500-2.800h-5.300v-9h4.800c2.900 0 5.300-.8 7.300-2.400s3-3.700 3-6.500c0-2.400-.9-4.400-2.700-5.800s-4-2.200-6.800-2.200c-2.700 0-4.800.7-6.400 2.100a13 13 0 00-3.500 5.300l-9-3.700c1.200-3.400 3.400-6.400 6.600-9s7.300-3.900 12.300-3.900c3.700 0 7 .7 10 2.100a17 17 0 017 6c1.600 2.500 2.500 5.300 2.500 8.500s-.8 6-2.300 8.200a16 16 0 01-5.800 5.100v.6a18 18 0 017.400 5.700c1.900 2.600 2.800 5.600 2.800 9.200s-.9 6.800-2.700 9.600-4.300 5-7.500 6.600a24 24 0 01-10.800 2.400c-4.600 0-8.900-1.300-12.700-4zM125 83.700l-10 7.300-5-7.600 18-13h6.900v61.200H125z"/><path fill="#ea4335" d="M152.600 200l47.400-47.400h-47.400z"/><path fill="#34a853" d="M47.400 152.600V200h105.200v-47.400z"/><path fill="#4285f4" d="M15.800 0C7.100 0 0 7.100 0 15.800v136.800h47.400V47.400h105.200V0z"/><path fill="#188038" d="M0 152.600v31.600c0 8.700 7.100 15.800 15.800 15.800h31.600v-47.400z"/><path fill="#fbbc04" d="M152.600 47.400v105.200H200V47.400z"/><path fill="#1967d2" d="M200 47.400V15.800C200 7.100 192.900 0 184.200 0h-31.600v47.400z"/></svg><span class="tl">Calendar</span><span class="n" id="n-cal"></span></button>
       <button class="tab" role="tab" data-v="claude" title="Claude" aria-label="Claude"><svg class="clawd" viewBox="1 -1 16 12" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path data-keepa="d" fill-rule="evenodd" d="M3 0v8h12v-8zM1 4v2h2v-2zM15 4v2h2v-2zM5 2v2h1v-2zM12 2v2h1v-2zM4 8h1V10h-1zM11 8h1V10h-1zM6 8h1V10h-1zM13 8h1V10h-1z"/></svg><span class="tl">Claude</span><span class="n" id="n-cl"></span></button>
@@ -992,7 +992,7 @@ th .jlx span{top:8px;transform:translateX(-50%);font-size:10.5px}th .jlx .jnow{t
         <div class="srow"><div><div class="name">Account</div><div class="meta" id="gc-who">Not signed in.</div></div><span class="sline"><button class="sm go" id="gc-in">Sign in with Google</button><button class="sm rm" id="gc-out" hidden>Sign out</button></span></div>
       </div>
     </section>
-    <section class="view" data-view="sentry" id="sentry" hidden><div class="strip" id="sn-strip"></div><div class="strip qbar" data-qbar></div><div class="fbar" id="sn-bar"></div><div id="sn-list"><div data-skel="Issue|Users:tm|Events:tm|Fix|Last seen:tm|Since:tm"></div></div></section>
+    <section class="view" data-view="sentry" id="sentry" hidden><div class="strip" id="sn-strip"></div><div class="strip qbar" data-qbar></div><div class="fbar" id="sn-bar"></div><div id="sn-list"><div data-skel="Issue|Users:tm|Events:tm|Fix|Last seen:tm|Since:tm|a"></div></div></section>
     <section class="view" data-view="seo" id="seo" hidden><div class="strip" id="se-strip"></div><div id="se-new"></div><div class="fbar" id="se-bar"></div><div id="se-list"><div data-skel="c|Issue|Pages:tm|Card"></div></div></section>
     <section class="view" data-view="cal" id="cal" hidden><div class="strip" id="cal-strip"></div><div id="cal-brief"></div><div id="cal-list"><div data-skel="Event|Calendar|Status|When:tm|a"></div></div></section>
     <section class="view" data-view="vercel" id="vcv"><div class="strip" id="vc-strip"></div><div id="vc-teams"></div><div class="fbar" id="vc-bar"></div><div id="vc-list"><div data-skel="Project|Last successful deployment|Status|When:tm|a"></div></div><div id="vc-card" hidden></div><div class="fbar" id="vc-dbar" hidden></div><div id="vc-proj" class="clp" hidden></div></section>
@@ -1229,12 +1229,12 @@ const opts = (xs) => [...new Set(xs.filter(Boolean))].sort().map((x) => [x, x]);
 function fbar(id, v, html, n) { const el = $(id); el.html = n !== undefined && n <= 8 && !Object.values(flt(v)).some(Boolean) ? "" : html; const s = el.querySelector(".fq"); if (s && !s._v) { s._v = 1; s.value = flt(v).q || ""; } }
 // rows split by category: each category is its own block (heading, count, rows), set apart by a gap; nothing folds.
 // One <table> underneath, so the columns line up from block to block.
-function grouped(v, list, keyOf, order, cols, rowFn) {
+function grouped(v, list, keyOf, order, cols, rowFn, extra = {}) { // extra: {key: markup} at the right end of that heading
   const by = new Map(order.map(([k]) => [k, []]));
   for (const x of list) { const k = keyOf(x); if (!by.has(k)) by.set(k, []); by.get(k).push(x); }
   return [...by].filter(([, xs]) => xs.length).map(([k, xs], n) => {
     const label = order.find(([o]) => o === k)?.[1] ?? k;
-    return `${n ? `<tbody class="gap" aria-hidden="true"><tr><td colspan="${cols}"></td></tr></tbody>` : ""}<tbody class="g"><tr class="gh"><th colspan="${cols}" scope="colgroup"><span class="ghl">${esc(label)}<span class="gn">${xs.length}</span></span></th></tr>${xs.map(rowFn).join("")}</tbody>`;
+    return `${n ? `<tbody class="gap" aria-hidden="true"><tr><td colspan="${cols}"></td></tr></tbody>` : ""}<tbody class="g"><tr class="gh"><th colspan="${cols}" scope="colgroup"><span class="ghl">${esc(label)}<span class="gn">${xs.length}</span></span>${extra[k] || ""}</th></tr>${xs.map(rowFn).join("")}</tbody>`;
   }).join("");
 }
 // a choice: kind "r" (radio, pick one) or "c" (checkbox, pick any); aria-pressed stays so the old handlers read it
@@ -1264,43 +1264,34 @@ let desktop = null, uid = "", home = "", PRE = "", GH_DIR = "", ip = "", awake =
 const SOLO = location.hash === "#cleanup";
 let mode = "window"; // "notch" or "window": decided on load, changed by switchMode
 
-// Dev Notch's logo, drawn like notch/icon.swift: a black notch with a green dot over a ›_ prompt.
+// Dev Notch's logo, drawn like notch/icon.swift (Enes's pick A, Dec 2026, design/logo-options.html): the code cat, a cat's head with a ›_ prompt for eyes.
 const icon = (size) => {
   const c = document.createElement("canvas"); c.width = c.height = size;
-  const g = c.getContext("2d"), u = size / 32, green = "#30d158";
-  g.beginPath(); g.roundRect(u, u, 30 * u, 30 * u, 7 * u); g.clip();
-  const bg = g.createLinearGradient(0, 0, 0, size); bg.addColorStop(0, "#333"); bg.addColorStop(1, "#0a0a0a");
-  g.fillStyle = bg; g.fillRect(0, 0, size, size);
-  g.fillStyle = "#000"; g.beginPath(); g.roundRect(8 * u, -4 * u, 16 * u, 10.5 * u, 3 * u); g.fill();
-  g.fillStyle = green; g.beginPath(); g.arc(20 * u, 3.2 * u, 1.3 * u, 0, 7); g.fill();
-  g.lineWidth = 2.6 * u; g.lineCap = g.lineJoin = "round";
-  g.strokeStyle = "#f5f5f7"; g.beginPath(); g.moveTo(9 * u, 13 * u); g.lineTo(14.5 * u, 18 * u); g.lineTo(9 * u, 23 * u); g.stroke();
-  g.strokeStyle = green; g.beginPath(); g.moveTo(17.5 * u, 23 * u); g.lineTo(23.5 * u, 23 * u); g.stroke();
+  const g = c.getContext("2d"); g.scale(size / 100, size / 100);
+  g.fillStyle = "#ffc53d"; g.beginPath(); g.roundRect(10, 10, 80, 80, 18.5); g.fill();
+  g.fillStyle = "#111113"; g.fill(new Path2D("M25 30.5C25 25.5 29 24.5 32 27L42 35Q50 33.2 58 35L68 27C71 24.5 75 25.5 75 30.5V54C75 68.5 64.5 76 50 76S25 68.5 25 54Z"));
+  g.strokeStyle = "#fff"; g.lineWidth = 5.6; g.lineCap = g.lineJoin = "round"; g.stroke(new Path2D("M35.5 46.5l7.5 7-7.5 7M52.5 60.5H64.5"));
   return c.toDataURL("image/png");
 };
-// The menu bar icon (Enes's pick, Dec 2026, design/menubar-options.html, Cat 1 · Line): a cat peeking over a ledge.
-// It sits up with its eyes shut (lower and ears-only frames looked odd at 18 pt); about every 25 s it opens
-// its eyes, stretches up 1 pt, looks left and right, blinks and settles back to sleep. Paws rest on the ledge.
-// Drawn in pixels on the 36 px (18 pt @2x) grid, lines on half pixels, so nothing is blurred by scaling.
+// The menu bar icon (Enes's pick A, Dec 25, 2026, design/menubar-arcade-options.html): the logo's code cat as an arcade sprite.
+// Its _ blinks like a terminal cursor, the cat blinks (› closes to a dash) and hops once, in hard steps, then rests 2.5 s.
+// An 18 × 18 grid, one square per point (2 px), so every edge is sharp; the eyes are cut out.
 // Black on transparent: macOS paints it in the menu bar's colour. The app swaps the frames, each held for ms.
-const catIcon = (dy, eye) => {
+const CAT_PX = ["..X............X", "..XX..........XX", "..XXX........XXX", "..XXXXXXXXXXXXXX", ...Array(8).fill(".XXXXXXXXXXXXXXXX"), "..XXXXXXXXXXXXXX", "...XXXXXXXXXXXX"];
+const CAT_GT = ["XX", ".XX", "..XX", ".XXX", "XX"], CAT_DASH = ["", "", "", "XXXX", "XXXX"];
+const catIcon = (up, open, cursor) => {
   const c = document.createElement("canvas"); c.width = c.height = 36;
-  const g = c.getContext("2d"), ex = eye === "l" ? -2 : eye === "r" ? 2 : 0;
-  g.lineWidth = 3; g.lineCap = g.lineJoin = "round";
-  g.save(); g.beginPath(); g.rect(0, 0, 36, 27); g.clip(); g.translate(0, dy);
-  g.stroke(new Path2D("M6.5 30V17c0-3.5 1-5.8 2.6-7.4L8.5 3.5l5.6 4.2c2.6-.9 5.2-.9 7.8 0l5.6-4.2-.6 6.1c1.6 1.6 2.6 3.9 2.6 7.4V30"));
-  g.beginPath(); g.moveTo(16.6, 20.6); g.lineTo(19.4, 20.6); g.lineTo(18, 22.2); g.closePath(); g.fill();
-  if (eye === "shut") { g.lineWidth = 2.5; g.stroke(new Path2D("M11 16.5q2.5 2.5 5 0M20 16.5q2.5 2.5 5 0")); }
-  else for (const x of [13.5, 22.5]) { g.beginPath(); g.arc(x + ex, 17, 2.3, 0, 7); g.fill(); }
-  g.restore();
-  g.beginPath(); g.roundRect(10, 24, 6, 4, 2); g.roundRect(20, 24, 6, 4, 2); g.fill();
-  g.lineWidth = 3; g.stroke(new Path2D("M2.5 28.5h31"));
+  const g = c.getContext("2d"); g.scale(2, 2);
+  const px = (rows, x, y, op) => rows.forEach((r, j) => [...r].forEach((v, i) => { if (v === "X") g[op](x + i, y + j - up, 1, 1); }));
+  px(CAT_PX, 0, 3, "fillRect");
+  px(open ? CAT_GT : CAT_DASH, 4, 8, "clearRect");
+  if (cursor) px(CAT_DASH, 10, 8, "clearRect");
   return c.toDataURL("image/png");
 };
-const CAT_SEQ = [[0, "shut", 20000], [0, "", 400], [-2, "", 700], [-2, "l", 900], [-2, "", 250], [-2, "r", 900], [-2, "", 400],
-  [-2, "shut", 150], [-2, "", 700], [0, "", 600]];
+const CAT_SEQ = [[0, 1, 1, 2500], [0, 1, 0, 400], [0, 1, 1, 400], [0, 1, 0, 400], [0, 1, 1, 900], [0, 0, 1, 140], [0, 1, 1, 160], [0, 0, 1, 140],
+  [0, 1, 1, 1200], [1, 1, 1, 80], [2, 1, 1, 80], [3, 1, 1, 140], [2, 1, 1, 80], [1, 1, 1, 80], [0, 1, 1, 600]];
 let catFrames = null;
-const CAT = () => (catFrames ??= CAT_SEQ.map(([dy, eye, ms]) => ({ icon: catIcon(dy, eye), ms })));
+const CAT = () => (catFrames ??= CAT_SEQ.map(([up, open, cursor, ms]) => ({ icon: catIcon(up, open, cursor), ms })));
 const sh = async (cmd, timeout = 20000) => {
   const r = await desktop.childProcess.exec(PRE + cmd, { timeout });
   return { out: r.stdout, err: r.stderr, code: r.code ?? 124 }; // null: it ran out of time
@@ -1625,7 +1616,8 @@ function pushBars() {
       .catch(console.error);
   }, 400);
 }
-for (const k of ["pl", "pright"]) $(k).addEventListener("load", () => { barsWere = ""; pushBars(); }, true); // the song's cover arrived
+window.pcBars = () => { barsWere = ""; pushBars(); }; // the app asks again when the panel moved or opened before its picture was ready
+for (const k of ["pl", "pright"]) $(k).addEventListener("load", pcBars, true); // the song's cover arrived
 let pillHtml = { pl: "", pright: "" };
 function renderPill() {
   const cut = pillCfg.order.indexOf("|"), side = (xs) => xs.filter(pillOn).map((k) => { const h = pillItem(k); return h ? `<span class="pit" data-pk="${k}">${h}</span>` : ""; }).join("");
@@ -2933,6 +2925,7 @@ function jlTip(el) { // a mark's details; Dev Notch's own pointer watch calls it
   t.html = `${esc(a)}${b ? `<small>${esc(b)}</small>` : ""}`; t.hidden = false;
   t.style.left = `${Math.max(8, Math.min(box.width - t.offsetWidth - 8, r.left - box.left + r.width / 2 - t.offsetWidth / 2))}px`;
   const top = r.top - box.top - t.offsetHeight - 6; t.style.top = `${top > 8 ? top : r.bottom - box.top + 6}px`;
+  if (el.matches(".tab")) { t.style.left = `${r.right - box.left + 8}px`; t.style.top = `${r.top - box.top + (r.height - t.offsetHeight) / 2}px`; } // a rail icon's: beside it, over the content
 }
 document.addEventListener("mouseover", (e) => jlTip(e.target.closest?.("[data-jtip]")));
 document.addEventListener("click", (e) => { jlTip(null); if (!e.target.closest(".jm")) jlMenus(); });
@@ -3484,7 +3477,7 @@ async function lkGo(key) {
   if (k === "sess" && !qState) await loadQueue();
   const t = k === "sess" && tmList.find((y) => y.ended == null && tmSid(y.cmd) === a), j = k === "sess" && tmSess().find((i) => i.sid === a), h = k === "sess" && tmPast().find((y) => y.sid === a);
   if (k === "sess" && !t && !j && !h) return sh(`open ${q(`claude://resume?session=${a}`)}`); // older than the history: the Claude app has it
-  const from = { v: view, title: document.querySelector(`.tab[data-v="${view}"]`)?.title || "Back", panes: navPanes() };
+  const from = { v: view, title: document.querySelector(`.tab[data-v="${view}"] .tl`)?.textContent || "Back", panes: navPanes() };
   navKeep = true; navBack.push(from);
   try {
     if (k === "card") cfGo(a);
@@ -7111,22 +7104,34 @@ function snFixOf(i) {
   return { ...f, it, state: !it ? "done" : !it.started ? "queued" : !it.ended ? "working" : it.state === "failed" ? "failed" : it.state === "not started" ? "unstarted" : "done" };
 }
 const snFixCell = (x) => !x ? "" : `<button class="snfx" data-sn="session" title="Open its Claude session">${st(...SN_FIX[x.state])}<small>${x.by === "hand" ? "By hand" : x.by === "card" ? "On Trello" : "Auto"} · ${ago(x.at * 1000)}</small></button>`;
+// For review (Enes's pick A, Dec 2026, design/sentry-badge-options.html): the rail's number is the P1 issues you haven't reviewed, the list's
+// first group. pc-sn-rev keeps {id: its events when you reviewed it}, on this Mac only; one comes back when its events double or it turns P1 again
+let snRev = {}; try { snRev = JSON.parse(store.get("pc-sn-rev")) || {}; } catch {}
+const snWhyOf = (i, rev, now) => snP(i) !== "P1" ? "" : rev[i.id] == null ? (now - i.first < 3 * 86400 ? "New" : "Not reviewed yet") : i.events >= 2 * Math.max(1, rev[i.id]) ? "Events doubled since you reviewed it" : "";
+const snWhy = (i) => ["queued", "working"].includes(snFixOf(i)?.state) ? "" : snWhyOf(i, snRev, Date.now() / 1000); // one being fixed doesn't wait for you
+console.assert(snWhyOf({ id: 1, p: "P1", events: 9, first: 0 }, {}, 1e9) && !snWhyOf({ id: 1, p: "P1", events: 9, first: 0 }, { 1: 5 }, 1e9) && snWhyOf({ id: 1, p: "P1", events: 10, first: 0 }, { 1: 5 }, 1e9) && !snWhyOf({ id: 1, p: "P2", events: 9, first: 0 }, {}, 1e9), "snWhyOf");
+const snRevSave = () => store.set("pc-sn-rev", JSON.stringify(snRev));
+function snBadge() {
+  const n = (snData?.issues || []).filter(snWhy).length, t = n ? `${n} P1 issue${n > 1 ? "s" : ""} to review` : snData?.issues ? "Nothing to review" : "", tab = document.querySelector('.tab[data-v="sentry"]');
+  $("n-sn").textContent = n || ""; tab.dataset.jtip = `Sentry|${t}`; tab.setAttribute("aria-label", t ? `Sentry, ${t}` : "Sentry");
+}
 async function loadSentry() {
   if (!SENTRY) return;
   snAt = Date.now();
   const [r] = await Promise.all([sh(`${q(SN())} --issues`, 60000), loadQueue(), snAutoPs().length && snMcpLoad()]);
   try { snData = JSON.parse(r.out); } catch { snData = { error: (r.err || r.out).trim().slice(0, 160) || "couldn't read Sentry" }; }
-  $("n-sn").textContent = (snData.issues || []).filter((i) => snP(i) === "P1").length || "";
+  if (snData.issues) { const p1 = new Set(snData.issues.filter((i) => snP(i) === "P1").map((i) => i.id)); snRev = Object.fromEntries(Object.entries(snRev).filter(([id]) => p1.has(id))); snRevSave(); }
   renderSentry();
 }
 RERENDER.sentry = () => renderSentry();
 function renderSentry() {
   const d = snData, f = flt("sentry"), run = store.get("pc-sn-run") || "app";
+  snBadge();
   if (!d) return;
   if (d.error) { $("sn-strip").html = `<span>${d.error === "no-token" ? "Sign in with Sentry in Settings > Sentry." : d.error === "signed-out" ? "Your Sentry sign-in expired: sign in again in Settings > Sentry." : esc(d.error)}</span><span class="sp"></span><button class="sm go" data-sn="settings">Open Settings</button>`; $("sn-bar").html = ""; $("sn-list").html = ""; return; }
-  const all = d.issues, ps = snAutoPs(), fixing = all.filter((i) => ["queued", "working"].includes(snFixOf(i)?.state)).length;
+  const all = d.issues, ps = snAutoPs(), fixing = all.filter((i) => ["queued", "working"].includes(snFixOf(i)?.state)).length, toRev = all.filter(snWhy).length;
   // Auto-fix is one menu of priorities (Enes's pick, Dec 2026): any of P1–P4, not a checkbox per priority in the strip
-  $("sn-strip").html = `<span><b>${all.length}</b> unresolved in ${esc(d.project)}, last 14 days · ${d.ranked_at ? `ranked by Claude ${ago(d.ranked_at * 1000)}` : "scored, not ranked by Claude yet"}${fixing ? ` · <b>${fixing}</b> being fixed` : ""}</span><span class="sp"></span>
+  $("sn-strip").html = `<span>${toRev ? `<b>${toRev}</b> to review` : "Nothing to review"} · <b>${all.length}</b> unresolved in ${esc(d.project)}, last 14 days · ${d.ranked_at ? `ranked by Claude ${ago(d.ranked_at * 1000)}` : "scored, not ranked by Claude yet"}${fixing ? ` · <b>${fixing}</b> being fixed` : ""}</span><span class="sp"></span>
     <span class="snam"><button class="sm${ps.length ? " go" : ""}" data-sn="automenu" aria-haspopup="menu" aria-expanded="${snMenu}" title="Which priorities get an unattended fix session on their own">Auto-fix: ${ps.length ? ps.join(", ") : "off"} ▾</button>${snMenu ? `<div class="vmenu snmenu${snMenuL ? " l" : ""}" role="menu" aria-label="Auto-fix priorities">
       <p class="meta">Every 10 minutes, each new issue at a ticked priority gets one unattended session: Trello card, branch, PR. Costs Claude tokens per issue.</p>
       <div class="og col">${SN_P.map(([k, t]) => ob("c", `data-sn-p="${k}" role="menuitemcheckbox"`, ps.includes(k), t, all.filter((i) => snP(i) === k && !i.fix).length || "")).join("")}</div></div>` : ""}</span>
@@ -7137,17 +7142,19 @@ function renderSentry() {
   const list = sorted("sentry", all.filter((i) => found("sentry", i.title, i.culprit, i.short) && (!f.p || snP(i) === f.p) && fxOk(i) && (!f.unh || i.unhandled) && (!f.today || now - i.last < 86400)),
     { users: (i) => -i.users, events: (i) => -i.events, last: (i) => -i.last, first: (i) => -i.first, title: (i) => i.title.toLowerCase() });
   $("sn-list").html = !list.length ? `<p class="msg">${all.length ? "No issue matches these filters." : "No unresolved issues. Nice."}</p>`
-    : `<table class="t"><thead><tr>${th("sentry", "title", "Issue")}${th("sentry", "users", "Users", "num")}${th("sentry", "events", "Events", "num")}<th>Fix</th>${th("sentry", "last", "Last seen", "tm")}${th("sentry", "first", "Since", "tm")}</tr></thead>${grouped("sentry", list, snP, SN_P, 6, (i) => {
-      const open = snOpen === i.id, x = snFixOf(i);
-      return `<tr class="r${open ? " on" : ""}" data-sn-id="${esc(i.id)}" aria-expanded="${open}"><td class="x">${esc(i.title)}<small>${esc(i.short)}${i.culprit ? ` · ${esc(i.culprit)}` : ""}</small></td>
-        <td class="num">${i.users}</td><td class="num">${i.events}</td><td>${snFixCell(x)}</td><td class="tm">${ago(i.last * 1000)}</td><td class="tm">${ago(i.first * 1000)}</td></tr>
-        ${open ? `<tr class="dx"><td colspan="6">${x ? lkRow({ sid: x.it?.sid, short: x.card }, `sentry:${i.id}`) : ""}<dl class="dl"><dt>Priority</dt><dd>${st(snP(i), SN_TONE[snP(i)])} ${i.p ? esc(i.why || "") : `from the score (${i.score}): users, events, how recent${i.unhandled ? ", unhandled" : ""}`}</dd>
-          <dt>Level</dt><dd>${esc(i.level || "—")}${i.unhandled ? ", unhandled" : ""}</dd>
+    : `<table class="t"><thead><tr>${th("sentry", "title", "Issue")}${th("sentry", "users", "Users", "num")}${th("sentry", "events", "Events", "num")}<th>Fix</th>${th("sentry", "last", "Last seen", "tm")}${th("sentry", "first", "Since", "tm")}<th><span class="sr">Reviewed</span></th></tr></thead>${grouped("sentry", list, (i) => snWhy(i) ? "rev" : snP(i), [["rev", "For review"], ...SN_P], 7, (i) => {
+      const open = snOpen === i.id, x = snFixOf(i), why = snWhy(i), was = !why && snP(i) === "P1" && snRev[i.id] != null;
+      const rb = why ? `<button class="sm" data-sn="rev" title="Takes it off the count until it gets worse. Only on this Mac; nothing changes in Sentry." aria-label="Reviewed">✓<span class="rvw"> Reviewed</span></button>`
+        : was ? `<button class="sm snrv" data-sn="unrev" title="Reviewed. Click to put it back under For review." aria-label="Reviewed: put it back">✓<span class="rvw"> Reviewed</span></button>` : "";
+      return `<tr class="r${open ? " on" : ""}" data-sn-id="${esc(i.id)}" aria-expanded="${open}"><td class="x">${esc(i.title)}<small>${why ? `<span class="snwhy">${why}</span> · ` : ""}${esc(i.short)}${i.culprit ? ` · ${esc(i.culprit)}` : ""}</small></td>
+        <td class="num">${i.users}</td><td class="num">${i.events}</td><td>${snFixCell(x)}</td><td class="tm">${ago(i.last * 1000)}</td><td class="tm">${ago(i.first * 1000)}</td><td>${rb}</td></tr>
+        ${open ? `<tr class="dx"><td colspan="7">${x ? lkRow({ sid: x.it?.sid, short: x.card }, `sentry:${i.id}`) : ""}<dl class="dl"><dt>Priority</dt><dd>${st(snP(i), SN_TONE[snP(i)])} ${i.p ? esc(i.why || "") : `from the score (${i.score}): users, events, how recent${i.unhandled ? ", unhandled" : ""}`}</dd>
+          <dt>Level</dt><dd>${esc(i.level || "—")}${i.unhandled ? ", unhandled" : ""}</dd><dt>Since</dt><dd>${ago(i.first * 1000)}</dd>
           ${x ? `<dt>Fix</dt><dd>${st(...SN_FIX[x.state])} · ${x.by === "hand" ? "started by hand" : x.by === "card" ? `card #${esc(x.card)} already existed, so Auto-fix left it` : `Auto-fix ${esc(snP(i))}`}, ${ago(x.at * 1000)}${x.state === "queued" ? ", waiting for a slot" : ` · <a href="#" data-sn="session">${x.state === "card" ? "Open card" : "Open session"}</a>`}</dd>` : ""}</dl>
-          <div class="jbtns"><button class="sm" data-sn="open">Open in Sentry</button><span style="flex:1"></span>
+          <div class="jbtns"><button class="sm" data-sn="open">Open in Sentry</button>${rb}<span style="flex:1"></span>
             <button class="sm" data-sn="auto" title="An unattended session now, the same as Auto-fix: Trello card, branch with Automate on, PR. Costs Claude tokens.">${x ? "Auto-fix again" : "Auto-fix now"}</button>
             <span class="sline"><button class="sm go" data-sn="fix" title="A chat that diagnoses it, asks before creating the Trello card, then makes the branch, fixes it and opens a PR.">Fix with Claude</button><select class="sin cfrun" id="sn-run" aria-label="Fix with Claude in">${Object.entries({ app: "in Claude app", devnotch: "in Dev Notch", terminal: "in Terminal" }).map(([v, t]) => `<option value="${v}" ${run === v ? "selected" : ""}>${t}</option>`).join("")}</select></span></div></td></tr>` : ""}`;
-    }, ["P4"])}</table>`;
+    }, { rev: `<button class="sm" data-sn="revall">Mark all reviewed</button>` })}</table>`;
 }
 $("sentry").addEventListener("click", (e) => {
   const p = e.target.closest("[data-sn-p]");
@@ -7167,6 +7174,11 @@ $("sentry").addEventListener("click", (e) => {
     say(o.error || r.code ? `Couldn't rank: ${(o.error || r.err || r.out).trim().slice(0, 140)}` : `Ranked ${o.ranked} issues${o.tools ? " with Sentry's tools" : ""}${o.cost ? ", " + o.cost.toFixed(2) + " dollars" : ""}`, !!(o.error || r.code));
     await loadSentry();
   });
+  else if (["rev", "unrev", "revall"].includes(t.dataset.sn)) {
+    if (t.dataset.sn === "unrev") delete snRev[id];
+    else for (const x of t.dataset.sn === "revall" ? snData.issues.filter(snWhy) : [i]) if (x) snRev[x.id] = x.events;
+    snRevSave(); renderSentry();
+  }
   else if (t.dataset.sn === "open" && i && https(i.url)) sh(`open ${q(i.url)}`);
   else if (t.dataset.sn === "session" && i && i.fix?.by === "card") sh(`open ${q(`https://trello.com/c/${i.fix.card}`)}`);
   else if (t.dataset.sn === "session" && i) snSession(snFixOf(i));

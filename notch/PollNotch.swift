@@ -33,6 +33,18 @@ func notchScreen() -> NSScreen { NSScreen.screens.first { $0.safeAreaInsets.top 
 
 func screenID(_ s: NSScreen) -> Int { (s.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.intValue ?? 0 }
 
+// whether a picture shows anything on the bar's black
+func hasInk(_ img: NSImage) -> Bool {
+    guard let cg = img.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return false }
+    var px = [UInt8](repeating: 0, count: cg.width * cg.height)
+    return px.withUnsafeMutableBytes { b in
+        guard let c = CGContext(data: b.baseAddress, width: cg.width, height: cg.height, bitsPerComponent: 8, bytesPerRow: cg.width,
+                                space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return true }
+        c.draw(cg, in: CGRect(x: 0, y: 0, width: cg.width, height: cg.height))
+        return b.contains { $0 > 40 }
+    }
+}
+
 func run(_ cmd: String, timeout: Double) -> [String: Any] {
     let p = Process()
     p.executableURL = URL(fileURLWithPath: "/bin/sh")
@@ -411,20 +423,35 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
         for c in copies.values { c.order(.below, relativeTo: win.windowNumber) }
         showBars()
     }
-    // the bar's two halves as pictures, at twice the size so they stay sharp on a Retina screen when taken on an ordinary one
+    // the bar's two halves as pictures, at twice the size so they stay sharp on a Retina screen when taken on an ordinary one.
+    // The panel can move or open before a picture is ready, and then it shows an empty part of the page: such a picture is dropped
+    // and the page asked again, or the other monitors kept a black bar until the bar next changed (Dec 24, 2026).
+    var barTake = 0, barBlank = 0
     func takeBars(_ rects: [[Double]]) {
+        barTake += 1
+        let take = barTake, at = win.frame
+        guard !moving, hit.height < 60 else { return retakeBars() }
         for (i, r) in rects.prefix(2).enumerated() {
             guard r.count == 4, r[2] >= 1, r[3] >= 1 else { barParts[i] = nil; drawCopies(); continue }
             let c = WKSnapshotConfiguration()
             c.rect = NSRect(x: r[0], y: r[1], width: r[2], height: r[3])
             c.snapshotWidth = NSNumber(value: r[2] * 2)
             web.takeSnapshot(with: c) { [weak self] img, _ in
-                guard let self = self, let img = img else { return }
+                guard let self = self, take == self.barTake else { return } // a newer one is on its way
+                guard !self.moving, self.win.frame == at, self.hit.height < 60 else { return self.retakeBars() }
+                guard let img = img, hasInk(img) else {
+                    self.barBlank += 1
+                    NSLog("bar picture %d came out blank (%d in a row)", i, self.barBlank)
+                    if self.barBlank <= 5 { self.retakeBars() }
+                    return
+                }
+                self.barBlank = 0
                 img.size = NSSize(width: r[2], height: r[3])
                 self.barParts[i] = img; self.drawCopies()
             }
         }
     }
+    func retakeBars() { web.evaluateJavaScript("window.pcBars && window.pcBars()") }
     func drawCopies() {
         for s in NSScreen.screens {
             guard let p = copies[screenID(s)], let b = barSize[String(screenID(s))], let w = b["w"] as? Double, let h = b["h"] as? Double else { continue }

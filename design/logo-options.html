@@ -1,0 +1,43 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Logo options</title><style>
+body{margin:0;background:#111;color:#f2f2f7;font:13px/1.45 -apple-system,"SF Pro Text",sans-serif;padding:28px;display:flex;flex-direction:column;gap:22px;align-items:center}
+header,.opt{width:760px;box-sizing:border-box}h1{font-size:19px;margin:0 0 6px}header p{color:#98989f;margin:0 0 6px}
+.opt{background:#1c1c1e;border-radius:14px;padding:18px;display:grid;grid-template-columns:170px 1fr;gap:14px 20px;box-shadow:0 0 0 1px #38383a}
+.opt.rec{box-shadow:0 0 0 2px #ffc53d}.opt h2{margin:0 0 4px;font-size:16px}.tag{background:#ffc53d;color:#111;border-radius:5px;padding:1px 7px;font-size:11px;margin-left:8px;vertical-align:2px}
+.why{color:#b4b4bb;margin:0}.big svg{width:170px;height:170px;display:block}
+.sizes{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:8px}
+.scene{border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:12px;align-items:center;background:linear-gradient(120deg,#c7d5ea,#e9d9e6 60%,#f3e3cf)}
+.scene.d{background:linear-gradient(120deg,#1d2740,#3a2747 60%,#472f2a)}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.ban{width:100%;box-sizing:border-box;display:flex;gap:9px;align-items:center;border-radius:15px;padding:9px 11px;background:#ffffffc9;color:#111;font-size:11.5px;line-height:1.35}
+.d .ban{background:#2a2a2ee0;color:#fff}.ban svg{width:38px;height:38px;flex:none}.ban b{display:block}.ban div{min-width:0}
+.dock{display:flex;gap:3px;border-radius:17px;padding:5px;background:#ffffff70}.d .dock{background:#ffffff26}.dock svg{width:50px;height:50px;display:block}
+.pal{display:flex;gap:4px;align-items:center;margin-top:10px;color:#98989f;font-size:12px}.pal svg{width:46px;height:46px}
+</style></head><body>
+<header><h1>Dev Notch: logo</h1>
+<p><b>Enes picked A, Code cat, in yellow (Dec 2026).</b></p>
+<p>One logo for the macOS notification banners, the Dock (window layout), ⌘-Tab, Finder and the README. The old one is at the bottom.</p>
+<p>All options share: one bold shape on one flat tile, as GitHub (a single silhouette) and Slack (a few rounded pieces) do; Apple's app icon margins, so it is the same size as its neighbours in the Dock (today's is drawn too big); the animated menu bar cat stays as it is.</p>
+<p>Sources: Apple HIG App icons, brand.github.com/foundations/logo, pentagram.com/work/slack.</p></header>
+<main id="m" style="display:contents"></main>
+<script>
+let n = 0;
+const tile = (bg, body) => { const id = "c" + n++; return `<svg viewBox="0 0 100 100" aria-hidden="true"><clipPath id="${id}"><rect x="10" y="10" width="80" height="80" rx="18.5"/></clipPath><g clip-path="url(#${id})"><rect width="100" height="100" fill="${bg}"/>${body}</g></svg>`; };
+const HEAD = "M25 30.5C25 25.5 29 24.5 32 27L42 35Q50 33.2 58 35L68 27C71 24.5 75 25.5 75 30.5V54C75 68.5 64.5 76 50 76S25 68.5 25 54Z";
+const code = (bg, cat, eye) => tile(bg, `<path d="${HEAD}" fill="${cat}"/><path d="M35.5 46.5l7.5 7-7.5 7M52.5 60.5H64.5" fill="none" stroke="${eye}" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>`);
+const peek = () => tile("#17181c", `<path transform="translate(0 7)" d="M22 80V31C22 25 27 24 30 26.5L41 35.5Q50 33.5 59 35.5L70 26.5C73 24 78 25 78 31V80Z" fill="#fff"/><g fill="#17181c"><circle cx="38.5" cy="57" r="4.6"/><circle cx="61.5" cy="57" r="4.6"/><path d="M46.5 63h7L50 67z" stroke="#17181c" stroke-width="1.5" stroke-linejoin="round"/></g><rect y="73" width="100" height="20" fill="#30d158"/><g fill="#fff" stroke="#17181c" stroke-width="3"><rect x="27" y="66.5" width="16" height="13" rx="6.5"/><rect x="57" y="66.5" width="16" height="13" rx="6.5"/></g>`);
+const notch = () => tile("#30d158", `<path d="M12 10H88C80 10 77 14 77 21V46Q77 62 61 62H39Q23 62 23 46V21C23 14 20 10 12 10Z" fill="#0b0b0c"/><g fill="#fff"><circle cx="39.5" cy="41" r="9.5"/><circle cx="60.5" cy="41" r="9.5"/></g><g fill="#0b0b0c"><circle cx="41" cy="44.5" r="4.6"/><circle cx="62" cy="44.5" r="4.6"/></g>`);
+const pills = () => tile("#fff", `<g fill="none" stroke-width="12" stroke-linecap="round" style="mix-blend-mode:multiply"><path d="M29 33L47 50" stroke="#3b82f6"/></g><path d="M47 50L29 67" fill="none" stroke="#ff4d5e" stroke-width="12" stroke-linecap="round" style="mix-blend-mode:multiply"/><path d="M57 67H71" stroke="#ffb800" stroke-width="12" stroke-linecap="round"/><circle cx="71" cy="33" r="6.5" fill="#22b455"/>`);
+const now = () => `<svg viewBox="0 0 32 32"><defs><linearGradient id="g${++n}" x2="0" y2="1"><stop stop-color="#333"/><stop offset="1" stop-color="#0a0a0a"/></linearGradient></defs><rect x="1" y="1" width="30" height="30" rx="7" fill="url(#g${n})"/><path d="M8 1h16v2.5a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3z"/><circle cx="20" cy="3.2" r="1.1" fill="#30d158"/><g fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 13l5.5 5L9 23" stroke="#f5f5f7"/><path d="M17.5 23h6" stroke="#30d158"/></g></svg>`;
+const gh = () => tile("#fff", `<path transform="translate(23 23) scale(3.375)" fill="#1f2328" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/>`);
+const slack = () => tile("#fff", `<g transform="translate(20 20) scale(2.5)">${["#36c5f0", "#2eb67d", "#ecb22e", "#e01e5a"].map((c, i) => `<g fill="${c}" transform="rotate(${i * 90} 12 12)"><rect x="8.5" y="2" width="4" height="10" rx="2"/><rect x="3" y="8" width="4.6" height="4" rx="2"/></g>`).join("")}</g>`);
+const O = [
+  ["A", "Code cat", () => code("#ffc53d", "#111113", "#fff"), "The menu bar cat's head as one solid shape, winking with a ›_ prompt for eyes. Cat, terminal and the notch's black in one silhouette, on a yellow that few Dock icons use. Works in one colour too, like GitHub's mark.", 1],
+  ["B", "Peeking cat", peek, "The menu bar cat itself: up over a ledge, paws on the edge, the way the panel peeks out of the notch. Closest to what you already have, but the most detail, so the paws and nose get small in a banner."],
+  ["C", "Notch with eyes", notch, "The notch is the character: a black notch hanging from the top edge, looking down at your work. Says “notch” most directly; says nothing about development, and green is a crowded Dock colour."],
+  ["D", "Four-piece prompt", pills, "Today's ›_ rebuilt from rounded pieces in four colours, Slack's approach. Keeps the current idea, but at a glance it can be taken for a Slack or Google icon."],
+  ["Before", "The old logo", now, "For comparison: fine lines and a tiny dot on near-black, larger than its neighbours. The notch disappears on dark backgrounds."],
+];
+const ban = (ic, t, s) => `<div class="ban">${ic}<div><b>${t}</b>${s}</div></div>`;
+const scene = (f, d) => `<div class="scene ${d}">${ban(f(), "Claude tasks", "#p1iDQWjf: Claude has a question for you")}${ban(slack(), "Slack", "New message in #frontend")}<div class="dock">${gh()}${f()}${slack()}</div></div>`;
+document.getElementById("m").innerHTML = O.map(([k, name, f, why, rec]) => `<section class="opt${rec ? " rec" : ""}"><div class="big">${f()}<div class="sizes">${[64, 32, 16].map((s) => f().replace("<svg", `<svg style="width:${s}px;height:${s}px"`)).join("")}</div></div>
+<div><h2>${k} · ${name}${rec ? '<span class="tag">Recommended</span>' : ""}</h2><p class="why">${why}</p>${rec ? `<div class="pal">Other colours: ${code("#30d158", "#0b0b0c", "#fff")}${code("#17181c", "#fff", "#17181c")}${code("#fff", "#111113", "#30d158")}${code("#ff6b4a", "#111113", "#fff")}</div>` : ""}<div class="two">${scene(f, "")}${scene(f, "d")}</div></div></section>`).join("");
+</script></body></html>

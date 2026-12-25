@@ -1,0 +1,3 @@
+{"fill-specializations":[{"value":{"solid":"srgb:1.00000,0.77255,0.23922,1.00000"}},{"appearance":"dark","value":{"solid":"srgb:1.00000,0.77255,0.23922,1.00000"}}],
+"groups":[{"layers":[{"glass":false,"image-name":"cat.svg","name":"cat"}],"shadow":{"kind":"none","opacity":0},"specular":false,"translucency":{"enabled":false,"value":0.5}}],
+"supported-platforms":{"squares":["macOS"]}}

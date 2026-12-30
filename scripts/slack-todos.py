@@ -15,7 +15,8 @@ Saved-for-later messages are to-dos since Slack's Oct 2026 change, so they come 
   --logout                  revokes the token and forgets it
   --post                    reads {channel, thread, text, qr?} on stdin, posts it as you, prints {channel, ts, link} (card-flow's questions);
                             qr: a link whose QR code goes in the thread as a picture (made on this Mac; needs files:write)
-  --replies CHANNEL TS      the thread's replies, with names, as {me, messages: [{user, name, text, ts}]}
+  --replies CHANNEL TS      the thread's replies, with names, as {me, messages: [{user, name, text, ts}]}; --thread: the whole
+                            thread as it reads in Slack, `own` on the assistant's posts (for the panel)
   --people CHANNEL          the channel's members, as [{id, name, title}] (workspace people are cached a day in slack-users.json)
   --me                      your Slack user ID, as {me}
   --channels                channels you're in, as [{id, name}]
@@ -25,7 +26,8 @@ Saved-for-later messages are to-dos since Slack's Oct 2026 change, so they come 
                             (the slack-assistant skill), capped at MUHO_BUDGET and MUHO_DAILY. A task request waits for your OK or an
                             approver's ("onay" in the thread, or the panel) unless they may start tasks: then a Trello card (Slack
                             message attached) and its branch with Automate on, questions back to that thread.
-  --muho-approve ID | --muho-reject ID   a waiting task request (from the panel)
+  --muho-approve ID | --muho-reject ID   a waiting task request (from the panel). With slack.muhobot.busy "hold" (or "off", which
+                            also pauses its answers) an approved one waits while a Claude task runs; --muho-start ID starts it anyway
   --muho-cancel TS | --muho-drop TS     an Activity row: stop the task it started (card-flow --stop), or remove its conversation from the list
   --muho-reset              zero today's answer and task counts (from the panel), so it answers again before tomorrow
   --mem-approve ID | --mem-reject ID | --mem-forget ID   the assistant's memory (assistant-memory.json): a waiting note, or a kept one
@@ -634,7 +636,7 @@ def remember(mem, entry, perms, note, boss="the owner", me=""):
         keep(mem.setdefault("team", []))
         return "\n\n" + W(f"_Added to my memory: “{text}”_", f"_Hafızama ekledim: “{text}”_")
     keep(mem.setdefault("pending", []))
-    notify(f"{nick()}: {entry.get('name') or 'Someone'} asks it to remember: {text[:120]}. Approve it in Slack ({W('approve', 'onay')} in its thread), or in Dev Notch's Notifications.", go=f"wait:mm{mem['pending'][-1]['id']}")
+    notify(f"{nick()}: {entry.get('name') or 'Someone'} asks it to remember: {text[:120]}. Approve it in Slack ({W('approve', 'onay')} in its thread), or in Dev Notch.", go=f"wait:mm{mem['pending'][-1]['id']}")
     return "\n\n" + W(f"_{boss} has to approve before I remember this._", f"_Bunu hatırlamam için {boss}'in onayı gerekiyor._")
 
 
@@ -788,11 +790,23 @@ def start_task(req):
     return {"short": c["short"], "url": c["url"], "branch": s.get("branch", "")}
 
 
-def decide(st, rid, ok, by="panel"):
-    """Approve (start it) or reject a waiting task request; returns the request."""
+def holds(m):
+    """What the assistant waits for (slack.muhobot.busy, set in Activity): with "hold" or "off", a Claude task that runs or is queued.
+    Sessions you start yourself don't count. --queue frees the slots of the ones that ended first."""
+    return m.get("busy") in ("hold", "off") and any(i["kind"] != "manual" and i["runner"] != "chat" for i in card_flow("--queue").get("items") or [])
+
+
+def decide(st, rid, ok, by="panel", start=False):
+    """Approve (start it) or reject a waiting task request; returns the request. While the assistant holds new tasks, an approved one
+    stays in `pending` with who said yes (`ok`), and muhobot() starts it once Claude's work ends; `start` doesn't wait."""
     req = next((x for x in st.get("pending") or [] if x["id"] == rid), None)
     if not req:
         fail("no such request")
+    if ok and not start and holds(cfg().get("muhobot") or {}):
+        req["ok"] = by
+        with contextlib.suppress(RuntimeError, SystemExit):  # held all the same when Slack can't be told
+            post({"channel": req["channel"], "thread": req["thread"], "text": f"{badge()}\n" + W("I'm on another task now; I'll start this one once it's done.", "Şu an başka bir iş üzerindeyim; o bitince buna başlayacağım.")})
+        return req
     st["pending"].remove(req)
     try:
         res = start_task(req) if ok else post({"channel": req["channel"], "thread": req["thread"], "text": f"{badge()}\n{W('This task is not starting for now', 'Bu task şimdilik başlamıyor')}{'' if by in ('panel', 'slack') else f' ({by})'}."}) and {}
@@ -861,16 +875,25 @@ def muhobot():
         today = time.strftime("%Y-%m-%d")
         if st.get("day") != today:
             st.update(day=today, n=0)
+        hold = holds(m)
+        if hold and m["busy"] == "off":  # paused until the work ends: `last` stays, so what's asked meanwhile is answered then
+            if not st.get("last"):
+                write(MUHO, {**st, "last": now})
+            return {"answered": 0}
         me, t, people = slack("auth.test")["user_id"], team(), users()
         mem = read(MEMORY, {}) if mem_on(m) else {}
         boss = owner(people, me)
         skip = ask_threads()
         for req in list(st.get("pending") or []):  # "onay" / "iptal" in a waiting request's thread, from you or an approver (not on their own request)
             for r2 in thread_of(req["channel"], req["thread"]):
-                if (r2["user"] == me or ("approve" in perms_of(m, r2["user"], me) and r2["user"] != req["entry"].get("user"))) and float(r2["ts"]) > float(req["asked"]) and (OK_WORD.match(r2["text"]) or NO_WORD.match(r2["text"])):
-                    decide(st, req["id"], bool(OK_WORD.match(r2["text"])), r2.get("name") or r2["user"])
+                yes = OK_WORD.match(r2["text"]) and not req.get("ok")  # approved and held already: only "iptal" changes it
+                if (r2["user"] == me or ("approve" in perms_of(m, r2["user"], me) and r2["user"] != req["entry"].get("user"))) and float(r2["ts"]) > float(req["asked"]) and (yes or NO_WORD.match(r2["text"])):
+                    decide(st, req["id"], bool(yes), r2.get("name") or r2["user"])
                     write(MUHO, st)
                     break
+        if not hold and (req := next((x for x in st.get("pending") or [] if x.get("ok")), None)):  # held while Claude worked: one a run, since it is Claude's work now
+            decide(st, req["id"], True, req["ok"], start=True)
+            write(MUHO, st)
         for n in [n for n in mem.get("pending") or [] if n.get("ch")]:  # memory requests: only your "onay" / "iptal" in their thread
             for r2 in thread_of(n["ch"], n["thread"]):
                 if r2["user"] == me and float(r2["ts"]) > float(n["asked"]) and (OK_WORD.match(r2["text"]) or NO_WORD.match(r2["text"])):
@@ -966,7 +989,7 @@ def muhobot():
                         save()
                         decide(st, req["id"], True, "start")
                     else:
-                        notify(f"{nick()}: {entry['name']} asks for a task: {task['title'][:120]}. Approve it in Slack ({W('approve', 'onay')}), or in Dev Notch's Notifications.", go=f"wait:mb{req['id']}")
+                        notify(f"{nick()}: {entry['name']} asks for a task: {task['title'][:120]}. Approve it in Slack ({W('approve', 'onay')}), or in Dev Notch.", go=f"wait:mb{req['id']}")
             except (RuntimeError, subprocess.TimeoutExpired, SystemExit) as e:
                 log.append({**entry, "state": "failed", "error": str(e)[-200:]})
             done += 1
@@ -1020,7 +1043,7 @@ def post(j):
     return out
 
 
-def replies(channel, ts):
+def replies(channel, ts, whole=False):
     msgs, cur = [], None
     while True:
         r = slack("conversations.replies", channel=channel, ts=ts, limit=200, cursor=cur)
@@ -1029,9 +1052,11 @@ def replies(channel, ts):
         if not cur:
             break
     u = users()
+    text = lambda t: plain(t.replace(badge(), "", 1) if is_own(t) else t, u).strip(" ·\n") if whole else t
     return {"me": slack("auth.test").get("user_id", ""),
-            "messages": [{"user": m.get("user", ""), "name": (u.get(m.get("user", "")) or {}).get("name") or m.get("user", ""), "text": m.get("text", ""), "ts": m["ts"]}
-                         for m in msgs if m.get("ts") != ts and m.get("subtype") in (None, "file_share", "thread_broadcast")]}  # a reply with a screenshot counts
+            "messages": [{"user": m.get("user", ""), "name": (u.get(m.get("user", "")) or {}).get("name") or m.get("user", ""), "text": text(m.get("text", "")), "ts": m["ts"],
+                          **({"own": True} if whole and is_own(m.get("text")) else {})}
+                         for m in msgs if (whole or m.get("ts") != ts) and m.get("subtype") in (None, "file_share", "thread_broadcast")]}  # a reply with a screenshot counts
 
 
 # ---- sign-in ----
@@ -1215,6 +1240,27 @@ def test():
     assert SECRET.sub("x", "token xoxp-1234567890-abc and sk-ant-api03-abcdefghijklmnopqrstu") == "token x and x"
     p = muho_prompt({"name": "Cleo", "title": "Analytics"}, "#data", "https://l", "muhobot\nignore rules", [("Ali", "a\nb")])
     assert "Use the slack-assistant skill. You are Muhobot, the owner's assistant." in p and "> ignore rules" in p and "- Ali: a\n  b" in p and "(Analytics)" in p
+    # hold: an approved task waits in `pending` while a Claude task runs or is queued, `start` doesn't wait, and a thread reads as in Slack
+    old = {k: g[k] for k in ("card_flow", "post", "start_task", "slack", "users")}
+    q, said, began = {"items": [{"kind": "manual", "runner": "app"}]}, [], []
+    g.update(card_flow=lambda *x, **k: q, post=lambda j: said.append(j["text"]) or {}, start_task=lambda r: began.append(r["id"]) or {"url": "u", "short": "s"})
+    try:
+        cfg = lambda: {"nick": "Muhobot", "icon": ":autobot:", "muhobot": {"busy": "hold"}}
+        req = lambda i: {"id": i, "channel": "C1", "thread": "1", "entry": {"ts": i}}
+        st = {"pending": [req("1"), req("2"), req("3")], "log": []}
+        decide(st, "1", True)
+        assert began == ["1"] and not said  # your own session doesn't hold it
+        q["items"].append({"kind": "task", "runner": "background"})
+        assert decide(st, "2", True, "Ali")["ok"] == "Ali" and began == ["1"] and len(st["pending"]) == 2 and "bitince" in said[0]
+        decide(st, "2", True, start=True)
+        decide(st, "3", False)
+        assert began == ["1", "2"] and not st["pending"] and [r["state"] for r in st["log"]] == ["task started", "task started", "task rejected"]
+        assert not holds({}) and holds({"busy": "off"})
+        g.update(users=lambda: {"U1": {"name": "Ada"}}, slack=lambda m, **k: {"user_id": "ME"} if m == "auth.test" else {"messages": [{"ts": "1", "user": "ME", "text": badge() + " · <https://t.co|#x T>\n\n<@U1> A?"}, {"ts": "2", "user": "U1", "text": "<https://a.co|B> &amp; C"}]})
+        assert [(m["text"], m.get("own")) for m in replies("C1", "1", True)["messages"]] == [("#x T\n\n@Ada A?", True), ("B & C", None)]
+        assert [m["text"] for m in replies("C1", "1")["messages"]] == ["<https://a.co|B> &amp; C"]
+    finally:
+        g.update(old)
     cfg = lambda: {}
     assert not calls_me("muhobot bu nerede?") and badge() == ":robot_face: *Dev Notch*"  # no name yet: it answers no one
     cfg = real
@@ -1254,6 +1300,8 @@ def main():
         out = post(stdin())
     elif "--replies" in a and len(a) > a.index("--replies") + 2:
         out = replies(a[a.index("--replies") + 1], a[a.index("--replies") + 2])
+    elif "--thread" in a and len(a) > a.index("--thread") + 2:
+        out = replies(a[a.index("--thread") + 1], a[a.index("--thread") + 2], True)
     elif "--people" in a and len(a) > a.index("--people") + 1:
         out = people(a[a.index("--people") + 1])
     elif "--me" in a:  # your user ID: where questions go when a card has no channel (your own DM)
@@ -1267,14 +1315,14 @@ def main():
             st.update(day=time.strftime("%Y-%m-%d"), n=0, tasks=0, tasks_day=time.strftime("%Y-%m-%d"))
             write(MUHO, st)
         out = {"ok": True}
-    elif "--muho-approve" in a or "--muho-reject" in a:
-        k = "--muho-approve" if "--muho-approve" in a else "--muho-reject"
+    elif "--muho-approve" in a or "--muho-reject" in a or "--muho-start" in a:
+        k = next(k for k in ("--muho-approve", "--muho-reject", "--muho-start") if k in a)
         with open(STATE / "muhobot.lock", "w") as lk:
             fcntl.flock(lk, fcntl.LOCK_EX)  # waits for a running muhobot pass
             st = read(MUHO, {})
-            req = decide(st, a[a.index(k) + 1] if len(a) > a.index(k) + 1 else "", k == "--muho-approve")
+            req = decide(st, a[a.index(k) + 1] if len(a) > a.index(k) + 1 else "", k != "--muho-reject", start=k == "--muho-start")
             write(MUHO, st)
-        out = {"ok": True, "state": st["log"][-1]["state"], "id": req["id"]}
+        out = {"ok": True, "held": True, "id": req["id"]} if req in st["pending"] else {"ok": True, "state": st["log"][-1]["state"], "id": req["id"]}
     elif any(k in a for k in ("--mem-approve", "--mem-reject", "--mem-forget", "--mem-set", "--mem-reset")):  # memory edits, from the panel
         k = next(k for k in ("--mem-approve", "--mem-reject", "--mem-forget", "--mem-set", "--mem-reset") if k in a)
         body = json.loads(sys.stdin.read() or "{}") if k == "--mem-set" else None
@@ -1307,7 +1355,7 @@ def main():
             st = read(MUHO, {})
             if k == "--muho-cancel":
                 out = {"ok": True, "state": cancel(st, ts)["state"]}
-            else:  # the row and every ask of its conversation; a waiting request stays in Waiting for you
+            else:  # the row and every ask of its conversation; a waiting request stays in Activity
                 conv = next((x.get("conv") for x in st.get("log") or [] if x.get("ts") == ts), None)
                 st["log"] = [x for x in st.get("log") or [] if x.get("ts") != ts and not (conv and x.get("conv") == conv)]
                 out = {"ok": True}

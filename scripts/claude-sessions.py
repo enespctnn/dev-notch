@@ -197,13 +197,11 @@ def text_of(c):
     return c if isinstance(c, str) else "\n".join(b.get("text", "") for b in c or [] if isinstance(b, dict) and b.get("type") == "text")
 
 
-def follow(root, sid, n=200):
-    """The newest n lines of a session's conversation for the Terminal tab: [[kind, text]], kind you, say, tool, out or bad. Free, read-only."""
-    if not re.fullmatch(r"[0-9a-f-]{36}", sid):
-        return {"error": "bad session id"}
+def talk(root, sid):
+    """The newest part of a session's conversation, as [(user or assistant, content block)], with the file's size; None without a file."""
     f = next((root / "projects").glob(f"*/{sid}.jsonl"), None)
     if not f:
-        return {"lines": []}
+        return None, 0
     out, size = [], f.stat().st_size
     with open(f, "rb") as fh:
         fh.seek(max(0, size - TAIL))
@@ -216,17 +214,55 @@ def follow(root, sid, n=200):
         if d.get("type") not in ("user", "assistant") or d.get("isMeta") or d.get("isSidechain"):
             continue
         c = (d.get("message") or {}).get("content")
-        for b in [{"type": "text", "text": c}] if isinstance(c, str) else c or []:
-            k = b.get("type")
-            if k == "text" and b["text"].strip():
-                out.append(["say" if d["type"] == "assistant" else "you", b["text"].strip()[:4000]])
-            elif k == "tool_use":
-                out.append(["tool", tool_line(b)])
-            elif k == "tool_result":
-                ls = [x for x in text_of(b.get("content")).split("\n") if x.strip()]
-                if ls:
-                    out.append(["bad" if b.get("is_error") else "out", "\n".join(x[:200] for x in ls[:3]) + (f"\n… {len(ls) - 3} more lines" if len(ls) > 3 else "")])
+        out += [(d["type"], b) for b in ([{"type": "text", "text": c}] if isinstance(c, str) else c or [])]
+    return out, size
+
+
+def follow(root, sid, n=200):
+    """The newest n lines of a session's conversation for the Terminal tab: [[kind, text]], kind you, say, tool, out or bad. Free, read-only."""
+    if not re.fullmatch(r"[0-9a-f-]{36}", sid):
+        return {"error": "bad session id"}
+    blocks, size = talk(root, sid)
+    if blocks is None:
+        return {"lines": []}
+    out = []
+    for who, b in blocks:
+        k = b.get("type")
+        if k == "text" and b["text"].strip():
+            out.append(["say" if who == "assistant" else "you", b["text"].strip()[:4000]])
+        elif k == "tool_use":
+            out.append(["tool", tool_line(b)])
+        elif k == "tool_result":
+            ls = [x for x in text_of(b.get("content")).split("\n") if x.strip()]
+            if ls:
+                out.append(["bad" if b.get("is_error") else "out", "\n".join(x[:200] for x in ls[:3]) + (f"\n… {len(ls) - 3} more lines" if len(ls) > 3 else "")])
     return {"lines": [[k, notchdb.term_scrub(t)] for k, t in out[-n:]], "size": size}
+
+
+def doing(root, sid):
+    """What a session does now, in a few words: its newest tool call or message ("" before the first)."""
+    for who, b in reversed(talk(root, sid)[0] or []):
+        if who == "assistant" and b.get("type") == "tool_use":
+            i = b.get("input") if isinstance(b.get("input"), dict) else {}
+            t = (f"{'Reading' if b.get('name') == 'Read' else 'Editing'} {Path(i['file_path']).name}" if i.get("file_path") else i.get("description")
+                 or (f"Using the {i['skill']} skill" if i.get("skill") else "Searching the code" if b.get("name") in ("Grep", "Glob") else tool_line(b)))
+        elif who == "assistant" and b.get("type") == "text" and b["text"].strip():
+            t = b["text"].strip().split("\n")[0]
+        else:
+            continue
+        return notchdb.term_scrub(str(t))[:120]
+    return ""
+
+
+def running(root, q):
+    """For Slack > Activity, every few seconds: each running job of the launch queue with what it does, whether it works, is idle or waits for
+    you, its CPU and memory, and the jobs you took over whose session is still open."""
+    ps, live, jobs = notchdb.procs(), live_sessions(root), {}
+    for i in q["items"]:
+        if i.get("started") and i.get("sid"):
+            lv, t = live.get(i["sid"]), [ps[p] for p in notchdb.tree(i["pid"], ps)] if i.get("pid") else []
+            jobs[i["id"]] = {"do": doing(root, i["sid"]), "st": "working" if i.get("pid") or (lv or {}).get("status") == "busy" else live_status(lv) if lv else "", "cpu": round(sum(x[1] for x in t)), "mem": sum(x[2] for x in t)}
+    return {"jobs": jobs, "mine": [i["id"] for i in q["done"] if i.get("taken") and i.get("sid") in live]}
 
 
 def test():
@@ -268,12 +304,20 @@ def test():
             {"type": "tool_use", "name": "Bash", "input": {"command": "yarn\n test"}}]), msg("user", [{"type": "tool_result", "content": [{"type": "text", "text": "a\nb\n\nc\nd"}]}]),
             msg("user", [{"type": "tool_result", "content": "token=abc", "is_error": True}]), '{"half']))
         assert follow(root, sid)["lines"] == [["you", "do it"], ["say", "On it"], ["tool", "Bash(yarn test)"], ["out", "a\nb\nc\n… 1 more lines"], ["bad", "token=[hidden]"]], follow(root, sid)
-        assert follow(root, sid, 1)["lines"][0][0] == "bad" and "error" in follow(root, "../x") and follow(root, sid[:-1] + "c") == {"lines": []}
+        assert doing(root, sid) == "Bash(yarn test)" and doing(root, sid[:-1] + "c") == ""
+        with open(proj / f"{sid}.jsonl", "a") as fh:
+            fh.write("\n" + msg("assistant", [{"type": "tool_use", "name": "Bash", "input": {"command": "yarn test", "description": "Run the tests"}}]))
+        n = running(root, {"items": [{"id": "a", "sid": sid, "started": 1, "pid": os.getpid()}, {"id": "b"}, {"id": "e", "sid": "gone", "started": 1}], "done": [{"id": "c", "sid": "s2", "taken": True}, {"id": "d", "sid": "gone", "taken": True}]})
+        assert n["jobs"]["a"]["do"] == "Run the tests" and n["jobs"]["a"]["mem"] > 0 and n["jobs"]["a"]["st"] == "working" and n["jobs"]["e"]["st"] == "" and "b" not in n["jobs"] and n["mine"] == ["c"], n
+        assert follow(root, sid, 1)["lines"][0][0] == "tool" and "error" in follow(root, "../x") and follow(root, sid[:-1] + "c") == {"lines": []}
     print("ok")
 
 
 if __name__ == "__main__":
     if "--follow" in sys.argv:  # --follow SID: one session's conversation, for the Terminal tab
         print(json.dumps(follow(ROOT, sys.argv[sys.argv.index("--follow") + 1])))
+        sys.exit()
+    if "--now" in sys.argv:  # what each running job does, for Slack > Activity
+        print(json.dumps(running(ROOT, notchdb.queue_load())))
         sys.exit()
     test() if "--test" in sys.argv else print(json.dumps(collect(ROOT, time.time())))

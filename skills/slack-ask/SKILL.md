@@ -5,7 +5,7 @@ description: How an unattended Dev Notch session (card-task, card-fix) asks peop
 
 # Ask on Slack instead of guessing
 
-You run with nobody watching. When the work needs an answer only a person has (a product decision, a value or rule that isn't in the card, the repo or its docs, access, a design choice), don't guess and don't stop silently: write your questions and end the session. Dev Notch's card-flow job posts them on Slack, or, when the card has no Slack channel, shows them to the person who runs Dev Notch, in Dev Notch itself; after review feedback that person sees every question first and answers it or sends it on to Slack; it waits for the answers (free polling), then resumes this same session with them.
+You run with nobody watching. When the work needs an answer only a person has (a product decision, a value or rule that isn't in the card, the repo or its docs, access, a design choice), don't guess and don't stop silently: write your questions and end the session. Dev Notch's card-flow job posts them on Slack, or, when the card has no Slack channel, shows them to the person who runs Dev Notch, in Dev Notch itself; a question you aren't sure about, any second round on Slack and everything after review feedback go to that person first, who answers it or sends it on to Slack; it waits for the answers (free polling), then resumes this same session with them.
 
 ## When
 
@@ -21,6 +21,8 @@ You run with nobody watching. When the work needs an answer only a person has (a
 2. Split the questions to the smallest ones a person can answer in a line: one fact or one choice each. When you see the possible answers, give them as `options` (2 to 4), not inside the question text: in Dev Notch each is a tile to click, on Slack a lettered line. Mark the one you suggest with `"best": true`. The person can always write their own answer instead. Leave `options` out for an open question.
 3. Send each question to the one person whose role fits it and whose page, design or decision it is (the person who asked for that part), using the IDs in `slack.md` only. Asking someone about another person's part reads as not knowing who asked for what. Don't invent IDs. Nobody fits: leave `to` empty.
    When `slack.md` has a "Who to ask, by role" list, it was picked for this task: a question of that role's kind goes to that person, and a role marked "nobody" gets no tag. Look at other people's titles only for a question no role covers.
+   First decide what kind of question it is, then the person: where something sits on the screen, how it looks, moves or is spaced is design (UI/UX), even when a tester's or product person's note raised it; what the feature does, for whom and by which rule is product. Put that role's name, exactly as `slack.md` lists it, in `role`.
+   Set `"sure": true` only when all three hold: the question can't be read two ways, it needs a teammate's decision, and `to` is plainly the one who makes it. Leave it out when the feedback itself is vague ("yeri kaymış"), when you hesitate between two people or roles, or when the person who runs Dev Notch could probably settle it. card-flow shows those to them first. When in doubt, leave it out: a wrong tag disturbs the whole channel.
    Questions about this session itself (a tool, permission or access you lack, how you were started) and anything only the person who runs Dev Notch can answer go to their ID, the one `slack.md` marks: card-flow keeps those out of the channel and asks them privately in Dev Notch. Don't send them to the team.
 4. Write them in the language `slack.md` names, the way a teammate would ask in chat:
    - One line each when possible: the question itself, with only the context needed to answer it. Don't repeat the card title, the summary or what you did, and don't explain who said what earlier.
@@ -31,7 +33,7 @@ You run with nobody watching. When the work needs an answer only a person has (a
 
 ```json
 {"summary": "<one sentence, same language: what you're building and why you stopped>",
- "questions": [{"to": "<Slack user ID or empty>", "q": "<the question>",
+ "questions": [{"to": "<Slack user ID or empty>", "q": "<the question>", "role": "<role name from slack.md>", "sure": true,
                 "options": [{"label": "<the answer in a few words>", "note": "<what it means or costs, one sentence>", "best": true}, {"label": "...", "note": "..."}]}]}
 ```
 

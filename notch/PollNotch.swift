@@ -257,6 +257,25 @@ func ptyWatch() {
     ptyRequests()
 }
 
+// one above the menu bar macOS draws over a full screen app: at the same level it covered the bar on the MacBook (Dec 28, 2026)
+let BAR_LEVEL = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 1)
+
+// A desktop switch slides every ordinary window along, also one that joins all desktops, so on the MacBook the bar left the screen
+// and jumped back (Enes's report, Dec 28, 2026). Windows in a space of our own stay put. Level 0 is the desktops' own, so menus
+// still open above the bar. The calls are private: without them the bar slides again and nothing else changes.
+let holdStill: ((NSWindow) -> Void)? = {
+    func fn<T>(_ name: String, _ type: T.Type) -> T? { dlsym(UnsafeMutableRawPointer(bitPattern: -2), name).map { unsafeBitCast($0, to: type) } } // -2: RTLD_DEFAULT
+    guard let conn = fn("_CGSDefaultConnection", (@convention(c) () -> Int32).self),
+          let create = fn("CGSSpaceCreate", (@convention(c) (Int32, Int, CFDictionary?) -> UInt64).self),
+          let level = fn("CGSSpaceSetAbsoluteLevel", (@convention(c) (Int32, UInt64, Int32) -> Void).self),
+          let show = fn("CGSShowSpaces", (@convention(c) (Int32, CFArray) -> Void).self),
+          let add = fn("CGSAddWindowsToSpaces", (@convention(c) (Int32, CFArray, CFArray) -> Void).self) else { return nil }
+    let c = conn(), id = create(c, 1, nil)
+    guard id != 0 else { return nil }
+    level(c, id, 0); show(c, [id] as CFArray)
+    return { add(c, [$0.windowNumber] as CFArray, [id] as CFArray) }
+}()
+
 final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMessageHandlerWithReply, WKNavigationDelegate, UNUserNotificationCenterDelegate {
     var win: NSWindow!
     var web: Web!
@@ -399,8 +418,24 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
             return b["X"] == f["x"] && b["Y"] == f["y"] && b["Width"] == f["width"] && b["Height"] == f["height"]
         }
     }
+    // Mission Control hides transient windows but not those in a space of our own, so this unseen one tells when it's open
+    lazy var marker: NSPanel = {
+        let p = NSPanel(contentRect: NSRect(origin: notchScreen().frame.origin, size: NSSize(width: 2, height: 2)), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        p.level = .statusBar
+        p.collectionBehavior = [.canJoinAllSpaces, .transient, .fullScreenAuxiliary, .ignoresCycle]
+        p.isOpaque = false; p.backgroundColor = .clear; p.hasShadow = false
+        p.hidesOnDeactivate = false; p.ignoresMouseEvents = true; p.isReleasedWhenClosed = false
+        NotificationCenter.default.addObserver(forName: NSWindow.didChangeOcclusionStateNotification, object: p, queue: .main) { [weak self] _ in self?.showBars() }
+        p.orderFrontRegardless()
+        return p
+    }()
+    func missionControl() -> Bool {
+        let w = CGWindowListCopyWindowInfo([.optionIncludingWindow], CGWindowID(marker.windowNumber)) as? [[String: Any]]
+        return w?.first.map { $0[kCGWindowIsOnscreen as String] as? Bool != true } ?? false
+    }
     func showBars() {
         guard mode == "notch", win != nil else { return }
+        if missionControl() { win.alphaValue = 0; copies.values.forEach { $0.alphaValue = 0 }; return }
         let at = screenID(liveScreen())
         for s in NSScreen.screens { if let c = copies[screenID(s)] { c.alphaValue = screenID(s) == at && !moving || fullScreen(s) ? 0 : 1 } }
         // an open panel always shows: a notification's click may open it over a full screen app
@@ -412,15 +447,15 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
         for (id, c) in copies where !want.contains(where: { screenID($0) == id }) { c.orderOut(nil); copies[id] = nil }
         for s in want where copies[screenID(s)] == nil {
             let p = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-            p.level = .statusBar
-            p.collectionBehavior = [.canJoinAllSpaces, .transient, .fullScreenAuxiliary, .ignoresCycle] // transient: macOS hides it in Mission Control, where it covered the desktops
+            p.level = BAR_LEVEL
+            p.collectionBehavior = [.canJoinAllSpaces, .transient, .fullScreenAuxiliary, .ignoresCycle] // transient: hidden in Mission Control when holdStill is missing (else showBars does it)
             p.isOpaque = false; p.backgroundColor = .clear; p.hasShadow = false
             p.hidesOnDeactivate = false; p.ignoresMouseEvents = true; p.isReleasedWhenClosed = false
             p.contentView = NSImageView()
             copies[screenID(s)] = p
         }
         drawCopies()
-        for c in copies.values { c.order(.below, relativeTo: win.windowNumber) }
+        for c in copies.values { c.order(.below, relativeTo: win.windowNumber); holdStill?(c) }
         showBars()
     }
     // the bar's two halves as pictures, at twice the size so they stay sharp on a Retina screen when taken on an ordinary one.
@@ -468,7 +503,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
             }
         }
     }
-    // Notch: a borderless panel at status-bar level (above the menu bar). Window: an ordinary titled window.
+    // Notch: a borderless panel at BAR_LEVEL (above the menu bar). Window: an ordinary titled window.
     func makeWindow() {
         let old = win
         if mode == "notch" {
@@ -478,8 +513,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
             hit = NSSize(width: 380, height: max(34, s.safeAreaInsets.top))
             let p = Panel(contentRect: notchFrame(),
                           styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-            p.level = .statusBar
-            p.collectionBehavior = [.canJoinAllSpaces, .transient, .fullScreenAuxiliary, .ignoresCycle] // transient: macOS hides it in Mission Control, where it covered the desktops
+            p.level = BAR_LEVEL
+            p.collectionBehavior = [.canJoinAllSpaces, .transient, .fullScreenAuxiliary, .ignoresCycle] // transient: hidden in Mission Control when holdStill is missing (else showBars does it)
             p.isOpaque = false
             p.backgroundColor = .clear
             p.hasShadow = false
@@ -570,7 +605,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
     }
     func picture(_ img: NSImage, _ at: NSRect) -> NSPanel {
         let p = NSPanel(contentRect: at, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        p.level = .statusBar
+        p.level = BAR_LEVEL
         p.collectionBehavior = [.canJoinAllSpaces, .transient, .fullScreenAuxiliary, .ignoresCycle]
         p.isOpaque = false; p.backgroundColor = .clear; p.hasShadow = false
         p.hidesOnDeactivate = false; p.ignoresMouseEvents = true; p.isReleasedWhenClosed = false
@@ -582,7 +617,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
         return p
     }
     func show() {
-        if mode == "notch" { win.orderFrontRegardless() }
+        if mode == "notch" { win.orderFrontRegardless(); holdStill?(win) }
         else { NSApp.activate(ignoringOtherApps: true); win.makeKeyAndOrderFront(nil) }
     }
     // Cleanup gets its own ordinary window, the same page with #cleanup, so a review isn't cut short when the notch folds.

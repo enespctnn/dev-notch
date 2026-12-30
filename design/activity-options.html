@@ -1,0 +1,183 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Slack tab: Activity, options</title><style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:#1a1a1a;color:#f5f5f7;font:13px/1.45 -apple-system,"SF Pro Text",sans-serif;padding:28px;display:flex;flex-direction:column;align-items:center;gap:44px}
+header.top,section.opt,.end{width:1040px}header.top h1{font-size:20px;margin:0 0 6px}header.top p,.end{color:#aaa;margin:6px 0;line-height:1.55}header.top b,.note b,.end b{color:#fff}a{color:#ecb22e}code{font:11.5px ui-monospace,Menlo,monospace;color:#ddd}
+.rules{border-collapse:collapse;width:100%;margin:10px 0 4px;font-size:12.5px;color:#aaa}.rules th{text-align:left;color:#fff;font-weight:600;padding:6px 14px 6px 0;border-bottom:1px solid #3a3a3a}.rules td{padding:6px 14px 6px 0;border-bottom:1px solid #2a2a2a;vertical-align:top}.rules td:first-child{color:#fff;white-space:nowrap}
+section.opt{display:grid;grid-template-columns:680px 1fr;gap:12px 24px;align-items:start}h2{grid-column:1/-1;margin:0;font-size:16px}h2 small{color:#aaa;font-weight:400;margin-left:8px}.rec{border:1px solid #2bac76;color:#2bac76;border-radius:4px;padding:1px 6px;font-size:11px;margin-left:8px}
+.note{color:#aaa;line-height:1.55;font-size:12.5px}.note ul{padding-left:18px;margin:6px 0}.note li{margin:4px 0}.stack{display:flex;flex-direction:column;gap:10px}.cap{color:#aaa;font-size:11.5px;margin:6px 0 -4px}
+button{font:inherit;color:inherit;cursor:pointer;border:0}:focus-visible{outline:2px solid #ecb22e;outline-offset:1px}
+/* the Slack tab's own theme */
+.frame{--bg:#3f0e40;--ink:#fff;--mute:#cfc3cf;--dim:#9a7f9b;--line:#522653;--card:#350d36;--card2:#4a1b4b;--acc:#1164a3;--on:#2bac76;--bad:#ff5c8a;--warn:#ecb22e;position:relative;width:680px;height:720px;background:var(--bg);color:var(--ink);border-radius:0 0 26px 26px;overflow:hidden;font:13px/1.4 Lato,-apple-system,"SF Pro Text",sans-serif;display:grid;grid-template:34px 1fr/52px 1fr;box-shadow:0 0 0 1px #0006}
+.frame.crop{height:auto;grid-template:auto/1fr;border-radius:12px}.frame.crop>main{padding:12px 16px 16px 16px}
+.ears{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:0 16px 0 84px;font-weight:500;color:var(--mute)}.ears span{display:flex;align-items:center;gap:8px}.ears svg{width:15px;height:15px}
+.rail{background:#2c0a2d;padding:4px 8px;display:flex;flex-direction:column;gap:4px;border-radius:0}.rail i{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;color:var(--mute);position:relative}.rail svg{width:19px;height:19px}.rail i.on{background:var(--acc);color:#fff}.rail em{position:absolute;right:-3px;top:-2px;background:#3a3a3c;color:#fff;font:600 9.5px/15px -apple-system,sans-serif;border-radius:9px;padding:0 5px}
+main{padding:6px 16px 0;display:flex;flex-direction:column;overflow:hidden}
+h3{display:flex;align-items:center;gap:8px;margin:0 0 9px;font-size:15px;font-weight:900}h3 svg{width:17px;height:17px}
+.tabs{align-self:flex-start;display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:2px;margin-bottom:11px}.tabs span{padding:0 10px;min-height:24px;display:flex;align-items:center;border-radius:4px;font-size:12px}.tabs span.on{background:var(--acc)}.tabs b{margin-left:6px;color:var(--warn);font-weight:400}.tabs .on b{color:#fff}
+.sm{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:24px;padding:0 9px;border-radius:7px;background:var(--card2);font-size:12px;font-weight:500;white-space:nowrap;transition:background-color .18s}.sm:hover{background:#5b2a5c}.sm.go{background:#ecb22e;color:#3f0e40}.sm.go:hover{background:#f5c451}.sm.rm{background:none;color:var(--bad)}.sm:disabled{opacity:.45;cursor:default}.sm svg{width:11px;height:11px}.ib{width:24px;height:24px;border-radius:7px;background:none;color:var(--mute)}.ib:hover,.ib.on{background:var(--card2);color:#fff}
+.strip{display:flex;align-items:center;gap:8px;min-height:26px;margin-bottom:9px;color:var(--mute);font-size:12px;white-space:nowrap}.strip b{color:#fff}.sp{flex:1}
+.bot{display:inline-flex;align-items:center;gap:6px;min-height:26px;padding:0 9px 0 7px;border-radius:7px;border:1px solid var(--line);background:var(--card);color:var(--mute);font-size:12px}.bot:hover{background:var(--card2)}.bot b{color:#fff}.bot:after{content:"▾";font-size:9px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--on);flex:none}.dot.w{background:var(--warn)}.dot.o{background:none;box-shadow:inset 0 0 0 1.5px var(--mute)}.dot.p{animation:pl 1.6s infinite}@keyframes pl{50%{opacity:.35}}@media (prefers-reduced-motion:reduce){.dot.p{animation:none}}
+.segc{display:inline-flex;gap:2px;padding:2px;border-radius:8px;background:var(--card2)}.segc button{background:none;min-height:22px;padding:0 9px;border-radius:6px;color:var(--mute);font-size:12px}.segc button.on{background:var(--bg);color:#fff;box-shadow:0 0 0 1px var(--line)}.segc em{font-style:normal;opacity:.75;margin-left:3px}
+.sin{background:var(--card);border:1px solid var(--line);border-radius:7px;color:#fff;font:inherit;font-size:12px;min-height:26px;padding:0 9px}.sin::placeholder{color:var(--dim)}
+.box{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.t{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px;background:var(--card)}.t th{text-align:left;font-weight:500;color:var(--mute);font-size:11.5px;padding:7px 8px 5px;white-space:nowrap}.t td{padding:6px 8px;border-top:1px solid var(--line);white-space:nowrap;vertical-align:middle}.t :is(th,td):first-child{padding-left:12px}.t :is(th,td):last-child{padding-right:10px}
+.t .gh th{background:#2c0a2d;color:#fff;font-size:12px;font-weight:600;padding:7px 12px 5px;border-top:1px solid var(--line)}.t .gh span{color:var(--mute);font-weight:400;margin-left:7px}.t .gh+tr td{border-top:0}
+.x{width:100%;max-width:0;overflow:hidden;text-overflow:ellipsis}.x small{display:block;color:var(--mute);font-size:11.5px;overflow:hidden;text-overflow:ellipsis}.x svg{width:14px;height:14px;vertical-align:-2px;margin-right:6px;color:var(--mute)}.tm{text-align:right!important;color:var(--mute);font-size:12px;font-variant-numeric:tabular-nums}.tr.r:hover td{background:#ffffff06}
+.wf{display:flex;align-items:center;gap:8px;width:148px}.wf div{overflow:hidden;text-overflow:ellipsis;line-height:1.3}.wf small{display:block;color:var(--mute);font-size:11px;overflow:hidden;text-overflow:ellipsis}
+.av{flex:none;width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;font:700 9.5px -apple-system,sans-serif;color:#24102599;background:linear-gradient(135deg,var(--a),var(--b));color:#1d1020}.av.l{width:32px;height:32px;font-size:11px}.av.s{width:20px;height:20px;font-size:8.5px}.a1{--a:#f3b6cf;--b:#c0688f}.a2{--a:#b5d3ff;--b:#5788d6}.a3{--a:#b6e3b8;--b:#4f9f58}.a4{--a:#f8d398;--b:#c08a35}.a5{--a:#d2c3ef;--b:#8263b8}.a6{--a:#a5e0dd;--b:#3f8f8c}.a0{--a:#ffd98a;--b:#e07a5f}
+.av.q{border-radius:7px;background:var(--card2);color:var(--mute)}.av.q svg{width:14px;height:14px}.stk{display:inline-flex}.stk .av+.av{margin-left:-8px;box-shadow:0 0 0 2px var(--card)}
+.ac{display:flex;gap:2px;justify-content:flex-end;align-items:center}
+.menu{position:absolute;z-index:3;min-width:200px;padding:4px;border-radius:10px;background:#4a1b4b;box-shadow:0 0 0 1px #6b3a6c,0 12px 30px #000a}.menu.in{position:static;min-width:0;box-shadow:0 0 0 1px #6b3a6c}.menu button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:none;padding:5px 10px;min-height:28px;border-radius:7px;font-size:12.5px}.menu button:hover,.menu button.hv{background:var(--card)}.menu small{color:var(--mute);font-size:11px;display:block}.menu .red{color:var(--bad)}.menu hr{border:0;border-top:1px solid #6b3a6c;margin:4px 6px}.menu h6{margin:6px 10px 3px;font-size:11px;font-weight:600;color:var(--mute)}.rd{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--mute);flex:none}.rd.on{box-shadow:inset 0 0 0 4px #2bac76}
+.fadeb{position:absolute;left:52px;right:0;bottom:0;height:22px;background:linear-gradient(transparent,var(--bg))}
+/* sheet */
+.sheet{background:var(--card);border-radius:16px;box-shadow:0 0 0 1px var(--line),0 20px 60px #000;padding:14px 18px 14px;margin:0 auto;width:600px;display:flex;flex-direction:column;gap:10px}.hd{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}.hd span{flex:1}.meta{color:var(--mute);font-size:12px;margin:0}
+.msgl{display:flex;gap:10px}.msgl p{margin:1px 0 0;line-height:1.45}.msgl b{font-weight:900}.msgl time{color:var(--dim);font-size:11px;margin-left:6px}.at{background:#ecb22e33;color:#ffd98a;border-radius:3px;padding:0 3px}
+.sys{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:12px;padding:6px 10px;border-radius:8px;background:#0002;border:1px solid var(--line)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.qo{text-align:left;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 10px;font-size:12.5px}.qo small{display:block;color:var(--mute);font-size:11.5px}.qo.on{border-color:#ecb22e;background:#ecb22e14}.qo em{font-style:normal;color:#ecb22e;font-size:11px;margin-left:6px}
+.ft{display:flex;gap:6px;align-items:center;border-top:1px solid var(--line);padding-top:10px;margin-top:2px}
+/* B */
+.two{display:grid;grid-template-columns:226px 1fr;gap:12px;flex:1;min-height:0;padding-bottom:12px}.li{display:flex;gap:9px;padding:8px 9px;border-radius:8px;align-items:flex-start}.li.on{background:var(--acc)}.li.on small{color:#e3eefa}.li div{flex:1;overflow:hidden}.li div b{display:block;font-weight:600;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.li small{display:block;color:var(--mute);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.li time{font-size:11px;color:var(--mute)}.li.on time{color:#e3eefa}.lh{font-size:11.5px;color:var(--mute);margin:9px 9px 3px;font-weight:600}.lh:first-child{margin-top:4px}
+.th{border:1px solid var(--line);border-radius:8px;background:var(--card);display:flex;flex-direction:column;overflow:hidden}.th .top2{padding:10px 12px;border-bottom:1px solid var(--line)}.th .bd{flex:1;padding:12px;display:flex;flex-direction:column;gap:12px}.th .ed{margin:0 12px 12px;border:1px solid #7a4a7b;border-radius:8px;background:var(--bg)}.th .ed p{margin:0;padding:9px 11px;color:var(--dim)}.th .ed div{display:flex;gap:6px;padding:0 8px 8px;align-items:center}
+/* C */
+.live{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}.lc{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 12px;display:flex;flex-direction:column;gap:7px}.lc.w{border-color:#ecb22e88}.lc .l1{display:flex;align-items:center;gap:7px;font-weight:600;font-size:12.5px;white-space:nowrap}.lc .l1 span{flex:1;overflow:hidden;text-overflow:ellipsis}.lc .l1 svg{width:16px;height:12px;color:#d77757;flex:none}.lc .l1 time{color:var(--mute);font-weight:400;font-size:11.5px}.lc .l2{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:12px;min-height:24px;white-space:nowrap;overflow:hidden}.lc .l3{display:flex;gap:4px}.sh{font-size:12px;font-weight:600;color:var(--mute);margin:0 4px 6px}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="cl" viewBox="1 -1 16 12"><path fill="currentColor" fill-rule="evenodd" d="M3 0v8h12v-8zM1 4v2h2v-2zM15 4v2h2v-2zM5 2v2h1v-2zM12 2v2h1v-2zM4 8h1V10h-1zM11 8h1V10h-1zM6 8h1V10h-1zM13 8h1V10h-1z"/></symbol>
+<symbol id="pr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="6" r="2.500"/><circle cx="6" cy="18" r="2.500"/><circle cx="18" cy="18" r="2.500"/><path d="M6 8.500v7M18 15.500V10a4 4 0 00-4-4h-2"/></symbol>
+<symbol id="pa" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1.500"/><rect x="14" y="4" width="5" height="16" rx="1.500"/></symbol>
+<symbol id="pl" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></symbol>
+<symbol id="cpu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></symbol>
+<symbol id="qu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="5" rx="1.500"/><path d="M5 14h14M5 19h14"/></symbol>
+<symbol id="te" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/></symbol>
+<symbol id="sl" viewBox="0 0 24 24"><g fill="#36c5f0"><rect x="8.500" y="2" width="4" height="10" rx="2"/><rect x="3" y="8" width="4.600" height="4" rx="2"/></g><g fill="#2eb67d" transform="rotate(90 12 12)"><rect x="8.500" y="2" width="4" height="10" rx="2"/><rect x="3" y="8" width="4.600" height="4" rx="2"/></g><g fill="#ecb22e" transform="rotate(180 12 12)"><rect x="8.500" y="2" width="4" height="10" rx="2"/><rect x="3" y="8" width="4.600" height="4" rx="2"/></g><g fill="#e01e5a" transform="rotate(270 12 12)"><rect x="8.500" y="2" width="4" height="10" rx="2"/><rect x="3" y="8" width="4.600" height="4" rx="2"/></g></symbol>
+<symbol id="be" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21a2 2 0 004 0"/></symbol>
+</defs></svg>
+
+<header class="top"><h1>Slack tab: one Activity pane for questions, tasks and requests (Dec 30, 2026)</h1>
+<p><b>Enes picked A (Dec 30, 2026):</b> one table grouped by who each item waits for, with photos.</p>
+<p><b>Asked for:</b> the photo of whoever was asked in the question list, as a table with more control; one <b>Activity</b> tab instead of Questions; start a task there; control every running session; connect the assistant to it, so it can be off while a task runs; and show what blocks what.</p>
+<p><b>Today it's in four places:</b> Slack &gt; Questions (Claude's questions), Slack &gt; Activity (what people asked the assistant), Notifications &gt; Waiting for you (requests to approve, fix PRs) and Claude &gt; Sessions (what runs). None says who or what a task is waiting for.</p>
+<p><b>The same in all three:</b> the tabs become To-dos, Saved, Activity, Automations, Assistant, Permissions, Roles. Notifications' Waiting for you moves here whole, like the questions did; Notifications keeps the news, and the bell and its banners stay as they are. The tab's number counts only what needs you. <b>New task</b> opens today's quiz, with ‹ Slack to come back. Claude &gt; Tasks and Claude &gt; Sessions stay. Anything that posts on Slack or ends a session takes two presses. Reading it all is free. Fake names and cards.</p>
+<table class="rules"><thead><tr><th>Blocked by</th><th>What the row says</th><th>What you can do there</th></tr></thead><tbody>
+<tr><td>You</td><td>Your answer, your review of a fix PR, your OK for a request</td><td>Answer · Open PR · Approve or Reject</td></tr>
+<tr><td>Someone on Slack</td><td>Their photo, their role, how long ago</td><td>Remind · Ask someone else · Answer it yourself · Go on without an answer</td></tr>
+<tr><td>No free slot</td><td>A free slot: it needs 2, 1 is free</td><td>Start now (goes over the limit once) · Remove from the queue</td></tr>
+<tr><td>A busy Mac</td><td>Paused: the CPU is busy, or memory is high. It goes on by itself, before anything queued</td><td>Resume now (load won't pause it again)</td></tr>
+<tr><td>A session you took over</td><td>You, in Terminal. The card's next session waits until you close it</td><td>Open it</td></tr>
+<tr><td>A running task holds the assistant</td><td>Claude's current work. Only if you turn it on in the assistant's menu</td><td>Start it now</td></tr></tbody></table>
+<p>A button that can't work now stays in its place, greyed, and says why. New task is never blocked: it queues and says what it waits for.</p>
+<p><b>Looked at:</b> <a href="https://slack.com/help/articles/46751260742035">Slack's Activity</a> (one feed with a filter per kind, reply without leaving it), <a href="https://code.claude.com/docs/en/agent-view">Claude Code's agent view</a> (sessions grouped by state, the ones that need you on top, answer from the list), <a href="https://github.blog/changelog/2025-10-28-a-mission-control-to-assign-steer-and-track-copilot-coding-agent-tasks/">GitHub's mission control</a> (assign, steer and follow agents in one place) and <a href="https://linear.app/developers/agent-interaction">Linear's agent sessions</a> (a session has a state of its own for waiting on a person).</p></header>
+
+<section class="opt"><h2>A. One table, by who it waits for<span class="rec">Recommended</span><small>Claude Code's agent view, Slack's filters</small></h2>
+<div class="stack"><p class="cap">The pane</p>
+<div class="frame"><div class="ears"></div><div class="rail"></div><main><h3><svg><use href="#sl"/></svg>Slack</h3><div class="tabs" data-n="4"></div>
+<div class="strip"><button class="bot"><span class="dot"></span>🤖 <b>alibot</b> answers, holds new tasks</button><span>Slots <b>3 of 4</b></span><span class="sp"></span><button class="sm">Pause all</button><button class="sm go">New task</button></div>
+<div class="strip"><span class="segc"><button class="on">All<em>8</em></button><button>Questions<em>3</em></button><button>Tasks<em>4</em></button><button>Requests<em>1</em></button></span><span class="sp"></span><input class="sin" style="width:150px" placeholder="Search"></div>
+<div class="box"><table class="t"><thead><tr><th>What</th><th>Waits for</th><th class="tm">Since</th><th></th></tr></thead><tbody>
+<tr class="gh"><th colspan="4">Needs you<span>3</span></th></tr>
+<tr class="r"><td class="x"><svg><use href="#cl"/></svg>Upload the missing logos, or hide them?<small>#uV34wX56 · Bank logos from the CDN</small></td><td><div class="wf"><b class="av a0">AY</b><div>You<small>Your answer</small></div></div></td><td class="tm">40m</td><td><div class="ac"><button class="sm go">Answer</button><button class="ib">⋯</button></div></td></tr>
+<tr class="r"><td class="x"><svg><use href="#pr"/></svg>Fix PR 214: spacing on small phones<small>#qR56sT78 · holds its next fix round</small></td><td><div class="wf"><b class="av a0">AY</b><div>You<small>Your review</small></div></div></td><td class="tm">2h</td><td><div class="ac"><button class="sm go">Open PR</button><button class="ib">⋯</button></div></td></tr>
+<tr class="r"><td class="x"><svg><use href="#sl"/></svg>New banner on the home page<small>Ece Kaya asked alibot in #web-squad</small></td><td><div class="wf"><b class="av a0">AY</b><div>You<small>Your OK</small></div></div></td><td class="tm">12m</td><td><div class="ac"><button class="sm go">Approve</button><button class="ib">⋯</button></div></td></tr>
+<tr class="gh"><th colspan="4">Waiting on people<span>2</span></th></tr>
+<tr class="r"><td class="x"><svg><use href="#cl"/></svg>Which offer wins when two rates are equal?<small>#kL90mN12 · Offers list keeps its order</small></td><td><div class="wf"><b class="av a2">DA</b><div>Deniz Arslan<small>Product · #web-squad</small></div></div></td><td class="tm">3h</td><td><div class="ac"><button class="sm">Remind</button><button class="ib">⋯</button></div></td></tr>
+<tr class="r"><td class="x"><svg><use href="#sl"/></svg>Is the redirect page OK to ship?<small>#aB12cD34 · your message, 1 of 2 replied</small></td><td><div class="wf"><span class="stk"><b class="av a3">CY</b><b class="av a5">AŞ</b></span><div>Ada Şahin<small>QA · Cem replied</small></div></div></td><td class="tm">1d</td><td><div class="ac"><button class="sm">Remind</button><button class="ib">⋯</button></div></td></tr>
+<tr class="gh"><th colspan="4">Working<span>2</span></th></tr>
+<tr class="r"><td class="x"><svg style="color:#d77757"><use href="#cl"/></svg>Show the fee in the summary<small>#wX12yZ34 · task · Running the tests</small></td><td><div class="wf"><span class="dot p"></span><div>Nothing<small>2 slots · 38% CPU</small></div></div></td><td class="tm">14m</td><td><div class="ac"><button class="sm">Pause</button><button class="ib">⋯</button></div></td></tr>
+<tr class="r"><td class="x"><svg><use href="#cl"/></svg>Compare page on small phones<small>#qR56sT78 · review fixes · paused</small></td><td><div class="wf"><b class="av q"><svg><use href="#cpu"/></svg></b><div>This Mac<small>The CPU is busy</small></div></div></td><td class="tm">6m</td><td><div class="ac"><button class="sm">Resume</button><button class="ib">⋯</button></div></td></tr>
+<tr class="gh"><th colspan="4">Queued<span>1</span></th></tr>
+<tr class="r"><td class="x"><svg><use href="#cl"/></svg>Dark mode for the calculator<small>#mN34oP56 · task · next in line</small></td><td><div class="wf"><b class="av q"><svg><use href="#qu"/></svg></b><div>The paused one<small>It goes on first</small></div></div></td><td class="tm">2m</td><td><div class="ac"><button class="sm">Start now</button><button class="ib">⋯</button></div></td></tr>
+<tr class="gh"><th colspan="4">Finished today<span>4</span></th></tr>
+</tbody></table></div>
+<div class="fadeb"></div></main></div>
+<p class="cap">A row opens its sheet: the whole thread with photos, and every control for that question</p>
+<div class="frame crop"><main style="padding:16px 0 18px;background:#000b"><div class="sheet">
+<div class="hd"><span>Which offer wins when two rates are equal?</span><button class="ib">✕</button></div>
+<p class="meta">#kL90mN12 · Offers list keeps its order · asked 3h ago in #web-squad</p>
+<div class="msgl"><b class="av l a0">AY</b><div><b>🤖 alibot</b><time>10:12</time><p><span class="at">@Ece Kaya</span> Two offers can have the same rate. Which one should come first?</p></div></div>
+<div class="msgl"><b class="av l a1">EK</b><div><b>Ece Kaya</b><time>10:40</time><p>that's a product call, ask <span class="at">@Deniz Arslan</span></p></div></div>
+<div class="sys"><b class="av s a2">DA</b><span>Passed on to Deniz Arslan in the same thread · no reply for 2h 50m</span></div>
+<div class="opts"><button class="qo on"><b>The lower total cost</b><em>Suggested</em><small>What the compare page does today</small></button><button class="qo"><b>The bank's name, A to Z</b><small>Stable, but says nothing about the offer</small></button></div>
+<input class="sin" style="min-height:32px" placeholder="Add something, or write your own answer">
+<div class="ft"><button class="sm">Remind Deniz</button><button class="sm">Ask someone else ▾</button><button class="sm">Go on without an answer</button><span class="sp"></span><button class="sm go">Answer Claude</button></div>
+</div></main></div>
+<p class="cap">The menus: the assistant's in the strip, and ⋯ on a question and on a session</p>
+<div class="frame crop"><main style="flex-direction:row;gap:12px;align-items:flex-start;padding:14px 16px 16px">
+<div><button class="bot" style="background:var(--card2);margin-bottom:6px"><span class="dot"></span>🤖 <b>alibot</b> answers, holds new tasks</button>
+<div class="menu in" style="width:278px"><h6>While Claude works on a task</h6><button><i class="rd"></i><span>Answer and start new tasks<small>As today: a new task joins the queue</small></span></button><button class="hv"><i class="rd on"></i><span>Answer, but hold new tasks<small>They wait here, then start by themselves</small></span></button><button><i class="rd"></i><span>Pause it<small>It answers once the work ends</small></span></button><hr><button>Turn alibot off</button></div></div>
+<div><button class="ib on" style="margin-bottom:8px">⋯</button><div class="menu in" style="width:176px"><h6>A question on Slack</h6><button>Answer it yourself</button><button>Ask someone else…</button><button>Go on without an answer</button><hr><button>Open in Slack</button><button>Open task</button></div></div>
+<div><button class="ib on" style="margin-bottom:8px">⋯</button><div class="menu in" style="width:158px"><h6>A session</h6><button>Follow live</button><button>Take over</button><button>Open task</button><hr><button class="red">Stop</button></div></div>
+</main></div>
+</div>
+<div class="note"><b>The question every row answers is "who has the ball".</b><ul>
+<li>Groups in the order you can act: Needs you, Waiting on people, Working, Queued, Finished today.</li>
+<li><b>Waits for</b> is its own column: a photo when it's a person, an icon when it's a slot, this Mac or a PR. Several people show as a stack, with who already replied.</li>
+<li>One button for the likely next step, the rest in ⋯. The row opens its sheet: a question's thread, or a session's live conversation.</li>
+<li><b>Remind</b> posts one line in the same thread as your assistant. <b>Ask someone else</b> uses the new person picker, and asks them in that thread, as when Ece writes "ask Deniz".</li>
+<li>A working row shows what Claude is doing right now, read from its session file. Follow, Take over and Stop are in ⋯.</li>
+<li>The assistant's setting starts as it is today: it answers and starts tasks.</li>
+<li>In a narrow window <b>Since</b> goes and the photo stays.</li></ul>
+<b>Trade-off:</b> a long day scrolls. The filters and the group order keep what needs you on top.<br><br>
+<b>New code:</b> medium. The table, groups, photos, question sheet and queue commands exist; new are Remind, Ask someone else, Start now and the assistant's setting.</div></section>
+
+<section class="opt"><h2>B. List and thread<small>Slack's own Activity layout</small></h2>
+<div class="stack"><div class="frame"><div class="ears"></div><div class="rail"></div><main><h3><svg><use href="#sl"/></svg>Slack</h3><div class="tabs" data-n="4"></div>
+<div class="strip"><button class="bot"><span class="dot"></span>🤖 <b>alibot</b> answers, holds new tasks</button><span>Slots <b>3 of 4</b></span><span class="sp"></span><button class="sm">Pause all</button><button class="sm go">New task</button></div>
+<div class="two"><div style="overflow:hidden">
+<p class="lh">Needs you</p>
+<div class="li"><b class="av a0">AY</b><div><b>Upload the missing logos…</b><small>#uV34wX56 · your answer</small></div><time>40m</time></div>
+<div class="li"><b class="av q"><svg><use href="#pr"/></svg></b><div><b>Fix PR 214</b><small>#qR56sT78 · your review</small></div><time>2h</time></div>
+<div class="li"><b class="av a1">EK</b><div><b>New banner on the home…</b><small>Ece asks for a task</small></div><time>12m</time></div>
+<p class="lh">Waiting on people</p>
+<div class="li on"><b class="av a2">DA</b><div><b>Which offer wins when…</b><small>Deniz Arslan · #web-squad</small></div><time>3h</time></div>
+<div class="li"><b class="av a5">AŞ</b><div><b>Is the redirect page OK…</b><small>Ada Şahin · 1 of 2 replied</small></div><time>1d</time></div>
+<p class="lh">Working</p>
+<div class="li"><b class="av q" style="color:#d77757"><svg><use href="#cl"/></svg></b><div><b>Show the fee in the…</b><small>Running the tests</small></div><time>14m</time></div>
+<div class="li"><b class="av q"><svg><use href="#cpu"/></svg></b><div><b>Compare page on small…</b><small>Paused: the CPU is busy</small></div><time>6m</time></div>
+<p class="lh">Queued</p>
+<div class="li"><b class="av q"><svg><use href="#qu"/></svg></b><div><b>Dark mode for the…</b><small>The paused one goes first</small></div><time>2m</time></div></div>
+<div class="th"><div class="top2"><b>Which offer wins when two rates are equal?</b><p class="meta">#kL90mN12 · waits for Deniz Arslan</p><div class="ac" style="justify-content:flex-start;margin-top:7px;gap:6px"><button class="sm">Remind</button><button class="sm">Ask someone else ▾</button><span class="sp"></span><button class="ib">⋯</button></div></div>
+<div class="bd"><div class="msgl"><b class="av l a0">AY</b><div><b>🤖 alibot</b><time>10:12</time><p><span class="at">@Ece Kaya</span> Two offers can have the same rate. Which one should come first?</p></div></div>
+<div class="msgl"><b class="av l a1">EK</b><div><b>Ece Kaya</b><time>10:40</time><p>that's a product call, ask <span class="at">@Deniz Arslan</span></p></div></div>
+<div class="sys"><b class="av s a2">DA</b><span>Passed on to Deniz · no reply for 2h 50m</span></div>
+<div class="opts" style="grid-template-columns:1fr;margin-top:auto"><button class="qo on"><b>The lower total cost</b><em>Suggested</em></button><button class="qo"><b>The bank's name, A to Z</b></button></div></div>
+<div class="ed"><p>Answer for Deniz…</p><div><button class="sm">Go on without</button><span class="sp"></span><button class="sm go">Answer Claude</button></div></div></div></div></main></div></div>
+<div class="note"><b>Reads like Slack: the item on the left, its conversation on the right.</b><ul>
+<li>Clicking through ten questions never opens or closes a sheet, and the thread is always in view.</li>
+<li>A working session shows its live conversation on the right, with Pause, Stop and Take over (the Terminal tab's view).</li>
+<li>Photos lead each row, so who holds what is easy to scan.</li></ul>
+<b>Trade-offs:</b> not the table you asked for. At 680 the list has 226 px, so titles are cut after about 22 letters and only the picked row has buttons. Under 600 the two parts stack.<br><br>
+<b>New code:</b> the most: a second layout, and the thread read from Slack each time you pick a row.</div></section>
+
+<section class="opt"><h2>C. Running work as live cards, questions below<small>GitHub's mission control</small></h2>
+<div class="stack"><div class="frame"><div class="ears"></div><div class="rail"></div><main><h3><svg><use href="#sl"/></svg>Slack</h3><div class="tabs" data-n="4"></div>
+<div class="strip"><button class="bot"><span class="dot"></span>🤖 <b>alibot</b> answers, holds new tasks</button><span>Slots <b>3 of 4</b></span><span class="sp"></span><button class="sm">Pause all</button><button class="sm go">New task</button></div>
+<div class="live">
+<div class="lc"><div class="l1"><svg><use href="#cl"/></svg><span>Show the fee in the summary</span><time>14m</time></div><div class="l2"><span class="dot p"></span>Running the tests</div><div class="l3"><button class="sm">Follow</button><button class="sm">Pause</button><span class="sp"></span><button class="sm rm">Stop</button></div></div>
+<div class="lc w"><div class="l1"><svg style="color:var(--mute)"><use href="#cl"/></svg><span>Offers list keeps its order</span><time>3h</time></div><div class="l2"><b class="av s a2">DA</b>Blocked: Deniz's answer</div><div class="l3"><button class="sm">Remind</button><button class="sm">Answer it yourself</button></div></div>
+<div class="lc w"><div class="l1"><svg style="color:var(--mute)"><use href="#cl"/></svg><span>Compare page on small phones</span><time>6m</time></div><div class="l2"><svg width="14" height="14"><use href="#cpu"/></svg>Paused: the CPU is busy</div><div class="l3"><button class="sm">Follow</button><button class="sm">Resume</button><span class="sp"></span><button class="sm rm">Stop</button></div></div>
+<div class="lc"><div class="l1"><svg style="color:var(--mute)"><use href="#cl"/></svg><span>Dark mode for the calculator</span><time>2m</time></div><div class="l2"><svg width="14" height="14"><use href="#qu"/></svg>Queued: the paused one goes first</div><div class="l3"><button class="sm">Start now</button><span class="sp"></span><button class="sm rm">Remove</button></div></div></div>
+<p class="sh">Needs you</p><div class="box"><table class="t"><tbody>
+<tr class="r"><td class="x" style="border-top:0"><svg><use href="#cl"/></svg>Upload the missing logos, or hide them?<small>#uV34wX56 · Bank logos from the CDN</small></td><td class="tm" style="border-top:0">40m</td><td style="border-top:0"><div class="ac"><button class="sm go">Answer</button><button class="ib">⋯</button></div></td></tr>
+<tr class="r"><td class="x"><svg><use href="#pr"/></svg>Fix PR 214: spacing on small phones<small>#qR56sT78 · holds its next fix round</small></td><td class="tm">2h</td><td><div class="ac"><button class="sm go">Open PR</button><button class="ib">⋯</button></div></td></tr>
+<tr class="r"><td class="x"><svg><use href="#sl"/></svg>New banner on the home page<small>Ece Kaya asked alibot in #web-squad</small></td><td class="tm">12m</td><td><div class="ac"><button class="sm go">Approve</button><button class="ib">⋯</button></div></td></tr></tbody></table></div>
+<p class="sh" style="margin-top:12px">Asked on Slack</p><div class="box"><table class="t"><tbody>
+<tr class="r"><td class="x" style="border-top:0">Which offer wins when two rates are equal?<small>#kL90mN12 · #web-squad</small></td><td style="border-top:0"><div class="wf"><b class="av a2">DA</b><div>Deniz Arslan<small>Product</small></div></div></td><td class="tm" style="border-top:0">3h</td><td style="border-top:0"><div class="ac"><button class="sm">Remind</button><button class="ib">⋯</button></div></td></tr>
+<tr class="r"><td class="x">Is the redirect page OK to ship?<small>#aB12cD34 · your message</small></td><td><div class="wf"><span class="stk"><b class="av a3">CY</b><b class="av a5">AŞ</b></span><div>Ada Şahin<small>QA · Cem replied</small></div></div></td><td class="tm">1d</td><td><div class="ac"><button class="sm">Remind</button><button class="ib">⋯</button></div></td></tr></tbody></table></div>
+</main></div></div>
+<div class="note"><b>What runs comes first, each with its controls in the open.</b><ul>
+<li>A blocked card gets a yellow edge and the reason, so a stuck task stands out.</li>
+<li>Pause and Stop are one click away, without a menu.</li>
+<li>Questions stay a table below, with photos.</li></ul>
+<b>Trade-offs:</b> a blocked task shows twice (its card and its question), what needs you starts halfway down, and with 6 running or queued tasks the tables leave the screen. The cards are a new component; the rest of Dev Notch uses tables.<br><br>
+<b>New code:</b> medium to large: A's new commands plus the cards.</div></section>
+
+<p class="end"><b>Recommendation: A.</b> It's the table you asked for, it says in one column who or what each thing waits for, and it uses the tables and sheets the other tabs already have. B's thread view is in A's sheet, and C's cards could be added on top later for running work only.</p>
+<script>
+// the same rail, header and tabs in every frame
+for (const e of document.querySelectorAll(".ears")) e.innerHTML = `<span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#1ed760"/><g fill="none" stroke="#000" stroke-linecap="round"><path d="M6.2 9.1c3.9-1.200 8.300-.8 11.600 1.100" stroke-width="2"/><path d="M6.900 12.400c3.200-.9 6.600-.5 9.400 1" stroke-width="1.700"/><path d="M7.500 15.400c2.500-.6 5-.3 7.200.9" stroke-width="1.400"/></g></svg>Night Drive</span><span><svg><use href="#be"/></svg>5</span>`;
+const L = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+for (const r of document.querySelectorAll(".rail")) r.innerHTML = [L('<circle cx="12" cy="12" r="9"/><path d="M12 12V7.5"/>'), L('<path d="M12 4l9 16H3z"/>'), '<svg><use href="#pr"/></svg>', L('<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/>'), '<svg><use href="#te"/></svg>', "SL", L('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'), '<svg style="width:24px;height:18px"><use href="#cl"/></svg>', L('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>')]
+  .map((s) => (s === "SL" ? '<i class="on"><svg><use href="#sl"/></svg><em>1</em></i>' : `<i>${s}</i>`)).join("");
+for (const t of document.querySelectorAll(".tabs")) t.innerHTML = ["To-dos <b>2</b>", "Saved", "Activity <b>3</b>", "Automations", "Assistant", "Permissions", "Roles"].map((x) => `<span${x.startsWith("Activity") ? ' class="on"' : ""}>${x}</span>`).join("");
+</script></body></html>

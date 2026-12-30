@@ -10,6 +10,7 @@ update branches that fell behind and merge PRs that meet their conditions, and r
   --releases                  each release repo: how far its head is ahead, the PRs it carries, the next version, its open release PR
   --release-learn REPO        guesses the repo's release PRs (base, head, title prefix) from its last merged one; the panel saves them
   --pulls                     every open PR in your account's and organisations' repos, with review and check state, and the closed ones Claude reviewed (the Pull requests pane)
+  --task-prs                  the pull requests card-flow's tasks opened, with who reviewed or is asked and which checks fail or run (the Activity pane; one request)
   --pr-checks REPO N          a PR's checks with their state, times and whether GitHub requires them (its sheet's Checks list)
   --check-names REPO BASE     the checks an automation into BASE can wait for
   --pr-review REPO N          the same Claude review as a release's, for any PR (the PR sheet's Review with Claude), posted on the PR as comments on its lines
@@ -344,11 +345,18 @@ def done_rule(rid):
     save_rules(c)
 
 
-PULLS_Q = """query($q:String!,$endCursor:String){search(query:$q,type:ISSUE,first:100,after:$endCursor){pageInfo{hasNextPage endCursor}
-nodes{... on PullRequest{number title url isDraft headRefOid createdAt updatedAt baseRefName headRefName reviewDecision additions deletions mergeable
+PR_F = """fragment F on PullRequest{number title url isDraft headRefOid createdAt updatedAt baseRefName headRefName reviewDecision additions deletions mergeable
 repository{nameWithOwner} author{login} labels(first:10){nodes{name}} assignees(first:5){nodes{login}} comments{totalCount}
 reviewRequests(first:10){nodes{requestedReviewer{... on User{login} ... on Team{slug}}}}
-commits(last:1){nodes{commit{statusCheckRollup{state}}}}}}}}"""
+commits(last:1){nodes{commit{statusCheckRollup{state}}}}}"""
+PULLS_Q = """query($q:String!,$endCursor:String){search(query:$q,type:ISSUE,first:100,after:$endCursor){pageInfo{hasNextPage endCursor} nodes{...F}}}""" + PR_F
+# a task's PR: the same fields, with who reviewed or is asked (name and photo) and each check
+TASK_F = """fragment T on PullRequest{...F state mergedAt
+reviewRequests(first:10){nodes{requestedReviewer{... on User{name avatarUrl(size:64)} ... on Team{name avatarUrl(size:64)} ... on Bot{login avatarUrl(size:64)}}}}
+latestOpinionatedReviews(first:10){nodes{state submittedAt commit{oid} author{login avatarUrl(size:64) ... on User{name}}}}
+timelineItems(last:1,itemTypes:[REVIEW_REQUESTED_EVENT]){nodes{... on ReviewRequestedEvent{createdAt}}}
+commits(last:1){nodes{commit{committedDate statusCheckRollup{contexts(first:100){nodes{... on CheckRun{name status conclusion startedAt completedAt checkSuite{workflowRun{workflow{name}}}} ... on StatusContext{context state createdAt}}}}}}}}"""
+PR_URL = re.compile(r"https://github\.com/[\w.-]+/[\w.-]+/pull/\d+$")
 ROLLUP = {"SUCCESS": "ok", "FAILURE": "failed", "ERROR": "failed", "PENDING": "pending", "EXPECTED": "pending"}
 
 
@@ -362,23 +370,70 @@ def pulls():
         args = ["api", "graphql", "-f", f"query={PULLS_Q}", "-f", f"q={q}"] + (["-f", f"endCursor={cur}"] if cur else [])
         d = json.loads(gh(*args))["data"]["search"]
         for n in d["nodes"]:
-            if not n:
-                continue
-            roll = ((n["commits"]["nodes"] or [{}])[0].get("commit") or {}).get("statusCheckRollup") or {}
-            out.append({"repo": n["repository"]["nameWithOwner"], "n": n["number"], "title": n["title"], "url": n["url"], "draft": n["isDraft"],
-                        "author": (n["author"] or {}).get("login", ""), "base": n["baseRefName"], "head": n["headRefName"],
-                        "created": n["createdAt"], "updated": n["updatedAt"], "review": n.get("reviewDecision") or "", "checks": ROLLUP.get(roll.get("state"), ""),
-                        "labels": [x["name"] for x in n["labels"]["nodes"]], "assignees": [x["login"] for x in n["assignees"]["nodes"]],
-                        "requested": [(x["requestedReviewer"] or {}).get("login") or (x["requestedReviewer"] or {}).get("slug") or "" for x in n["reviewRequests"]["nodes"]],
-                        "comments": n["comments"]["totalCount"], "add": n["additions"], "del": n["deletions"], "conflict": n.get("mergeable") == "CONFLICTING", "sha": n.get("headRefOid")})
+            if n:
+                out.append(pull_row(n))
         if not d["pageInfo"]["hasNextPage"]:
             break
         cur = d["pageInfo"]["endCursor"]
+    rv = add_notes(out)
+    return {"me": me, "prs": out, "reviewed": reviewed_before(rv, {f"{x['repo']}#{x['n']}" for x in out})}
+
+
+def pull_row(n):
+    roll = ((n["commits"]["nodes"] or [{}])[0].get("commit") or {}).get("statusCheckRollup") or {}
+    return {"repo": n["repository"]["nameWithOwner"], "n": n["number"], "title": n["title"], "url": n["url"], "draft": n["isDraft"],
+            "author": (n["author"] or {}).get("login", ""), "base": n["baseRefName"], "head": n["headRefName"],
+            "created": n["createdAt"], "updated": n["updatedAt"], "review": n.get("reviewDecision") or "", "checks": ROLLUP.get(roll.get("state"), ""),
+            "labels": [x["name"] for x in n["labels"]["nodes"]], "assignees": [x["login"] for x in n["assignees"]["nodes"]],
+            "requested": [(x["requestedReviewer"] or {}).get("login") or (x["requestedReviewer"] or {}).get("slug") or "" for x in n["reviewRequests"]["nodes"]],
+            "comments": n["comments"]["totalCount"], "add": n["additions"], "del": n["deletions"], "conflict": n.get("mergeable") == "CONFLICTING", "sha": n.get("headRefOid")}
+
+
+def add_notes(prs):
+    """What a PR's sheet also shows: Claude's saved review and what a new one would cost. Returns the saved reviews."""
     rv, ratio = reviews(), cost_ratio("release-review")
-    for x in out:
+    for x in prs:
         x["est"] = estimate("release-review", x["add"] + x["del"], ratio=ratio)
         x["claude"] = claude_notes(rv.get(f"{x['repo']}#{x['n']}"), x["sha"])
-    return {"me": me, "prs": out, "reviewed": reviewed_before(rv, {f"{x['repo']}#{x['n']}" for x in out})}
+    return rv
+
+
+def task_prs(now=None):
+    """The PRs card-flow's tasks opened, for GitHub > Activity (Enes's ask, Dec 30, 2026): each card's own and its fix rounds', open or merged in
+    the last day. `people` says where each reviewer stands: asked, ok, changes (asked for on this commit) or fixed (newer commits since: GitHub
+    keeps saying "changes requested" until they look again). Names and photos are shown, never stored."""
+    day, urls = (now or time.time()) - 86400, []
+    for c in notchdb.cards_load().values():
+        if c.get("archived") or (c.get("deployed_at") or day) < day:
+            continue
+        groups = [g for r in [*(c.get("rounds") or []), c.get("round") or {}] for g in (r.get("groups") or {}).values()]
+        urls += [c.get("pr"), *(g.get(k) for g in groups for k in ("pr", "base_pr"))]
+    urls = [u for u in dict.fromkeys(urls) if PR_URL.match(u or "")]
+    if not urls:
+        return {"you": {}, "prs": []}
+    ask = " ".join(f"p{i}:resource(url:{json.dumps(u)}){{...T}}" for i, u in enumerate(urls))
+    d, out = json.loads(gh("api", "graphql", "-f", f"query=query{{viewer{{login name avatarUrl(size:64)}} {ask}}}{TASK_F}{PR_F}"))["data"], []
+    cut = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(day))
+    who = lambda p, org="": {"login": p.get("login") or f"{org}/{p.get('slug', '')}", "name": p.get("name") or p.get("login") or p.get("slug") or "", "img": p.get("avatarUrl") or ""}
+    for i in range(len(urls)):
+        n = d.get(f"p{i}")
+        if not n or n["state"] == "CLOSED" or (n["mergedAt"] or cut) < cut:
+            continue
+        x, last = pull_row(n), (n["commits"]["nodes"] or [{}])[0].get("commit") or {}
+        asked = next((t.get("createdAt") for t in n["timelineItems"]["nodes"] if t), "") or ""
+        people = [{**who(r["requestedReviewer"], x["repo"].split("/")[0]), "st": "asked", "at": asked} for r in n["reviewRequests"]["nodes"] if r["requestedReviewer"]]
+        for r in n["latestOpinionatedReviews"]["nodes"]:
+            st = {"APPROVED": "ok", "CHANGES_REQUESTED": "changes"}.get(r["state"])
+            if st and r["author"] and r["author"]["login"] not in [p["login"] for p in people]:
+                people.append({**who(r["author"]), "st": "fixed" if st == "changes" and (r["commit"] or {}).get("oid") != x["sha"] else st, "at": r["submittedAt"]})
+        cks = latest_checks([{**c, "workflowName": (((c.get("checkSuite") or {}).get("workflowRun") or {}).get("workflow") or {}).get("name")}
+                             for c in ((last.get("statusCheckRollup") or {}).get("contexts") or {}).get("nodes") or []])
+        by = {s: [c for c in cks if check_state(c) == s] for s in ("failed", "pending")}
+        out.append({**x, "state": "" if n["state"] == "OPEN" else n["state"], "merged": n["mergedAt"] or "", "pushed": last.get("committedDate") or "", "people": people,
+                    "checks": "failed" if by["failed"] else "pending" if by["pending"] else "ok" if cks else "", "bad": [check_name(c) for c in by["failed"]],
+                    "run": [check_name(c) for c in by["pending"]], "bad_at": max([c.get("completedAt") or c.get("createdAt") or "" for c in by["failed"]], default="")})
+    add_notes(out)
+    return {"you": who(d["viewer"]), "prs": out}
 
 
 def claude_notes(r, sha):
@@ -1090,8 +1145,51 @@ def test_earlier_talk():
     assert "a.ts:3, resolved; this file hasn't changed since:\n  me: Is key sent?\n  dana: No" in text and "b.ts:3, answered, not resolved; later commits to this file: bb fix: y" in text, text
 
 
+def test_task_prs():
+    """GitHub > Activity's PRs: only card-flow's, whose turn each reviewer's is, a check that ran again, and what's too old or unreadable left out."""
+    global LAST, gh
+    import tempfile
+    pr = lambda n: f"https://github.com/o/r/pull/{n}"
+    run = lambda name, concl, start: {"name": name, "status": "COMPLETED" if concl else "IN_PROGRESS", "conclusion": concl, "startedAt": start, "completedAt": start, "checkSuite": {"workflowRun": {"workflow": {"name": "CI"}}}}
+    dana, ali = ({"login": k, "name": n, "avatarUrl": f"https://x/{k}"} for k, n in (("dana", "Dana Fox"), ("ali", None)))
+    rev = lambda who, st, oid: {"state": st, "submittedAt": "2026-12-01T00:00:00Z", "commit": oid and {"oid": oid}, "author": who}
+    node = lambda n, state="OPEN", merged=None, asked=(), revs=(), cks=(): {
+        "number": n, "title": f"fix: #abcdEFGH PR {n}", "url": pr(n), "isDraft": False, "headRefOid": "new", "createdAt": "a", "updatedAt": "b", "baseRefName": "test", "headRefName": "#abcdEFGH-x",
+        "reviewDecision": None, "additions": 1, "deletions": 1, "mergeable": "MERGEABLE", "repository": {"nameWithOwner": "o/r"}, "author": {"login": "me"}, "labels": {"nodes": []}, "assignees": {"nodes": []},
+        "comments": {"totalCount": 0}, "state": state, "mergedAt": merged, "reviewRequests": {"nodes": [{"requestedReviewer": a} for a in asked]}, "latestOpinionatedReviews": {"nodes": list(revs)},
+        "timelineItems": {"nodes": [{"createdAt": "2026-12-02T00:00:00Z"}] if asked else []}, "commits": {"nodes": [{"commit": {"committedDate": "c", "statusCheckRollup": {"state": "FAILURE", "contexts": {"nodes": list(cks)}} if cks else None}}]}}
+    now = 1798000000  # Dec 23, 2026
+    ago = lambda s: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now - s))
+    got = {pr(1): node(1, asked=[ali, {"slug": "web", "name": "Web", "avatarUrl": ""}, None], revs=[rev(ali, "APPROVED", "new"), rev(dana, "CHANGES_REQUESTED", "old")], cks=[run("lint", "FAILURE", "1"), run("lint", "SUCCESS", "2"), {"context": "Vercel", "state": "PENDING"}]),
+           pr(2): node(2, revs=[rev(dana, "CHANGES_REQUESTED", "new"), rev(ali, "DISMISSED", "new"), rev(None, "APPROVED", "new")], cks=[run("lint", "FAILURE", "1")]),
+           pr(3): node(3, "MERGED", ago(3600)), pr(4): node(4, "MERGED", ago(90000)), pr(5): node(5, "CLOSED"), pr(6): None}
+    notchdb.cards_save({"abcdEFGH": {"pr": pr(1), "round": {"groups": {"dev": {"pr": pr(2)}, "low": {"base_pr": pr(1)}}}, "rounds": [{"groups": {"dev": {"pr": pr(3)}}}, {}]},
+                        "aaaaAAAA": {"pr": pr(4), "round": None}, "bbbbBBBB": {"pr": pr(5)}, "ccccCCCC": {"pr": pr(6)}, "ddddDDDD": {"pr": pr(7), "archived": 1},
+                        "eeeeEEEE": {"pr": pr(8), "deployed_at": now - 90000}, "ffffFFFF": {"pr": 'https://github.com/o/r/pull/9"){x}'}})
+    old, asked = (LAST, gh), []
+
+    def gh(*a, **k):
+        asked.append(re.findall(r'p(\d+):resource\(url:"([^"]+)"\)', a[-1]))
+        return json.dumps({"data": {"viewer": {"login": "me", "name": "Me", "avatarUrl": "https://x/me"}, **{f"p{i}": got[u] for i, u in asked[-1]}}})
+    with tempfile.TemporaryDirectory() as d:
+        LAST = Path(d) / "automerge-state.json"
+        try:
+            out = task_prs(now)
+            one, two, three = sorted(out["prs"], key=lambda x: x["n"])
+            assert sorted(u for _, u in asked[0]) == [pr(n) for n in range(1, 7)] and len(asked) == 1, asked  # each once; not the archived, deployed or broken one
+            assert [(p["login"], p["name"], p["st"]) for p in one["people"]] == [("ali", "ali", "asked"), ("o/web", "Web", "asked"), ("dana", "Dana Fox", "fixed")] and one["people"][0]["at"] == "2026-12-02T00:00:00Z", one["people"]
+            assert (one["checks"], one["bad"], one["run"]) == ("pending", [], ["Vercel"]) and (two["checks"], two["bad"], two["bad_at"]) == ("failed", ["lint"], "1")
+            assert [(p["login"], p["st"]) for p in two["people"]] == [("dana", "changes")] and two["claude"] is None and two["est"] > 0
+            assert (three["n"], three["state"], three["checks"], one["state"]) == (3, "MERGED", "", "") and out["you"]["login"] == "me"
+            notchdb.cards_save({"aaaaAAAA": {}})
+            assert task_prs(now) == {"you": {}, "prs": []} and len(asked) == 1  # nothing to ask GitHub about
+        finally:
+            LAST, gh = old
+
+
 def test():
     test_checks()
+    test_task_prs()
     test_rules_file()
     test_reviews_kept()
     test_earlier_talk()
@@ -1215,10 +1313,10 @@ if __name__ == "__main__":
         except (RuntimeError, ValueError, IndexError, TypeError) as e:
             out = {"error": str(e)}
         print(json.dumps(out, ensure_ascii=False))
-    elif "--pulls" in sys.argv or "--pr-review" in sys.argv or "--pr-post" in sys.argv:
+    elif "--pulls" in sys.argv or "--task-prs" in sys.argv or "--pr-review" in sys.argv or "--pr-post" in sys.argv:
         a = sys.argv
         try:
-            out = pulls() if "--pulls" in a else post_review(a[a.index("--pr-post") + 1], int(a[a.index("--pr-post") + 2])) if "--pr-post" in a else release_review(a[a.index("--pr-review") + 1], int(a[a.index("--pr-review") + 2]), post=True)
+            out = pulls() if "--pulls" in a else task_prs() if "--task-prs" in a else post_review(a[a.index("--pr-post") + 1], int(a[a.index("--pr-post") + 2])) if "--pr-post" in a else release_review(a[a.index("--pr-review") + 1], int(a[a.index("--pr-review") + 2]), post=True)
         except (RuntimeError, ValueError, IndexError, FileNotFoundError, subprocess.TimeoutExpired) as e:
             out = {"error": why(e)}
         print(json.dumps(out, ensure_ascii=False))

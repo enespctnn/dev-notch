@@ -506,7 +506,7 @@ def todo_save(tid, change):
     return d
 
 
-QUEUE_META = ("note", "slots", "used", "press")
+QUEUE_META = ("note", "slots", "used", "press", "hold")
 ASK_KEEP = 400  # a finished job keeps its prompt only when it's the short skill line; resume prompts carry people's Slack answers
 
 

@@ -12,18 +12,19 @@ update branches that fell behind and merge PRs that meet their conditions, and r
   --pulls                     every open PR in your account's and organisations' repos, with review and check state, and the closed ones Claude reviewed (the Pull requests pane)
   --task-prs                  the pull requests card-flow's tasks opened, with who reviewed or is asked and which checks fail or run (the Activity pane; one request)
   --pr-checks REPO N          a PR's checks with their state, times and whether GitHub requires them (its sheet's Checks list)
+  --try RULE     what an automation that isn't saved yet (JSON) would do to today's open PRs; reads only (New automation's Review)
   --check-names REPO BASE     the checks an automation into BASE can wait for
   --pr-review REPO N          the same Claude review as a release's, for any PR (the PR sheet's Review with Claude), posted on the PR as comments on its lines
   --pr-post REPO N            posts that PR's saved Claude notes on it as a comment review
   --release-write REPO N TITLE BODY  opens the release PR with your own title and text (N 0), or saves them on the open one N (no Claude)
-  --release-claude REPO [BUMP] the same with Claude and the release-pr skill: it reads the diffs and writes one line per task (about $0.16)
+  --release-claude REPO [BUMP] the same with Claude and the release-pr skill: it reads the diffs and writes one line per task (about $0.16); BUMP is auto (Claude picks), patch, minor or major
   --release-merge REPO N      merges release PR N once its checks pass (the panel's two-press Merge; it deploys production)
   --release-review REPO N     the last resort: one tool-less Claude call reads the release PR's diff and what was already settled on the PRs it carries (about $0.03 plus $0.15 per 1,000 lines, capped)
   --whoami [--fresh]          your GitHub identity (the account, Enes's pick Dec 2026): login, id, name, avatar, orgs (the team); cached a day
   --test         self-check
 
 Rules live in ~/Library/Application Support/dev-notch/automerge.json, edited in the automerge job's row:
-  {"rules": [{"id", "on", "repo": "owner/name", "base": "main", "head": "glob or empty",
+  {"rules": [{"id", "on", "repo": "owner/name", "base": "main", "head": "globs with commas, or empty",
               "card": "Approved" | "",   # the PR's branch is #<card>-…, and that Trello card's Status is this
               "checks": true | "required" | [names] | false,  # wait for every check at the head commit, GitHub's required ones, or these and the required ones
               "reviewed": bool,          # GitHub's review decision is APPROVED (before any auto-approve)
@@ -279,10 +280,17 @@ TYPE_LABELS = {"fix": ["bug"], "feat": ["enhancement"], "test": ["testing"], "re
 TITLE_TYPE = re.compile(r"^(\w+)(\([^)]*\))?!?:")
 
 
+def head_ok(rule, branch):
+    """The rule's source branches: one name or pattern, or several with commas between them; none means any.
+    shortcut: a branch with a comma in its name can't be named here, make head a list if one ever shows up."""
+    pats = [x.strip() for x in (rule.get("head") or "").split(",") if x.strip()]
+    return not pats or any(fnmatch.fnmatchcase(branch, p) for p in pats)
+
+
 def in_scope(rule, pr):
     """The rule's own filters (branch, authors, label); drafts are left alone."""
     author = (pr.get("author") or {}).get("login", "")
-    return (not pr.get("isDraft") and (not rule.get("head") or fnmatch.fnmatchcase(pr.get("headRefName", ""), rule["head"]))
+    return (not pr.get("isDraft") and head_ok(rule, pr.get("headRefName", ""))
             and (not rule.get("authors") or author in rule["authors"])
             and (not rule.get("label") or rule["label"] in [l.get("name") for l in pr.get("labels") or []]))
 
@@ -303,22 +311,28 @@ def want_labels(pr, have):
     return [l for l in TYPE_LABELS.get(m.group(1).lower() if m else "", []) if l in have and l not in on]
 
 
-def pr_actions(rule, pr, labels_of):
-    """The free per-PR actions a rule takes; each is skipped once done, so a run repeats nothing."""
+def plan(rule, pr, labels_of):
+    """The free per-PR actions a rule would take now, [(gh arguments, what it did)]; each is left out once done, so a run repeats nothing."""
     if not in_scope(rule, pr):
         return []
-    n, repo, done = str(pr["number"]), rule["repo"], []
+    n, repo, out = str(pr["number"]), rule["repo"], []
     who = want_reviewers(rule, pr)
     if who:
-        gh("pr", "edit", n, "--repo", repo, "--add-reviewer", ",".join(who))
-        done.append(f"asked {', '.join(who)} to review")
+        out.append((("pr", "edit", n, "--repo", repo, "--add-reviewer", ",".join(who)), f"asked {', '.join(who)} to review"))
     lab = want_labels(pr, labels_of(repo)) if rule.get("labels") else []
     if lab:
-        gh("pr", "edit", n, "--repo", repo, "--add-label", ",".join(lab))
-        done.append(f"labelled {', '.join(lab)}")
+        out.append((("pr", "edit", n, "--repo", repo, "--add-label", ",".join(lab)), f"labelled {', '.join(lab)}"))
     if rule.get("update") and pr.get("mergeStateStatus") == "BEHIND":
-        gh("pr", "update-branch", n, "--repo", repo)
-        done.append("updated its branch")
+        out.append((("pr", "update-branch", n, "--repo", repo), "updated its branch"))
+    return out
+
+
+def pr_actions(rule, pr, labels_of):
+    """Runs the plan; returns what was done."""
+    done = []
+    for args, did in plan(rule, pr, labels_of):
+        gh(*args)
+        done.append(did)
     return done
 
 
@@ -480,7 +494,7 @@ def waits(rule, pr, me, card_status, required=lambda repo, base: set()):
     if pr.get("isDraft"):
         w.append("draft")
     author = (pr.get("author") or {}).get("login", "")
-    if rule.get("head") and not fnmatch.fnmatchcase(pr.get("headRefName", ""), rule["head"]):
+    if not head_ok(rule, pr.get("headRefName", "")):
         w.append(f"branch isn't {rule['head']}")
     if rule.get("authors") and author not in rule["authors"]:
         w.append(f"author {author}")
@@ -532,8 +546,11 @@ def is_due(rule, last, now, due):
     return due(rule.get("sched") or DEFAULT_SCHED, last.get(rule.get("id"), 0), now)
 
 
-def run(act=True, force=False):
-    rules = [r for r in load_rules() if act is False or r.get("on")]
+def run(act=True, force=False, rules=None):
+    """rules: unsaved ones to look at (--try); they are never acted on."""
+    preview = rules is not None
+    act = act and not preview
+    rules = rules if preview else [r for r in load_rules() if act is False or r.get("on")]
     try:
         last = json.loads(LAST.read_text())
     except (OSError, ValueError):
@@ -578,7 +595,8 @@ def run(act=True, force=False):
                 except RuntimeError as e:
                     log(f"{rule['repo']}#{pr['number']} action failed: {e}")
             w = ["merging is off"] if rule.get("merge") is False else waits(rule, pr, me, cards.status, required)
-            res["prs"].append({"n": pr["number"], "title": pr["title"], "url": pr["url"], "author": (pr.get("author") or {}).get("login", ""), "branch": pr.get("headRefName", ""), "waits": w})
+            res["prs"].append({"n": pr["number"], "title": pr["title"], "url": pr["url"], "author": (pr.get("author") or {}).get("login", ""), "branch": pr.get("headRefName", ""), "waits": w,
+                               **({} if not preview else {"fits": in_scope(rule, pr), "does": [did for _, did in plan(rule, pr, labels_of)]})})
             if w or not act:
                 continue
             tag = f"{rule['repo']}#{pr['number']}"
@@ -812,27 +830,43 @@ def release_merge(repo, n):
     return {"ok": True, "title": pr["title"]}
 
 
-def release_claude(repo, bump="patch"):
+# what the bundled skill says for Bump: auto, for a team command whose own rules leave minor and major to people
+AUTO_BUMP = ("The user leaves the version bump to you for this release. This replaces any rule in the command that says never to pick a minor or major yourself. "
+             "Use patch for fixes, dependency bumps, chores and additions to what exists, which is almost every release, even one full of feat: commits. "
+             "Use minor for a new product or user flow, a site-wide layout change or a product removed. Use major only for a redesign or rebuild of the whole product. "
+             "Unsure between two: the smaller. If a release PR is already open, keep its version when it is a valid step from the last release, "
+             "unless what it carries now needs a bigger bump; never lower it. Say in the report which bump you chose and why.")
+
+
+def release_prompt(team, rel, bump):
+    """The prompt, and the extra claude flags it needs."""
+    if not team:
+        return (f"Use the release-pr skill. Repo: {rel['repo']}. Production branch: {rel['base']}. Release branch: {rel['head']}. "
+                f"Title prefix: {rel['prefix']}. Bump: {bump}."), []
+    cmd = f"{team} {rel['repo'].split('/')[1]}"
+    return (cmd, ["--append-system-prompt", AUTO_BUMP]) if bump == "auto" else (f"{cmd} {bump}", [])
+
+
+def release_claude(repo, bump="auto"):
     """Claude with the release-pr skill, in a temporary folder (its blobless clone goes there and is removed after)."""
     import tempfile, shutil
     rel = release_of(repo)
-    if bump not in ("patch", "minor", "major"):
-        raise RuntimeError("bump is patch, minor or major")
+    if bump not in ("auto", "patch", "minor", "major"):
+        raise RuntimeError("bump is auto, patch, minor or major")
     cf, st = card_flow(), release_state(rel)  # its size goes in the log with the cost, for the next estimate
     tmp = tempfile.mkdtemp(prefix="release-pr-")
     try:
         team = release_command()
+        prompt, extra = release_prompt(team, rel, bump)
         if team:  # your team's own command (config release_command, e.g. a plugin's /x:release-pr) knows each project's branches and prefix
             work = Path(tmp) / repo.split("/")[1]
             gh("repo", "clone", repo, str(work), "--", "--filter=blob:none", "-q")
             (Path(tmp) / "scratch").mkdir()
-            prompt, cwd, tools = f"{team} {repo.split('/')[1]} {bump}", work, TEAM_RELEASE_TOOLS
+            cwd, tools = work, TEAM_RELEASE_TOOLS
             env = {**os.environ, "TMPDIR": str(Path(tmp) / "scratch")}
-            extra = ["--add-dir", str(Path(tmp) / "scratch")]
+            extra += ["--add-dir", str(Path(tmp) / "scratch")]
         else:
-            prompt = (f"Use the release-pr skill. Repo: {repo}. Production branch: {rel['base']}. Release branch: {rel['head']}. "
-                      f"Title prefix: {rel['prefix']}. Bump: {bump}.")
-            cwd, tools, env, extra = tmp, RELEASE_TOOLS, None, []
+            cwd, tools, env = tmp, RELEASE_TOOLS, None
         cmd = [cf.CLAUDE, "-p", *cf.ONE_SHOT, "--output-format", "json", "--max-budget-usd", str(RELEASE_BUDGET), "--strict-mcp-config",
                "--settings", json.dumps({"disableAllHooks": True}), *extra, "--allowedTools", *tools, "--", prompt]
         r = subprocess.run(cmd, cwd=str(cwd), capture_output=True, text=True, timeout=1200, env=env)
@@ -1204,6 +1238,9 @@ def test():
     assert waits({"approve": True, "card": "Approved"}, {**pr, "headRefName": "#zzzzZZZZ-x"}, me, st) == ["card Testing"]
     assert waits({"approve": True, "card": "Approved"}, {**pr, "headRefName": "feature/x"}, me, st) == ["no card in branch"]
     assert waits({"approve": True, "head": "#*"}, {**pr, "headRefName": "feature/x"}, me, st) == ["branch isn't #*"]
+    many = {"approve": True, "head": "feature/*, #*"}
+    assert waits(many, pr, me, st) == [] and in_scope(many, pr) and in_scope(many, {**pr, "headRefName": "feature/x"}) and not in_scope(many, {**pr, "headRefName": "fix/x"})
+    assert head_ok({}, "x") and head_ok({"head": " , "}, "x") and waits(many, {**pr, "headRefName": "fix/x"}, me, st) == ["branch isn't feature/*, #*"]
     assert waits({"approve": True, "authors": ["ali"], "label": "automerge"}, pr, me, st) == ["author dana", "no automerge label"]
     assert waits({"approve": True}, {**pr, "isDraft": True}, me, st) == ["draft"]
     test_whoami()
@@ -1226,6 +1263,14 @@ def test():
     assert want_reviewers({"reviewers": ["deniz", "@copilot"]}, pr) == ["deniz", "@copilot"]
     assert want_labels({"title": "fix(ui): x", "labels": []}, {"bug", "testing"}) == ["bug"] and want_labels({"title": "fix: x", "labels": [{"name": "bug"}]}, {"bug"}) == []
     assert want_labels({"title": "Update readme", "labels": []}, {"bug"}) == [] and not in_scope({}, {**pr, "isDraft": True})
+    # an unsaved automation is only looked at: what it would do and what each PR waits for, with nothing but reads
+    calls = []
+    gh = lambda *a, **k: calls.append(a) or ("me" if a[0] == "api" else json.dumps([{**pr, "title": "fix: x", "url": "u", "mergeStateStatus": "BEHIND"}]))
+    try:
+        got = run(force=True, rules=[{"repo": "o/r", "base": "test", "on": True, "approve": True, "update": True, "reviewers": ["ali"], "method": "merge"}])[0]["prs"][0]
+        assert got["fits"] and got["waits"] == [] and got["does"] == ["asked ali to review", "updated its branch"] and [c[:2] for c in calls] == [("api", "user"), ("pr", "list")], (got, calls)
+    finally:
+        gh = real
     # branch delete after merge: opt-in, never long-lived, release or fork branches
     rl = {"repo": "o/r", "base": "main", "delete": True}
     assert can_delete(rl, pr, []) and not can_delete({**rl, "delete": False}, pr, []) and not can_delete(rl, {**pr, "isCrossRepository": True}, [])
@@ -1234,6 +1279,9 @@ def test():
     body = summary([{"number": 6, "title": "fix: #ab12CD34 Guard the grid"}, {"number": 5, "title": "Bump next from 1 to 2"}, {"number": 4, "title": "fix(x): tidy"},
                          {"number": 3, "title": "feat: #ab12CD34 Add the grid"}])
     assert body == "## Summary\n\n### feat:\n- **#ab12CD34** Add the grid (#3, #6)\n\n### fix:\n- Tidy (#4)\n\n### dependencies:\n- Bump next from 1 to 2 (#5)", body
+    rp = {"repo": "o/web", "base": "main", "head": "test", "prefix": "Web v"}
+    assert release_prompt("/t:release-pr", rp, "auto") == ("/t:release-pr web", ["--append-system-prompt", AUTO_BUMP]) and release_prompt("/t:release-pr", rp, "minor") == ("/t:release-pr web minor", [])
+    assert release_prompt("", rp, "auto")[0].endswith("Title prefix: Web v. Bump: auto.") and release_prompt("", rp, "auto")[1] == []
     assert next_version((8, 26, 15)) == "8.26.16" and next_version((8, 26, 15), "minor") == "8.27.0" and next_version((8, 26, 15), "major") == "9.0.0" and VERSION.match("Acme v8.26.15").group(1) == "Acme v"
     def fake(*a):
         if a[0] == "api":
@@ -1334,7 +1382,7 @@ if __name__ == "__main__":
                 out = release_write(a[i + 1], int(a[i + 2]), a[i + 3], a[i + 4])
             elif "--release-claude" in a:
                 i = a.index("--release-claude")
-                out = release_claude(a[i + 1], a[i + 2] if len(a) > i + 2 else "patch")
+                out = release_claude(a[i + 1], a[i + 2] if len(a) > i + 2 else "auto")
                 notify(f"Claude finished the {a[i + 1].split('/')[-1]} release PR", go="merge:rel", link=out.get("url") or None)
             elif "--release-merge" in a:
                 i = a.index("--release-merge")
@@ -1347,9 +1395,9 @@ if __name__ == "__main__":
         except (RuntimeError, ValueError, IndexError, FileNotFoundError, subprocess.TimeoutExpired) as e:
             out = {"error": why(e)}
         print(json.dumps(out, ensure_ascii=False))
-    elif "--check" in sys.argv:
+    elif "--check" in sys.argv or "--try" in sys.argv:
         try:
-            print(json.dumps(run(act=False), ensure_ascii=False))
+            print(json.dumps(run(rules=[json.loads(sys.argv[sys.argv.index("--try") + 1])]) if "--try" in sys.argv else run(act=False), ensure_ascii=False))
         except RuntimeError as e:
             print(json.dumps({"error": str(e)}))
     else:

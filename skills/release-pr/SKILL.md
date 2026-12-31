@@ -9,7 +9,7 @@ Opens **one PR from the release branch into the production branch**, or corrects
 
 ## Inputs
 
-The prompt gives the repo (`owner/name`), the production branch (`<base>`, usually `main`), the release branch (`<release>`), the title prefix (`<prefix>`, the text before the version, for example `Web v`) and the bump (`patch`, `minor` or `major`; patch when not given). Dev Notch reads these from its Releases settings. Without a prompt, read them from the current repo's AGENTS.md or CLAUDE.md (a Release line such as `` `staging` → `main`, `Admin` ``), else ask.
+The prompt gives the repo (`owner/name`), the production branch (`<base>`, usually `main`), the release branch (`<release>`), the title prefix (`<prefix>`, the text before the version, for example `Web v`) and the bump (`auto`, `patch`, `minor` or `major`; auto when not given). Dev Notch reads these from its Releases settings. Without a prompt, read them from the current repo's AGENTS.md or CLAUDE.md (a Release line such as `` `staging` → `main`, `Admin` ``), else ask.
 
 ## Shell
 
@@ -36,10 +36,18 @@ git -C rel log --oneline origin/<base>..origin/<release>
 
 Read the merged release PRs (`gh pr list -R <repo> --base <base> --head <release> --state merged --limit 30 --json number,title`). Count only titles that start with `<prefix>` and end in `X.Y.Z`; take the **highest** version, not the newest. Never fill gaps in the numbering.
 
-- `patch` → `X.Y.(Z+1)`, the default, even for releases full of `feat:` work.
+- `patch` → `X.Y.(Z+1)`.
 - `minor` → `X.(Y+1).0`, `major` → `(X+1).0.0`.
 
-People decide minor and major bumps, never the commit prefixes. If the release looks like one (a new flow, a site-wide change, a product removed), still use the bump you were given and say in the report that a minor might fit. When a PR is open and the bump wasn't given, keep the version in its title if it is a patch, minor or major step from the highest release.
+`auto` → you pick, once you have read what changed (step 3), from what it does for the product and never from the commit prefixes:
+
+- patch: fixes, dependency bumps, chores and additions to what exists. Almost every release, even one full of `feat:` work.
+- minor: a new product or user flow, a site-wide layout change, a product removed.
+- major: a redesign or rebuild of the whole product.
+- Unsure between two: the smaller.
+- A PR is already open: keep the version in its title when it is a patch, minor or major step from the highest release, unless what it carries now needs a bigger bump. Never lower it.
+
+Given `patch`, `minor` or `major`, use it even when another would fit, and say so in the report.
 
 ## 3. What changed
 
@@ -79,4 +87,4 @@ No PR open: `gh pr create -R <repo> --base <base> --head <release> --title '<tit
 
 A PR open: it is wrong when the title is off, a task is missing, a listed task or PR is no longer on `<release>`, a task sits under the wrong type, or a line misdescribes its task. Accurate wording that differs is not wrong. If anything is wrong, `gh pr edit <n> -R <repo> --title '<title>' --body-file <file>`; otherwise leave it.
 
-Report the PR URL, whether it was opened, updated (and what changed) or left alone, the version it was bumped from, and anything flagged: a possible minor bump, PRs with no task id.
+Report the PR URL, whether it was opened, updated (and what changed) or left alone, the version it was bumped from, the bump (with `auto`, why you chose it), and anything flagged: a bump that would fit better, PRs with no task id.

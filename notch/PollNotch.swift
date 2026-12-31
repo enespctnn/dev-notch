@@ -7,6 +7,7 @@ import Cocoa
 import WebKit
 import UserNotifications
 import EventKit
+import QuickLookThumbnailing
 
 let home = FileManager.default.homeDirectoryForCurrentUser.path
 let here = URL(fileURLWithPath: CommandLine.arguments[0]).resolvingSymlinksInPath().deletingLastPathComponent()
@@ -19,6 +20,22 @@ let WINDOW_SIZE = NSSize(width: 680, height: 480)
 func expandPath(_ p: String) -> String {
     if p.hasPrefix("~/") { return home + p.dropFirst(1) }
     return p.hasPrefix("/") ? p : home + "/" + p
+}
+// what a file chip shows: {path, name, size, thumb: a small PNG as base64, "" when macOS can't draw one}
+func fileCards(_ urls: [URL], _ done: @escaping ([[String: Any]]) -> Void) {
+    var out = urls.map { u -> [String: Any] in
+        ["path": u.path, "name": u.lastPathComponent, "size": (try? u.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0, "thumb": ""]
+    }
+    let g = DispatchGroup()
+    for (i, u) in urls.enumerated() {
+        g.enter()
+        let r = QLThumbnailGenerator.Request(fileAt: u, size: CGSize(width: 34, height: 26), scale: 2, representationTypes: .thumbnail)
+        QLThumbnailGenerator.shared.generateBestRepresentation(for: r) { t, _ in
+            let png = t.flatMap { NSBitmapImageRep(cgImage: $0.cgImage).representation(using: .png, properties: [:]) }?.base64EncodedString() ?? ""
+            DispatchQueue.main.async { out[i]["thumb"] = png; g.leave() }
+        }
+    }
+    g.notify(queue: .main) { done(out) }
 }
 func fsError(_ path: String, _ error: Error) -> String {
     FileManager.default.fileExists(atPath: path) ? "EIO: \(error.localizedDescription)" : "ENOENT: no such file or directory, \(path)"
@@ -807,6 +824,24 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
         case "clipImage":
             guard let d = Data(base64Encoded: b["png"] as? String ?? ""), let img = NSImage(data: d) else { return replyHandler(nil, "EINVAL: bad image") }
             NSPasteboard.general.clearContents(); NSPasteboard.general.writeObjects([img]); replyHandler(nil, nil)
+        case "pickFiles": // the question sheet's paperclip: files stay where they are, the page gets their paths
+            let p = NSOpenPanel()
+            p.allowsMultipleSelection = true; p.canChooseDirectories = false; p.prompt = "Attach"
+            p.level = NSWindow.Level(rawValue: BAR_LEVEL.rawValue + 1) // over the open notch
+            NSApp.activate(ignoringOtherApps: true)
+            p.begin { r in
+                if self.win.isVisible { self.win.makeKeyAndOrderFront(nil) }
+                fileCards(r == .OK ? p.urls : []) { replyHandler($0, nil) }
+            }
+        case "keepFile": // a pasted or dropped file has no path: it waits in dev-notch/attach until it's sent (card-flow.py's answer())
+            guard let d = Data(base64Encoded: b["b64"] as? String ?? "") else { return replyHandler(nil, "EINVAL: bad file") }
+            let name = ((b["name"] as? String ?? "") as NSString).lastPathComponent
+            let dir = URL(fileURLWithPath: supportDir + "/attach/" + UUID().uuidString), f = dir.appendingPathComponent(["", ".", "..", "/"].contains(name) ? "file" : name)
+            do {
+                try fm.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+                try d.write(to: f)
+                fileCards([f]) { replyHandler($0.first, nil) }
+            } catch { replyHandler(nil, fsError(f.path, error)) }
         case "share":
             var items: [Any] = []
             if let d = Data(base64Encoded: b["png"] as? String ?? ""), let img = NSImage(data: d) { items.append(img) }

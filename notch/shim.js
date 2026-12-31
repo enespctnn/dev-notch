@@ -20,6 +20,7 @@
     bars: (b) => call("setBars", b), // for the other monitors' picture of the closed bar: {rects: [left half, right half], size: {displayId: {w, h, flat}}}
     cursor: (on) => call("cursor", { on }),
     clipImage: (png) => call("clipImage", { png }), // png: base64; Dev Notch only
+    files: { pick: () => call("pickFiles"), keep: (name, b64) => call("keepFile", { name, b64 }) }, // Dev Notch only: files for an answer, as {path, name, size, thumb}
     notify: (id, title, body) => call("notify", { id, title, body }), // a macOS notification from Dev Notch; a click calls window.pcNote(id)
     calendar: (days = 7) => call("calendar", { days }), // Dev Notch only: {events} from macOS Calendar, or {denied: true}
     // Dev Notch only: the integrated terminal's pseudo-terminals (PollNotch.swift); output arrives as window.pcPty(id, base64)

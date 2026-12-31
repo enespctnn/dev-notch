@@ -82,7 +82,7 @@ STAMP_RE = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d(?::\d\d)?) ")
 SECRET = re.compile(r"(xox[abprs]-[\w-]+|gh[pousr]_\w+|sk-ant-[\w-]+|Bearer\s+[\w.-]+|(?:token|key|secret|password)=[^&\s\"']+)", re.I)
 JOB_DAYS = 30  # job_log lines older than this go
 TEXT_ROWS = 100  # activity rows past the newest 100 keep only their ids and outcome: no message, answer or title text
-PRIVATE = {"assistant": ("text", "answer", "name", "error"), "todo-rules": ("title", "error")}
+PRIVATE = {"assistant": ("text", "answer", "name", "error"), "cleared": ("what",), "todo-rules": ("title", "error")}
 
 
 def path():
@@ -161,6 +161,27 @@ def usage(src, what, out="", ref="", log_file=None, size=None):
         add(src, what, out or "", ref, size)
     except Exception as e:  # the log is never worth a failed job
         print(f"usage log failed: {e}", file=sys.__stderr__)
+
+
+SMALL = "ANTHROPIC_DEFAULT_HAIKU_MODEL"
+
+
+def small_model():
+    """The newest Sonnet your calls ran on. Claude Code hands small work (every page WebFetch reads) to Haiku whatever --model says;
+    SMALL replaces it, but takes only a full id: with the alias `sonnet` WebFetch failed (Dec 30, 2026)."""
+    ids = set()
+    if path().exists():
+        with db() as c:
+            ids = {m for (x,) in c.execute("SELECT DISTINCT model FROM claude_usage WHERE model LIKE '%claude-sonnet-%'") for m in re.findall(r"claude-sonnet-\d+(?:-\d+)*", x)}
+    return max(ids | {"claude-sonnet-5-6"}, key=lambda m: [int(n) for n in re.findall(r"\d+", m)])
+
+
+def never_haiku():
+    """Every script that starts Claude imports this module, so its sessions inherit SMALL (yours wins if you set one)."""
+    try:
+        os.environ.setdefault(SMALL, small_model())
+    except Exception as e:  # never worth a failed job
+        print(f"small model not set: {e}", file=sys.__stderr__)
 
 
 def summary(days=30):
@@ -705,6 +726,11 @@ def test():
     r = add("assistant", "answer", json.dumps(out), "https://slack/x")
     assert r["input"] == 10 and r["cost"] == 0.012 and r["model"] == "claude-sonnet-5-5" and r["ok"] == 1
     assert add("tasks", "card task", "plain text, no json")["ok"] == 0
+    assert small_model() == "claude-sonnet-5-6"  # an older one in the log doesn't win
+    add("x", "newer", {"modelUsage": {"claude-haiku-5-5": {}, "claude-sonnet-5-10": {}}})
+    assert small_model() == "claude-sonnet-5-10"
+    with db() as c:
+        c.execute("DELETE FROM claude_usage WHERE src = 'x'")
     (d / "s.log").write_text("working…\n" + json.dumps(out) + "\n")
     usage("card-task", "#x task", log_file=d / "s.log")
     s = summary()
@@ -855,6 +881,10 @@ if __name__ == "__main__":
         print(json.dumps(import_old()))
     elif cmd == ["--test"]:
         test()
+    elif cmd == ["--small-model"]:
+        print(small_model())
     else:
         print(__doc__, file=sys.stderr)
         sys.exit(2)
+else:
+    never_haiku()
